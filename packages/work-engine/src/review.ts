@@ -31,7 +31,7 @@ interface ReviewRecord {
   target: string;
   kind: ReviewKind;
   status: 'passed' | 'needs-work';
-  scope: 'sample' | 'full';
+  scope: 'sample' | 'full' | 'targeted';
   note: string;
   createdAt: string;
   reviewer: {
@@ -144,8 +144,14 @@ export function recordReview(p: Project, t: Target, options: ReviewOptions) {
     );
   }
   const scope = options.scope ?? (options.kind === 'script' ? 'full' : 'sample');
-  if (!['sample', 'full'].includes(scope) || (options.kind === 'pilot' && scope !== 'sample')) {
-    throw new Error('--scope 需要 sample|full；pilot 仅能登记 sample，不能代表全片');
+  if (
+    !['sample', 'full', 'targeted'].includes(scope) ||
+    (options.kind === 'pilot' && scope !== 'sample') ||
+    (scope === 'targeted' && options.kind !== 'script')
+  ) {
+    throw new Error(
+      '--scope 需要 sample|full|targeted；pilot 仅能登记 sample，不能代表全片；targeted 仅用于文稿定向核验',
+    );
   }
   if (!options.evidence || options.evidence.length > 1000 || isAbsolute(options.evidence)) {
     throw new Error('--evidence 需要真实存在的项目内相对文件路径');
@@ -206,7 +212,8 @@ function validRecord(value: unknown): value is ReviewRecord {
     record.version === 1 &&
     reviewKinds.includes(record.kind) &&
     ['passed', 'needs-work'].includes(record.status) &&
-    ['sample', 'full'].includes(record.scope) &&
+    ['sample', 'full', 'targeted'].includes(record.scope) &&
+    (record.scope !== 'targeted' || record.kind === 'script') &&
     short(record.id, 100) &&
     short(record.project, 100) &&
     short(record.target, 160) &&
@@ -298,6 +305,6 @@ export function reviewStatus(p: Project, t: Target) {
     items,
     ignoredRecords,
     policy:
-      'Reported checks only; caller identity/performance unverified. Fresh sample/pilot does not establish full review. Technical QA and publication authorization remain separate.',
+      'Reported checks only; caller identity/performance unverified. Fresh sample/pilot does not establish full review; targeted script records cover only their declared revision scope. Technical QA and publication authorization remain separate.',
   };
 }

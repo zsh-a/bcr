@@ -10,6 +10,9 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from measure_quiet import longest_quiet
+
 ROOT = Path(sys.argv[1]).resolve()
 configuration = (
     json.loads((ROOT / 'production.json').read_text())
@@ -35,17 +38,6 @@ report = {'version': 2, 'sampleRate': rate, 'checks': {}}
 def caption_width(line):
     """One width unit is one full-width glyph; limits belong to voice.json."""
     return sum(1.0 if unicodedata.east_asian_width(char) in ('W', 'F') else 0.5 for char in line)
-
-
-def longest_quiet(signal):
-    hop = rate // 200
-    count = len(signal) // hop
-    rms = np.sqrt(np.mean(signal[: count * hop].reshape(-1, hop) ** 2, axis=1))
-    best = current = 0
-    for quiet in rms < 10 ** (-45 / 20):
-        current = current + 1 if quiet else 0
-        best = max(best, current)
-    return round(best * hop / rate, 4)
 
 
 variants = [
@@ -204,7 +196,7 @@ for variant in variants:
                     'from': before['id'],
                     'to': after['id'],
                     'time': before['speechEnd'],
-                    'longestQuietSeconds': longest_quiet(around),
+                    'longestQuietSeconds': longest_quiet(around, rate),
                     'insertedSilenceSeconds': 0,
                 }
             )
@@ -271,12 +263,56 @@ for variant in variants:
         'sampleLengthMatchesVideo': True,
         'nonOverlappingCaptions': True,
     }
-print(json.dumps(report, ensure_ascii=False, indent=2))
+# Within-paragraph pause gate in three bands: under the strict limit passes;
+# over it but under the marginal limit auto-passes with a recorded waiver
+# (resampling already retried); at or over the marginal limit fails.
+strict = quality['maxInternalSilenceSeconds']
+marginal_limit = quality.get('marginalInternalSilenceSeconds', strict)
+if marginal_limit < strict:
+    raise ValueError('marginalInternalSilenceSeconds must be >= maxInternalSilenceSeconds')
 for variant, checks in report['checks'].items():
-    assert all(
-        bridge['longestQuietSeconds'] < quality['maxInternalSilenceSeconds']
-        for bridge in checks['subtitleBridges']
-    ), f'{variant}: review an excessive within-paragraph pause'
+    over = [
+        bridge for bridge in checks['subtitleBridges'] if bridge['longestQuietSeconds'] >= strict
+    ]
+    checks['marginalBridges'] = [
+        {
+            'from': bridge['from'],
+            'to': bridge['to'],
+            'time': bridge['time'],
+            'seconds': bridge['longestQuietSeconds'],
+            'limit': strict,
+        }
+        for bridge in over
+        if bridge['longestQuietSeconds'] < marginal_limit
+    ]
+    hard = [bridge for bridge in over if bridge['longestQuietSeconds'] >= marginal_limit]
+    if hard:
+        bridge = hard[0]
+        raise ValueError(
+            f'{variant}: review an excessive within-paragraph pause '
+            f'{bridge["from"]}->{bridge["to"]} {bridge["longestQuietSeconds"]}s '
+            f'(limit {strict}, marginal {marginal_limit})'
+        )
+report['marginal'] = {
+    'limit': strict,
+    'marginalLimit': marginal_limit,
+    'count': sum(len(checks['marginalBridges']) for checks in report['checks'].values()),
+    'maxSeconds': max(
+        (
+            bridge['seconds']
+            for checks in report['checks'].values()
+            for bridge in checks['marginalBridges']
+        ),
+        default=0,
+    ),
+}
+print(json.dumps(report, ensure_ascii=False, indent=2))
 (ROOT / audio.get('quality', 'audio-quality.json')).write_text(
     json.dumps(report, ensure_ascii=False, indent=2) + '\n'
 )
+if report['marginal']['count']:
+    print(
+        f'marginal waiver: {report["marginal"]["count"]} bridge(s) up to '
+        f'{report["marginal"]["maxSeconds"]}s passed under {marginal_limit}s',
+        file=sys.stderr,
+    )

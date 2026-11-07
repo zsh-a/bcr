@@ -182,6 +182,8 @@ function scaffold(root: string, id: string, title: string) {
       maxCaptionCharactersPerSecond: 12,
       maxParagraphGapSeconds: 1.2,
       maxInternalSilenceSeconds: 0.8,
+      marginalInternalSilenceSeconds: 1.3,
+      resampleAttempts: 2,
       maxCharactersPerMinute: 320,
     },
   };

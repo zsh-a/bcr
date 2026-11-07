@@ -221,3 +221,18 @@ test('corrupt review records remain bounded warnings and CLI registers only decl
   expect(JSON.stringify(reviewStatus(p, target)).length).toBeLessThan(4000);
   expect(readFileSync(join(dir, report.evidence), 'utf8')).toContain('已检查');
 });
+
+test('targeted scope is script-only and records revision-level verification honestly', () => {
+  const { p, target } = fixture('targeted-review');
+  const targeted = recordReview(p, target, { ...report, scope: 'targeted' });
+  expect(targeted.scope).toBe('targeted');
+  expect(
+    reviewStatus(p, target).items.find((item) => item.kind === 'script')?.scope,
+  ).toBe('targeted');
+  expect(() =>
+    recordReview(p, target, { ...report, kind: 'visual', scope: 'targeted' }),
+  ).toThrow('targeted');
+  expect(() =>
+    recordReview(p, target, { ...report, kind: 'pilot', scope: 'targeted' }),
+  ).toThrow('targeted');
+});

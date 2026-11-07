@@ -71,6 +71,10 @@ export interface VoiceSettings {
     maxCaptionCharactersPerSecond: number;
     maxParagraphGapSeconds: number;
     maxInternalSilenceSeconds: number;
+    /** Auto-pass band above the strict limit; the waiver is recorded in quality.json. */
+    marginalInternalSilenceSeconds?: number;
+    /** Extra generation attempts per paragraph (seed bumps) when silence exceeds the limit. */
+    resampleAttempts?: number;
     maxCharactersPerMinute: number;
   };
 }

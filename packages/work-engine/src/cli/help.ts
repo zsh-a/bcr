@@ -12,10 +12,11 @@ export const help = `bcr-work — BCR 仓库中的共享制作引擎
                                     --segment 返回 content.paragraphs 中的完整语义段，审稿仍需通读
   review PROJECT --kind script|pilot|visual|listening --status passed|needs-work
          --note TEXT --evidence REL --reviewer NAME [--reviewer-type agent|human]
-         [--scope sample|full] [--target ID]
+         [--scope sample|full|targeted] [--target ID]
                                     登记已经发生的检查与真实证据，不执行人工审阅或授权发布
                                     reviewer-type 默认 agent；listening 需显式 human
-                                    script 默认 full，其余默认 sample，pilot 仅 sample
+                                    script 默认 full，其余默认 sample，pilot 仅 sample；
+                                    targeted 仅用于文稿修订级的定向核验
   doctor [PROJECT]                  工具、依赖、时间轴、私有素材检查
   env [--models]                   同步日常音频或模型转换的独立环境
   check PROJECT|all                 类型/内容回归与音频验收

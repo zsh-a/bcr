@@ -7,6 +7,7 @@ import { nativeAlignment } from './align';
 import { audioCppSettings, nativeWav, paragraphRequest, runNativeTask } from './audiocpp';
 import { contentHash, readContent, type VoiceSettings } from './content';
 import { dramaRequest, dramaSettings, startDrama } from './drama';
+import { AUDIO, ensureAudio } from './environment';
 import { musicPremix, musicSettings, renderScore } from './music';
 import { recordedSource } from './recorded';
 
@@ -52,6 +53,21 @@ export interface NarrationProgram {
   contentHash?: string;
   groups: { id: string; lines: { text: string }[]; gap: number; [key: string]: unknown }[];
   programs: Record<string, string[]>;
+}
+
+/** Longest within-sample quiet in seconds, measured by the shared audio venv script. */
+async function measureQuiet(root: string, file: string): Promise<number> {
+  const output = await command(
+    [await ensureAudio(), join(AUDIO, 'scripts', 'measure_quiet.py'), file],
+    root,
+    {},
+    true,
+  );
+  const measured = JSON.parse(output) as { longestQuietSeconds: number };
+  if (!Number.isFinite(measured.longestQuietSeconds)) {
+    throw new Error(`静音测量无效: ${file}`);
+  }
+  return measured.longestQuietSeconds;
 }
 
 export async function voiceover(p: Project) {
@@ -119,93 +135,168 @@ export async function generateNarration(p: Project, program: NarrationProgram) {
           : undefined,
       };
       const preserved = recorded?.tempo === 1 ? source : undefined;
-      const hash = preserved
-        ? basename(preserved.raw, '.wav')
-        : sha(stable({ text, settings, generation: computation }));
-      const raw = preserved ? preserved.raw : join(cache, `${hash}.wav`);
-      const provenance = join(cache, `${hash}.generation.json`);
+      const generationHash = (value: typeof generation) =>
+        sha(
+          stable({ text, settings, generation: { ...value, derivation: computation.derivation } }),
+        );
+      let hash = preserved ? basename(preserved.raw, '.wav') : generationHash(generation);
+      let raw = preserved ? preserved.raw : join(cache, `${hash}.wav`);
+      let provenance = join(cache, `${hash}.generation.json`);
       if (!existsSync(raw)) {
-        const temporary = `${raw}.tmp`;
+        const strictLimit = voice.quality?.maxInternalSilenceSeconds;
+        // Resampling only applies to fresh synthesis: derivatives reuse the original take
+        // and recorded sources keep their accepted narration.
+        const resampleLimit = source || preserved ? 0 : (voice.quality?.resampleAttempts ?? 0);
+        const canResample =
+          !!strictLimit && resampleLimit > 0 && Number.isFinite(request.options?.seed);
+        const generated: {
+          hash: string;
+          temporary: string;
+          duration: number;
+          seconds?: number;
+          generation: typeof generation;
+          nativeTiming?: { wall_ms?: number };
+        }[] = [];
         try {
-          let nativeTiming: { wall_ms?: number } | undefined;
-          if (source && derivation) {
-            console.log(`Reuse original voice, tempo ${derivation.tempo}: ${paragraph.id}`);
-            await command(
-              [
-                'ffmpeg',
-                '-v',
-                'error',
-                '-nostdin',
-                '-y',
-                '-i',
-                source.raw,
-                '-af',
-                derivation.filter,
-                '-ar',
-                '48000',
-                '-ac',
-                '1',
-                '-c:a',
-                'pcm_s16le',
-                '-f',
-                'wav',
-                temporary,
-              ],
-              p.root,
-              {},
-              true,
+          for (let index = 0; index < (canResample ? resampleLimit + 1 : 1); index++) {
+            const attempt =
+              index === 0
+                ? generation
+                : {
+                    ...generation,
+                    options: {
+                      ...generation.options,
+                      seed: Number(generation.options.seed) + index,
+                    },
+                  };
+            const attemptHash = generationHash(attempt);
+            const temporary = join(cache, `${attemptHash}.tmp.wav`);
+            let nativeTiming: { wall_ms?: number } | undefined;
+            const attemptRequest =
+              index === 0 ? request : ({ ...request, options: attempt.options } as typeof request);
+            if (source && derivation) {
+              console.log(`Reuse original voice, tempo ${derivation.tempo}: ${paragraph.id}`);
+              await command(
+                [
+                  'ffmpeg',
+                  '-v',
+                  'error',
+                  '-nostdin',
+                  '-y',
+                  '-i',
+                  source.raw,
+                  '-af',
+                  derivation.filter,
+                  '-ar',
+                  '48000',
+                  '-ac',
+                  '1',
+                  '-c:a',
+                  'pcm_s16le',
+                  '-f',
+                  'wav',
+                  temporary,
+                ],
+                p.root,
+                {},
+                true,
+              );
+            } else if (drama) {
+              console.log(`drama-rs ${settings.model}: ${paragraph.id}`);
+              session ??= await startDrama(
+                reference,
+                voice.referenceTranscript,
+                join(cache, 'drama-server.log'),
+              );
+              const started = performance.now();
+              writeFileSync(temporary, await session.speak(attemptRequest as typeof request));
+              nativeTiming = { wall_ms: performance.now() - started };
+            } else {
+              console.log(`audio.cpp ${settings.model}: ${paragraph.id}`);
+              const result = await runNativeTask(
+                settings as ReturnType<typeof audioCppSettings>,
+                attemptRequest as Parameters<typeof runNativeTask>[1],
+              );
+              nativeTiming = result.timing;
+              writeFileSync(temporary, nativeWav(result));
+            }
+            const duration = Number(
+              await command(
+                [
+                  'ffprobe',
+                  '-v',
+                  'error',
+                  '-show_entries',
+                  'format=duration',
+                  '-of',
+                  'default=nw=1:nk=1',
+                  temporary,
+                ],
+                p.root,
+                {},
+                true,
+              ),
             );
-          } else if (drama) {
-            console.log(`drama-rs ${settings.model}: ${paragraph.id}`);
-            session ??= await startDrama(
-              reference,
-              voice.referenceTranscript,
-              join(cache, 'drama-server.log'),
-            );
-            const started = performance.now();
-            writeFileSync(temporary, await session.speak(request));
-            nativeTiming = { wall_ms: performance.now() - started };
-          } else {
-            console.log(`audio.cpp ${settings.model}: ${paragraph.id}`);
-            const result = await runNativeTask(
-              settings as ReturnType<typeof audioCppSettings>,
-              request as Parameters<typeof runNativeTask>[1],
-            );
-            nativeTiming = result.timing;
-            writeFileSync(temporary, nativeWav(result));
+            if (!Number.isFinite(duration) || duration <= 0) {
+              throw new Error(`TTS 音频无效: ${paragraph.id}`);
+            }
+            const seconds = canResample ? await measureQuiet(p.root, temporary) : undefined;
+            generated.push({
+              hash: attemptHash,
+              temporary,
+              duration,
+              seconds,
+              generation: attempt,
+              nativeTiming,
+            });
+            if (seconds === undefined || strictLimit === undefined || seconds < strictLimit) {
+              break;
+            }
           }
-          const duration = Number(
-            await command(
-              [
-                'ffprobe',
-                '-v',
-                'error',
-                '-show_entries',
-                'format=duration',
-                '-of',
-                'default=nw=1:nk=1',
-                temporary,
-              ],
-              p.root,
-              {},
-              true,
-            ),
-          );
-          if (!Number.isFinite(duration) || duration <= 0) {
-            throw new Error(`TTS 音频无效: ${paragraph.id}`);
+          // First attempt under the limit wins; otherwise keep the quietest sample and let
+          // the audio check apply the marginal band or fail.
+          const winner =
+            generated.find(
+              (item) => item.seconds !== undefined && item.seconds < (strictLimit ?? Infinity),
+            ) ??
+            generated.reduce((best, item) =>
+              (item.seconds ?? Infinity) < (best.seconds ?? Infinity) ? item : best,
+            );
+          hash = winner.hash;
+          raw = join(cache, `${hash}.wav`);
+          provenance = join(cache, `${hash}.generation.json`);
+          if (generated.length > 1) {
+            console.log(
+              `resample ${paragraph.id}: kept ${winner.seconds ?? '?'}s quiet after ${generated.length} attempts (limit ${strictLimit}s)`,
+            );
           }
           atomicJSON(provenance, {
             backend: derivation ? 'recording-derivative' : settings.backend,
             settings,
-            generation,
-            request: derivation ? undefined : request,
-            rawSha256: hashFile(temporary),
-            durationSeconds: duration,
-            nativeTiming,
+            generation: winner.generation,
+            request: derivation
+              ? undefined
+              : winner.generation === generation
+                ? request
+                : ({ ...request, options: winner.generation.options } as typeof request),
+            rawSha256: hashFile(winner.temporary),
+            durationSeconds: winner.duration,
+            nativeTiming: winner.nativeTiming,
+            ...(generated.length > 1
+              ? {
+                  resample: {
+                    thresholdSeconds: strictLimit,
+                    attempts: generated.length,
+                    measured: generated.map((item) => item.seconds ?? -1),
+                  },
+                }
+              : {}),
           });
-          renameSync(temporary, raw);
+          renameSync(winner.temporary, raw);
         } finally {
-          rmSync(temporary, { force: true });
+          for (const item of generated) {
+            rmSync(item.temporary, { force: true });
+          }
         }
       }
       if (preserved && !existsSync(provenance)) {
