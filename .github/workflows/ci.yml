@@ -10,6 +10,10 @@ on:
         description: Run all browser variants, native integration and standalone builds
         type: boolean
         default: false
+      deploy:
+        description: Deploy BCR Studio to Cloudflare after validation (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -245,7 +249,11 @@ jobs:
   deploy-cloudflare:
     name: Deploy BCR Studio to Cloudflare Workers
     needs: browser-e2e
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Scheduled data refreshes push with GITHUB_TOKEN, which does not trigger
+    # workflows; the macro-data workflow dispatches this run with deploy=true.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

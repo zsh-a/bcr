@@ -32,7 +32,7 @@ bun run deploy:cloudflare
 | `CLOUDFLARE_API_TOKEN`  | 部署凭据 |
 | `CLOUDFLARE_ACCOUNT_ID` | 目标账户 |
 
-`main` 的 push 在验证和浏览器回归成功后部署，并复用已验证的 `studio-dist` 产物。PR 不发布；凭据缺失时部署 job 提示并跳过。完整流程见 [CI](../.github/workflows/ci.yml)。
+`main` 的 push 在验证和浏览器回归成功后部署，并复用已验证的 `studio-dist` 产物。手动触发 CI 时可传 `deploy=true`，让 [macro-data](../.github/workflows/macro-data.yml) 的定时数据提交走同一条验证链发布。PR 不发布；凭据缺失时部署 job 提示并跳过。完整流程见 [CI](../.github/workflows/ci.yml)。
 
 部署后运行：
 

@@ -1,0 +1,82 @@
+name: Macro data refresh
+
+# Weekly refresh of the bundled market-data snapshots (macro, cycle, debt).
+# Sync scripts validate official observations and atomically replace files;
+# a failed source preserves its bundled file while the others still update.
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC (11:00 Beijing)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: macro-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      # Sources settle independently inside each script; a rejected source keeps
+      # the previous resource, so one outage must not discard the others' work.
+      - name: Refresh bundled snapshots
+        id: sync
+        run: |
+          failed=0
+          bun run data:macro:sync || failed=1
+          bun run data:cycle:sync || failed=1
+          bun run data:debt:sync || failed=1
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      # fetchedAt changes on every fetch even when observations do not; revert
+      # timestamp-only updates so a quiet week produces no commit or rebuild.
+      - name: Keep timestamp-only updates out of commits
+        id: diff
+        run: |
+          changed=0
+          while IFS= read -r file; do
+            old=$(git show "HEAD:$file" | jq -Sc 'del(.fetchedAt, .sourceUpdatedAt)')
+            new=$(jq -Sc 'del(.fetchedAt, .sourceUpdatedAt)' "$file")
+            if [ "$old" = "$new" ]; then
+              git checkout -- "$file"
+            else
+              changed=1
+            fi
+          done < <(git diff --name-only -- packages/market-data)
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Commit updated snapshots
+        if: steps.diff.outputs.changed == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/market-data
+          git commit -m "chore(market-data): scheduled snapshot refresh ($(date -u +%F))"
+          git push
+
+      # GITHUB_TOKEN pushes do not trigger workflows, so CI (and the deploy job)
+      # must be dispatched explicitly; validation and browser regression still
+      # gate the release, only the deploy flag is forced by the data change.
+      - name: Dispatch CI deployment
+        if: steps.diff.outputs.changed == '1' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run ci.yml --ref main -f deploy=true
+          echo "CI dispatched with deploy=true; deployment publishes after validation and browser regression."
+
+      - name: Report source failures
+        if: steps.sync.outputs.failed == '1'
+        run: |
+          echo "::error::One or more official sources failed this run; their bundled files were preserved."
+          exit 1
