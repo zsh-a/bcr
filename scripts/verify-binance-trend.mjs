@@ -601,6 +601,9 @@ try {
     assert.equal(requests, archiveRequests + 4, "short replay reuses wider frozen coverage");
     // Keep an unapplied next-run period while restoring the selected result below.
     await page.getByLabel("回测交易周期", { exact: true }).selectOption("60");
+    // 草稿保存是异步 KV 写入，立即 reload 会在慢速 runner 上打断它并丢失未应用的周期；
+    // 给保存管线留出清空时间，再恢复已选结果。
+    await page.waitForTimeout(500);
   }
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".trend-result").waitFor();
