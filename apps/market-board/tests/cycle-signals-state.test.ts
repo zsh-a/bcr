@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { bundledCycleSnapshot, getCycleSeries, type CycleSnapshot } from "@bcr/market-data/cycle";
+import {
+  bundledCycleSnapshot,
+  getCycleSeries,
+  observationMonth,
+  type CycleIndicatorId,
+  type CycleSnapshot,
+} from "@bcr/market-data/cycle";
 import { cycleTrendEnd, cycleViewUrl, parseCycleState } from "../src/cycle/state";
 import { cycleCsv, cycleTableSeries } from "../src/cycle/CycleData";
 import { manifest } from "../src/app-manifest";
+
+// 周更会让内置快照推进；asOf=latest 的期望值改从原始序列派生，不钉死月份。
+const latestCycleMonth = (country: string, metric: CycleIndicatorId): string =>
+  observationMonth(
+    getCycleSeries(bundledCycleSnapshot, country, metric)!.observations.at(-1)!.period,
+  );
 
 describe("latest policy and turning-point trends versus historical CLI observations", () => {
   it("round trips an explicit latest-data cutoff and preserves zero-valued quarterly survey data", () => {
@@ -13,7 +25,9 @@ describe("latest policy and turning-point trends versus historical CLI observati
       ),
       asOf: "latest" as const,
     };
-    expect(cycleTrendEnd(bundledCycleSnapshot, state)).toBe("2026-09");
+    expect(cycleTrendEnd(bundledCycleSnapshot, state)).toBe(
+      latestCycleMonth("USA", "loanStandards"),
+    );
     expect(
       parseCycleState(
         new URL(cycleViewUrl(state), "https://example.test").search,
@@ -34,7 +48,9 @@ describe("latest policy and turning-point trends versus historical CLI observati
     expect(cycleTrendEnd(bundledCycleSnapshot, state)).toBe("2026-07");
     expect(cycleTableSeries(bundledCycleSnapshot, state)[0]?.points.at(-1)?.period).toBe("2026-Q2");
     const claims = { ...state, metric: "initialClaims" as const, asOf: "latest" as const };
-    expect(cycleTrendEnd(bundledCycleSnapshot, claims)).toBe("2026-10");
+    expect(cycleTrendEnd(bundledCycleSnapshot, claims)).toBe(
+      latestCycleMonth("USA", "initialClaims"),
+    );
     expect(cycleCsv(bundledCycleSnapshot, claims)).toContain('"2026-10-17"');
     expect(cycleCsv(bundledCycleSnapshot, { ...claims, asOf: "period" })).not.toContain(
       '"2026-10-17"',

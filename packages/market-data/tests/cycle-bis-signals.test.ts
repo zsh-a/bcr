@@ -271,17 +271,18 @@ describe("real frozen BIS policy and housing resource", () => {
     const japan = data.find(
       (series) => series.country === "JPN" && series.indicator === "policyRate",
     );
-    expect(japan?.observations).toHaveLength(215);
-    expect(japan?.observations.at(-1)?.period).toBe("2026-09");
+    // 周更会扩充观测并推进最新期次；以人工校验时代为下限，仍能拦住回退或错接序列。
+    expect(japan?.observations.length).toBeGreaterThanOrEqual(215);
+    expect((japan?.observations.at(-1)?.period ?? "") >= "2026-09").toBe(true);
     expect(
       data.find((series) => series.country === "CHN" && series.indicator === "nominalHousePrices")
         ?.observations[0]?.period,
     ).toBe("2006-Q2");
     expect(
-      data
+      (data
         .find((series) => series.country === "JPN" && series.indicator === "realHousePrices")
-        ?.observations.at(-1)?.period,
-    ).toBe("2025-Q4");
+        ?.observations.at(-1)?.period ?? "") >= "2025-Q4",
+    ).toBe(true);
     expect(
       data.find((series) => series.country === "DEU" && series.indicator === "policyRate")?.source
         .seriesCode,

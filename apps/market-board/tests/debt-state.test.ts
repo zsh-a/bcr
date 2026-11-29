@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bundledDebtSnapshot, getDebtSeries, type DebtSnapshot } from "@bcr/market-data/debt";
+import {
+  bundledDebtSnapshot,
+  debtLatest,
+  debtPeriodMonth,
+  getDebtSeries,
+  type DebtIndicatorId,
+  type DebtSnapshot,
+} from "@bcr/market-data/debt";
 import {
   debtReadingIsOld,
   debtStateUrl,
@@ -9,6 +16,10 @@ import {
 } from "../src/debt/state";
 import { debtCsv } from "../src/debt/export";
 import { manifest } from "../src/app-manifest";
+
+// 周更会让内置快照推进；asOf=latest 的期望值改从原始序列派生，不钉死月份。
+const latestDebtMonth = (country: string, metric: DebtIndicatorId): string =>
+  debtPeriodMonth(debtLatest(getDebtSeries(bundledDebtSnapshot, country, metric))!.period);
 
 describe("debt research navigation and native-frequency exports", () => {
   it("preserves quarter links in the embedded host without quoting numeric query strings", () => {
@@ -68,12 +79,13 @@ describe("debt research navigation and native-frequency exports", () => {
       metric: "socialFinancingFlow" as const,
       quarter: "2026-Q1",
     };
-    expect(debtTrendEnd(bundledDebtSnapshot, state)).toBe("2026-09");
+    const endMonth = latestDebtMonth("CHN", "socialFinancingFlow");
+    expect(debtTrendEnd(bundledDebtSnapshot, state)).toBe(endMonth);
     expect(debtTrendEnd(bundledDebtSnapshot, { ...state, asOf: "quarter" })).toBe("2026-03");
     const latest = debtCsv(bundledDebtSnapshot, state),
       historic = debtCsv(bundledDebtSnapshot, { ...state, asOf: "quarter" });
-    expect(latest).toContain('"2026-09"');
-    expect(historic).not.toContain('"2026-09"');
+    expect(latest).toContain(`"${endMonth}"`);
+    expect(historic).not.toContain(`"${endMonth}"`);
     expect(historic).toContain('"2026-03"');
   });
   it("exports raw precision, zero, negative flow and null with currency, dates and valuation", () => {

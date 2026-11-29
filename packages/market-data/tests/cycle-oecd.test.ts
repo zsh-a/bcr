@@ -328,7 +328,8 @@ describe("bundled authoritative monthly resources", () => {
       (series) => series.country === "JPN" && series.indicator === "inflation",
     );
     expect(japan?.source.seriesCode).toContain("COICOP2018");
-    expect(japan?.observations.at(-1)?.period).toBe("2026-08");
+    // 周更会推进最新期次；下限守住“当前 COICOP CPI”不退回停更的 KEI 序列。
+    expect((japan?.observations.at(-1)?.period ?? "") >= "2026-10").toBe(true);
     expect(
       bundledOecdSnapshot.series.filter((series) => series.indicator === "coreInflation"),
     ).toHaveLength(4);
