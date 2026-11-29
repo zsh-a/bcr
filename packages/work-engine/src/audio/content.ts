@@ -41,7 +41,7 @@ export interface VoiceSettings {
     };
     options?: Record<string, string | number | boolean | number[]>;
     emotionReference?: string;
-    /** drama-rs delivery tag prefixed to each paragraph without its own tag. */
+    /** Drama 3 delivery tag prefixed to each paragraph without its own tag, on either backend. */
     styleTag?: string;
     paragraphs?: Record<
       string,

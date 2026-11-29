@@ -5,6 +5,7 @@ import { join, relative, resolve } from 'node:path';
 import { type Subprocess, spawn } from 'bun';
 import { hashFile, json, sha, stable } from '../lib/files';
 import type { VoiceSettings } from './content';
+import { dramaDirectedText } from './direction';
 
 interface DramaProfile {
   runtime: string;
@@ -76,21 +77,11 @@ export function dramaSettings(voice: VoiceSettings) {
   };
 }
 
-/** Direction tags may only add delivery hints; the spoken words must equal content.json. */
+/** Historical drama-rs requests retain their original option names. */
 export function dramaRequest(voice: VoiceSettings, id: string, text: string): DramaRequest {
-  const override = voice.generation?.paragraphs?.[id];
-  const directed = override?.text ?? text;
-  const spoken = directed.replace(/\[[^[\]\n]*\]|<\/?(?:emphasis|slow)>/g, '');
-  if (spoken.trim() !== text.trim()) {
-    throw new Error(`drama-rs 段落提示改变了口播文字: ${id}`);
-  }
-  if (/\[|\]|<|>/.test(spoken)) {
-    throw new Error(`drama-rs 段落含不支持的标记: ${id}`);
-  }
-  const style = voice.generation?.styleTag?.trim();
   return {
-    text: style && !directed.trimStart().startsWith('[') ? `${style} ${directed}` : directed,
-    options: { ...voice.generation?.options, ...override?.options },
+    text: dramaDirectedText(voice, id, text),
+    options: { ...voice.generation?.options, ...voice.generation?.paragraphs?.[id]?.options },
   };
 }
 

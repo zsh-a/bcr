@@ -59,7 +59,27 @@ Work 的 `voice.json` 指定 `backend: "audio.cpp"` 和服务中的模型 ID。�
 
 缓存身份包括实际正文、带标签的生成文本、参考声音与情绪参考哈希、模型身份、原生运行版本和生成设置。原始 WAV 与 `.generation.json` 一起保存；对齐会验证完整文本覆盖，把原生采样点换成既有秒级时间戳格式。更换对齐版本时，先保留历史记录，再原子写入新对齐。音频来源改变后仍需重新拼接与验收，不能沿用旧时序。
 
-## drama-rs 生成
+## Drama 3 统一使用 audio.cpp
+
+Drama 3 新生成使用 `backend: "audio.cpp"`，服务登记模型 ID（例如 `Drama-3-Q4`）对应实际 GGUF；`audio-cpp.json` 保存服务、配置与 GGUF 内容身份。`Drama-3` 或 `Drama-3-*` 模型 ID 启用共享的表演文字校验：`generation.styleTag` 为方括号指导，段落 `text` 去掉方括号指导与支持的范围标记后必须与正文完全一致。`<emphasis>`、`<slow>`、`<whisper>`、`<soft>`、`<faster>`、`<slower>`、`<stress>` 和 `<forceful>` 可限定词语；这是输入语法支持，不保证模型遵循效果。
+
+```json
+{
+  "backend": "audio.cpp",
+  "model": "Drama-3-Q4",
+  "generation": {
+    "styleTag": "[conversational, relaxed and engaged]",
+    "options": { "seed": 42, "temperature": 1.0, "top_k": 4097, "top_p": 0.9, "max_tokens": 2560 },
+    "paragraphs": { "conclusion": { "text": "我们要看的是这<emphasis>一整片面积</emphasis>。" } }
+  }
+}
+```
+
+仅 Drama 3 将旧参数 `max_new` 映射为原生 `max_tokens`；两者同时指定且不同会报错。`top_k` 等采样参数保持显式值，不因迁移偷偷改变。Drama 请求的 `text_chunk_size` 默认至少覆盖含指导的完整段落字符数，显式较小的正整数也提升至全文长度，避免服务默认128字分块把一个意思拆开；更大的显式预算保留。服务模型与默认参数仍需通过真实短段验证。
+
+迁移已接受录音时，`recordedSource` 指向独立、哈希锁定的来源计划，`tempo: 1` 直接复用原始声音。来源计划的每个 `groups[]` 可附加 `request: {text, options}`，记录迁移后 `paragraphRequest` 的带指导文本和规范化参数；正文、指导或参数变化后按 `onTextChange` 重新生成受影响段落或报错。未带 `request` 的历史来源计划保持原语义：锁定正文、模型、参考与原始音频，不追踪生成指导和参数。复用原录音不代表新后端已经生成或通过听审。
+
+## 历史 drama-rs 生成
 
 `voice.json` 指定 `backend: "drama-rs"` 时，配音阶段在本机空闲端口启动 `drama serve`，登记 `referenceFile` 与 `referenceTranscript` 后逐个语义段落整段生成（`split: false`），全部段落完成或失败即停止服务；对齐、拼接与母带仍走上面的 audio.cpp 与共享工具。运行程序和模型目录写在 `~/.config/bcr/drama-rs.json`（或 `DRAMA_RS_PROFILE`），字段为 `runtime`、`model`，可选 `experts`（默认 `q4`）与 `maxLength`。缓存身份含二进制哈希、模型文件清单统计、风格标签与生成参数，不含本机路径。
 

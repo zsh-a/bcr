@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { hashFile, inside, json } from '../lib/files';
 import type { VoiceSettings } from './content';
+import { dramaDirectedText, dramaNativeOptions, isDramaVoice } from './direction';
 import { recordedSource } from './recorded';
 
 type RequestOptions = Record<string, string | number | boolean | number[]>;
@@ -24,6 +25,7 @@ export interface NativeResult {
   channels?: number;
   words?: NativeWord[];
   timing?: { wall_ms?: number };
+  custom_schema_output?: { schema: string; data?: Record<string, unknown> };
 }
 export interface NativeRequest {
   text: string;
@@ -67,7 +69,11 @@ export function audioCppSettings(voice: VoiceSettings, alignment = false) {
     modelRevision,
     runtimeRevision,
     configurationRevision: profile?.configurationRevision,
-    options: alignment ? (voice.alignment?.options ?? {}) : (voice.generation?.options ?? {}),
+    options: alignment
+      ? (voice.alignment?.options ?? {})
+      : isDramaVoice(voice)
+        ? dramaNativeOptions(voice.generation?.options)
+        : (voice.generation?.options ?? {}),
   };
 }
 
@@ -75,14 +81,27 @@ export function paragraphRequest(root: string, voice: VoiceSettings, id: string,
   const override = voice.generation?.paragraphs?.[id];
   const emotion = override?.emotionReference ?? voice.generation?.emotionReference;
   const emotionPath = emotion ? inside(root, emotion) : undefined;
+  const drama = isDramaVoice(voice);
+  const directed = drama ? dramaDirectedText(voice, id, text) : (override?.text ?? text);
+  const options = drama
+    ? dramaNativeOptions({ ...voice.generation?.options, ...override?.options })
+    : { ...voice.generation?.options, ...override?.options };
+  if (drama) {
+    const budget = options.text_chunk_size ?? 128;
+    if (typeof budget !== 'number' || !Number.isSafeInteger(budget) || budget < 1) {
+      throw new Error(`Drama 3 text_chunk_size 必须为正整数: ${id}`);
+    }
+    // Keep one complete semantic paragraph in one generation, including its directions.
+    options.text_chunk_size = Math.max(budget, [...directed].length);
+  }
   return {
     request: {
-      text: override?.text ?? text,
+      text: directed,
       language: voice.language,
       voice_ref: inside(root, voice.referenceFile ?? 'public/audio/reference.wav'),
       reference_text: voice.referenceTranscript,
       ...(emotionPath ? { audio: emotionPath } : {}),
-      options: { ...voice.generation?.options, ...override?.options },
+      options,
     } satisfies NativeRequest,
     emotionHash: emotionPath ? hashFile(emotionPath) : undefined,
   };
@@ -106,6 +125,12 @@ export async function runNativeTask(
 }
 
 export function nativeWav(result: NativeResult) {
+  if (
+    result.custom_schema_output?.schema === 'drama3_generation_v1' &&
+    result.custom_schema_output.data?.reached_limit === true
+  ) {
+    throw new Error('audio.cpp Drama 3 达到生成帧上限，音频可能截断；未保存为有效录音');
+  }
   if (!result.audio || !/^[A-Za-z0-9+/]*={0,2}$/.test(result.audio)) {
     throw new Error('audio.cpp 没有返回有效的 Base64 WAV');
   }

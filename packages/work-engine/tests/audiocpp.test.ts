@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { nativeAlignment } from '../src/audio/align';
-import type { NativeRequest } from '../src/audio/audiocpp';
+import { type NativeRequest, paragraphRequest } from '../src/audio/audiocpp';
 import type { VoiceSettings } from '../src/audio/content';
 import { generateNarration, voiceover } from '../src/audio/standard';
 import { atomicJSON, hashFile, json } from '../src/lib/files';
@@ -71,7 +71,11 @@ function writeProfile(alignRevision = 'align-v1') {
     runtimeRevision: 'native-test-v1',
     configurationRevision: 'config-v1',
     alignmentModel: 'aligner',
-    models: { narrator: { revision: 'tts-v1' }, aligner: { revision: alignRevision } },
+    models: {
+      narrator: { revision: 'tts-v1' },
+      'Drama-3-Q4': { revision: 'drama-gguf-v2' },
+      aligner: { revision: alignRevision },
+    },
   });
 }
 
@@ -363,4 +367,122 @@ test('native alignment converts sample timestamps, rejects incomplete text, and 
   expect(readdirSync(history).length).toBe(1);
   expect(readFileSync(join(history, readdirSync(history)[0]!), 'utf8')).toBe(first);
   writeProfile();
+});
+
+test('audio.cpp Drama retains directions, translates frame limits and invalidates delivery cache', async () => {
+  const { project, voice } = fixture('drama-native');
+  voice.model = 'Drama-3-Q4';
+  voice.generation = {
+    styleTag: '[conversational]',
+    options: { seed: 42, top_k: 30, max_new: 2560 },
+    paragraphs: { cooperate: { text: '一起<emphasis>合作</emphasis>。', options: { seed: 43 } } },
+  };
+  const voicePath = join(project.root, 'voice.json');
+  atomicJSON(voicePath, voice);
+  const count = calls.length;
+  await voiceover(project);
+  await voiceover(project);
+  expect(calls.length).toBe(count + 1);
+  expect(calls.at(-1)!.request).toMatchObject({
+    text: '[conversational] 一起<emphasis>合作</emphasis>。',
+    options: { seed: 43, top_k: 30, max_tokens: 2560, text_chunk_size: 128 },
+  });
+  expect(calls.at(-1)!.request.options).not.toHaveProperty('max_new');
+  voice.generation.styleTag = '[curious]';
+  atomicJSON(voicePath, voice);
+  await voiceover(project);
+  expect(calls.length).toBe(count + 2);
+  expect(calls.at(-1)!.request.text).toStartWith('[curious]');
+  voice.generation.paragraphs!.cooperate!.text = '[quiet] 一起合作。';
+  expect(paragraphRequest(project.root, voice, 'cooperate', '一起合作。').request.text).toBe(
+    '[quiet] 一起合作。',
+  );
+  voice.generation.paragraphs!.cooperate!.text = '一起改写。';
+  expect(() => paragraphRequest(project.root, voice, 'cooperate', '一起合作。')).toThrow(
+    '改变了口播文字',
+  );
+  voice.generation.paragraphs!.cooperate!.text = '一起合作。';
+  voice.generation.options!.max_tokens = 500;
+  expect(() => paragraphRequest(project.root, voice, 'cooperate', '一起合作。')).toThrow('冲突');
+});
+
+test('migrated Drama recordings survive backend changes but regenerate changed words or delivery', async () => {
+  const { project, voice } = fixture('drama-recorded');
+  voice.model = 'Drama-3-Q4';
+  voice.generation = {
+    styleTag: '[conversational]',
+    options: { seed: 42, max_new: 2560 },
+  };
+  const original = join(project.root, '.bcr/original.wav');
+  writeFileSync(original, wav);
+  const requested = paragraphRequest(project.root, voice, 'cooperate', '一起合作。').request;
+  const sourcePlan = join(project.root, '.bcr/source-plan.json');
+  atomicJSON(sourcePlan, {
+    settings: {
+      model: voice.model,
+      referenceHash: hashFile(join(project.root, 'public/audio/reference.wav')),
+    },
+    groups: [
+      {
+        id: 'cooperate',
+        text: '一起合作。',
+        hash: 'original',
+        raw: original,
+        sourceSha256: hashFile(original),
+        request: { text: requested.text, options: requested.options },
+      },
+    ],
+  });
+  voice.generation.recordedSource = {
+    plan: '.bcr/source-plan.json',
+    sha256: hashFile(sourcePlan),
+    tempo: 1,
+    onTextChange: 'generate',
+  };
+  const voicePath = join(project.root, 'voice.json');
+  atomicJSON(voicePath, voice);
+  const count = calls.length;
+  await voiceover(project);
+  expect(calls.length).toBe(count);
+  voice.generation.options!.seed = 43;
+  atomicJSON(voicePath, voice);
+  await voiceover(project);
+  expect(calls.length).toBe(count + 1);
+  voice.generation.options!.seed = 42;
+  voice.generation.styleTag = '[quiet]';
+  atomicJSON(voicePath, voice);
+  await voiceover(project);
+  expect(calls.length).toBe(count + 2);
+  voice.generation.styleTag = '[conversational]';
+  atomicJSON(voicePath, voice);
+  const contentPath = join(project.root, 'content.json');
+  const content = json<{ paragraphs: { lines: { text: string; caption: string }[] }[] }>(
+    contentPath,
+  );
+  content.paragraphs[0]!.lines[0]!.text = '一起合作吧。';
+  atomicJSON(contentPath, content);
+  await voiceover(project);
+  expect(calls.length).toBe(count + 3);
+  expect(calls.at(-1)!.request.text).toBe('[conversational] 一起合作吧。');
+  expect(hashFile(original)).toBe(hashFile(join(project.root, 'public/audio/reference.wav')));
+});
+
+test('Drama native generation keeps long paragraphs whole and validates chunk budgets', () => {
+  const { project, voice } = fixture('drama-whole-paragraph');
+  voice.model = 'Drama-3-Q4';
+  voice.generation = { styleTag: '[conversational]', options: { max_new: 2560 } };
+  const text = '一个完整的意思。'.repeat(30);
+  const native = () => paragraphRequest(project.root, voice, 'long', text).request;
+  const request = native();
+  expect(request.options.text_chunk_size).toBe([...request.text].length);
+  voice.generation.options!.text_chunk_size = 16;
+  expect(native().options.text_chunk_size).toBe([...request.text].length);
+  voice.generation.options!.text_chunk_size = 2048;
+  expect(native().options.text_chunk_size).toBe(2048);
+  voice.generation.options!.text_chunk_size = 0;
+  expect(native).toThrow('正整数');
+  voice.generation.options!.text_chunk_size = 1.5;
+  expect(native).toThrow('正整数');
+  voice.model = 'narrator';
+  expect(native().options.text_chunk_size).toBe(1.5);
 });

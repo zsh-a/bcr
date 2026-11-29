@@ -7,6 +7,8 @@ interface RecordedGroup {
   hash: string;
   raw: string;
   sourceSha256: string;
+  /** Optional migration baseline: changing delivery or options requires fresh synthesis. */
+  request?: { text: string; options: NonNullable<VoiceSettings['generation']>['options'] };
 }
 interface RecordedPlan {
   settings: { model: string; referenceHash: string };

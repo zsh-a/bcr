@@ -6,6 +6,7 @@ import type { Config, Project, Work } from '../project';
 import { nativeAlignment } from './align';
 import { audioCppSettings, nativeWav, paragraphRequest, runNativeTask } from './audiocpp';
 import { contentHash, readContent, type VoiceSettings } from './content';
+import { isDramaVoice } from './direction';
 import { dramaRequest, dramaSettings, startDrama } from './drama';
 import { AUDIO, ensureAudio } from './environment';
 import { musicPremix, musicSettings, renderScore } from './music';
@@ -105,7 +106,16 @@ export async function generateNarration(p: Project, program: NarrationProgram) {
         ? { request: dramaRequest(voice, paragraph.id, text), emotionHash: undefined }
         : paragraphRequest(p.root, voice, paragraph.id, text);
       let source = recorded?.groups.find((group) => group.id === paragraph.id);
-      if (recorded && (!source || source.text !== text || request.text !== text || emotionHash)) {
+      if (
+        recorded &&
+        (!source ||
+          source.text !== text ||
+          (source.request !== null &&
+            typeof source.request === 'object' &&
+            stable(source.request) !== stable({ text: request.text, options: request.options })) ||
+          (!isDramaVoice(voice) && request.text !== text) ||
+          emotionHash)
+      ) {
         if (recorded.onTextChange === 'generate') {
           source = undefined;
         } else {
