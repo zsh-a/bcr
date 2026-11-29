@@ -257,7 +257,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write # data refresh releases tag and publish from this job
     steps:
       - name: Check Cloudflare credentials
         id: cloudflare
@@ -306,3 +306,37 @@ jobs:
         if: steps.cloudflare.outputs.configured == 'true'
         # 部署面自检：资产必须是资产而非 SPA 兜底 HTML（本地套件没有这层语义）。
         run: node scripts/verify-deploy.mjs https://bcr-studio.2494726068.workers.dev
+
+      # Released data is validated and deployed data: the macro-data workflow
+      # dispatches this job after pushing its snapshot refresh, and the release
+      # only fires when HEAD actually carries market-data changes.
+      - name: Create data refresh release
+        if: >-
+          steps.cloudflare.outputs.configured == 'true' &&
+          github.event_name == 'workflow_dispatch' && inputs.deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(git show --name-only --format= HEAD | grep '^packages/market-data/.*\.json$' || true)
+          if [ -z "$files" ]; then
+            echo "::warning::HEAD carries no market-data snapshot changes; release skipped."
+            exit 0
+          fi
+          date=$(date -u +%F)
+          tag="market-data-$date"
+          staged=$(mktemp -d)
+          notes="$staged/notes.md"
+          printf 'Scheduled snapshot refresh from [macro-data workflow](%s/%s/actions/runs/%s); bundled resources passed validation, browser regression and the deploy self-check.\n\n## Updated bundled snapshots\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$notes"
+          while IFS= read -r file; do
+            domain=$(basename "$(dirname "$file")")
+            cp "$file" "$staged/$domain-$(basename "$file")"
+            printf -- '- `%s` — %s series, fetched %s\n' "$file" "$(jq '.series | length' "$file")" "$(jq -r '.fetchedAt[:10]' "$file")" >> "$notes"
+          done <<< "$files"
+          title="Market data snapshot $date"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file "$notes"
+            gh release upload "$tag" "$staged"/*.json --clobber
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file "$notes" "$staged"/*.json
+          fi
+          echo "Release $tag published with $(ls "$staged"/*.json | wc -l) snapshot assets."
