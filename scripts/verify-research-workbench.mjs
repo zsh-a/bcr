@@ -133,15 +133,23 @@ try {
       "cycle:loanStandards",
     ])
       await assertReading(metric, "USA", maxDate);
-    assert.equal(
-      await panel("cycle:loanStandards").locator(".research-panel-reading > strong").innerText(),
-      "0%",
-    );
     const matrix = page.getByRole("button", { name: "USA annual:gdp 查看数据", exact: true });
     const annual = seriesFor("USA", "annual:gdp"),
       point = latest(annual, maxDate);
     assert.equal(await matrix.locator("strong").innerText(), format(point.value, annual.unit));
     assert.equal(await matrix.locator("small").innerText(), point.period);
+    // 周更会推进最新期次；真实零按捆绑数据中最近的零值期次断言，仍渲染为 0% 而非空值或 0.0%。
+    const zeroPoint = seriesFor("USA", "cycle:loanStandards")
+      .observations.filter((observation) => observation.value === 0)
+      .at(-1);
+    assert(zeroPoint, "bundled loanStandards keeps a real zero observation");
+    await page.getByLabel("固定联动参考日期", { exact: true }).fill(zeroPoint.date);
+    await assertCursor(zeroPoint.date);
+    await assertReading("cycle:loanStandards", "USA", zeroPoint.date, true);
+    assert.equal(
+      await panel("cycle:loanStandards").locator(".research-panel-reading > strong").innerText(),
+      "0%",
+    );
   });
   await step("theme and pin changes retain shared conditions", async () => {
     const before = conditions();
@@ -182,10 +190,20 @@ try {
     await chart.scrollIntoViewIfNeeded();
     await chart.locator("svg").waitFor();
     await chart.focus();
+    // 键盘 Home/End 在面板全部序列的日期并集上移动；周更会让不同国家推进到
+    // 不同期次（如 JPN CPI 比 USA 晚一个月），期望值必须按并集派生。
+    const { rFrom, rTo } = conditions();
+    const inflationDates = ["USA", "JPN"]
+      .flatMap((country) =>
+        within(seriesFor(country, "cycle:inflation"), rFrom, rTo).map(
+          (observation) => observation.date,
+        ),
+      )
+      .sort();
     await chart.press("Home");
-    await assertCursor("2024-01-31");
+    await assertCursor(inflationDates[0]);
     await chart.press("End");
-    await assertCursor(latest(seriesFor("USA", "cycle:inflation"), maxDate, false).date);
+    await assertCursor(inflationDates.at(-1));
     await chart.press("Escape");
     await assertCursor("");
     const box = await chart.boundingBox();

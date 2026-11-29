@@ -308,10 +308,16 @@ try {
         rows.at(-1)[16].includes(metric === "loanStandards" ? "正值表示净收紧" : "正值表示净增强"),
       );
       if (metric === "loanStandards") {
-        const zero = rows.find((row) => row[2] === "2026-Q3");
-        assert(zero && zero[3] === "0");
+        // 真实零渲染为 "0%" 而非空值或 0.0%；周更会推进最新期次，零值期次从捆绑数据派生。
+        const zeroPeriod = seriesFor("USA", "loanStandards")
+          .observations.filter((point) => point.value === 0)
+          .at(-1)?.period;
+        assert(zeroPeriod, "loanStandards keeps a real zero observation");
+        const zeroRows = rows.filter((row) => row[2] === zeroPeriod);
+        assert(zeroRows.length && zeroRows.every((row) => row[3] === "0"));
+        await go(metric, ["USA"], { period: zeroPeriod, asOf: "period" });
         assert.equal(await page.locator(".cycle-readouts strong").innerText(), "0%");
-      } else assert(Number(rows.at(-1)[3]) > 0);
+      } else assert(Number.isFinite(Number(rows.at(-1)[3])));
     } else {
       assert(
         rows.every(

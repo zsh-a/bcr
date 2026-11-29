@@ -338,7 +338,10 @@ try {
   await setAsOf("latest");
   await assertReading("CHN", "socialFinancingGrowth");
   assert.equal(get("CHN", "socialFinancingGrowth").currency, null);
-  assert((await readout("CHN").innerText()).includes("2026-09"));
+  // 周更会推进月度社融的最新期次；读数期次从捆绑数据派生。
+  assert(
+    (await readout("CHN").innerText()).includes(latest(get("CHN", "socialFinancingGrowth")).period),
+  );
   await setAsOf("quarter");
   await assertReading("CHN", "socialFinancingGrowth", month(current));
   assert((await readout("CHN").innerText()).includes("2026-03"));
@@ -346,10 +349,19 @@ try {
   await setAsOf("latest");
   await assertReading("CHN", "corporateBondFlow");
   const bond = get("CHN", "corporateBondFlow"),
-    negative = latest(bond);
-  assert(negative.value < 0);
+    point = latest(bond);
+  assert(Number.isFinite(point.value));
+  // 周更会改变净融资流量的符号；负值记录改从数据中定位，导出必须保留其负号。
+  const negative = [...bond.observations]
+    .reverse()
+    .find((observation) => observation.value !== null && observation.value < 0);
+  assert(negative, "corporateBondFlow keeps a negative financing record");
   let rows = await exportRows("corporateBondFlow");
-  assertExport(rows, bond, negative);
+  assertExport(rows, bond, point);
+  const negativeExport = rows.find(
+    (row) => row.country === "CHN" && row.period === negative.period,
+  );
+  assert(negativeExport && Number(negativeExport.value) < 0);
   assert(
     rows.filter((row) => row.country === "CHN").every((row) => /^\d{4}-\d{2}$/u.test(row.period)),
   );
@@ -357,8 +369,8 @@ try {
   let dialog = page.getByRole("dialog", { name: /· 债务数据表$/u });
   await dialog.waitFor();
   let first = dialog.getByLabel("CHN 债务数据表", { exact: true }).locator("tbody tr").first();
-  assert.equal(await first.locator("th").innerText(), negative.period);
-  assert.equal(await first.locator("td").first().innerText(), formatted(bond, negative));
+  assert.equal(await first.locator("th").innerText(), point.period);
+  assert.equal(await first.locator("td").first().innerText(), formatted(bond, point));
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await screenshot("monthly", page.locator(".debt-trend-panel"));
@@ -421,7 +433,12 @@ try {
       (await dialog.innerText()).includes("均值不含当季"),
   );
   const coverage = await dialog.locator(".debt-coverage-scroll").innerText();
-  assert(coverage.includes("2026-09") && coverage.includes("2021") && coverage.includes("2024"));
+  // 覆盖表列出各序列最新期次；周更会推进它们，月度期次从捆绑数据派生，年度标签稳定。
+  assert(
+    coverage.includes(latest(get("CHN", "socialFinancingFlow")).period) &&
+      coverage.includes("2021") &&
+      coverage.includes("2024"),
+  );
   const links = await dialog
     .locator("a")
     .evaluateAll((links) => links.map((link) => ({ href: link.href, rel: link.rel })));
