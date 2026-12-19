@@ -22,6 +22,7 @@ export function PdfReaderView(props: {
   onReady?: () => void;
 }) {
   const activeSectionId = useReader((state) => state.activeSectionId);
+  const citation = useReader((state) => state.citation);
   const query = useReader((state) => state.query);
   const hit = useReader((state) => state.searchHits[state.searchActiveIndex]);
   const searchBookId = useReader((state) => state.searchBookId);
@@ -303,6 +304,11 @@ export function PdfReaderView(props: {
               active={section.id === activeSectionId}
               renderQueue={renderQueue}
               query={query}
+              citation={
+                citation?.bookId === props.book.id && citation.sectionId === section.id
+                  ? citation
+                  : null
+              }
               navigationSequence={navigationSequence}
               matchStart={
                 navigationSequence > 0 &&
@@ -329,6 +335,7 @@ const PdfPageView = memo(function PdfPageView(props: {
   active: boolean;
   renderQueue: ReturnType<typeof createRenderQueue>;
   query: string;
+  citation: { matchStart: number; matchLength: number } | null;
   navigationSequence: number;
   matchStart: number | undefined;
 }) {
@@ -481,7 +488,9 @@ const PdfPageView = memo(function PdfPageView(props: {
     if (container === null || status !== "ready") return;
     const spans = [...container.querySelectorAll<HTMLSpanElement>("span[role='presentation']")];
     const text = textStrings.current.join("");
-    const ranges = searchTextRanges(text, props.query, 1000);
+    const ranges = props.citation
+      ? [{ start: props.citation.matchStart, length: props.citation.matchLength }]
+      : searchTextRanges(text, props.query, 1000);
     let offset = 0;
     let target: HTMLElement | undefined;
     spans.forEach((span, index) => {
@@ -496,7 +505,7 @@ const PdfPageView = memo(function PdfPageView(props: {
         const mark = document.createElement("mark");
         mark.textContent = value.slice(from, to);
         mark.dataset.readerSearchMatch = "true";
-        if (range.start === props.matchStart) {
+        if (props.citation || range.start === props.matchStart) {
           mark.className = "is-current";
           target ??= mark;
         }
@@ -517,6 +526,7 @@ const PdfPageView = memo(function PdfPageView(props: {
     }
   }, [
     props.query,
+    props.citation,
     props.matchStart,
     props.section.text,
     props.navigationSequence,

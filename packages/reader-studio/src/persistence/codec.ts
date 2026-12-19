@@ -16,6 +16,7 @@ export function persistBook(book: ReaderBook): PersistedBook {
     ...(book.rendition === undefined ? {} : { rendition: book.rendition }),
     id: book.id,
     title: book.title,
+    ...(book.shelf ? { shelf: book.shelf } : {}),
     ...(typeof book.favorite === "boolean" ? { favorite: book.favorite } : {}),
     ...(book.author === undefined ? {} : { author: book.author }),
     ...(book.language === undefined ? {} : { language: book.language }),

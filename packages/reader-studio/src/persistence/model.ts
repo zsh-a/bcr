@@ -10,6 +10,7 @@ export interface PersistReaderOptions {
 }
 
 export interface PersistedBook {
+  readonly shelf?: ReaderBook["shelf"];
   readonly favorite?: boolean | undefined;
   readonly rendition?: ReaderBook["rendition"];
   readonly preserveSectionSnapshot?: boolean;

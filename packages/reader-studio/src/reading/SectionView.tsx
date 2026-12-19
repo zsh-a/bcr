@@ -1,7 +1,8 @@
+import { currentTxtChapter } from "../content/txtChapters";
 import { useSectionContent } from "../content/useSectionContent";
 import { memo, useMemo, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { searchTextRanges, type ReaderSection } from "@bcr/reader-core";
-import { highlightHtml, highlightText } from "../search/searchHighlight";
+import { highlightHtml, highlightText, highlightPassage } from "../search/searchHighlight";
 import { useReader } from "../state/useReader";
 
 /** Publication content never subscribes to scroll progress. */
@@ -30,7 +31,22 @@ export const SectionView = memo(function SectionView(props: {
   }, [props.active, props.virtualized]);
   const mounted = props.virtualized || visible || props.active;
   const content = useSectionContent(props.section, mounted === true);
+  const citation = useReader((state) =>
+    state.citation?.sectionId === props.section.id && state.citation.bookId === state.activeBookId
+      ? state.citation
+      : null,
+  );
+  const query = citation?.snippet ?? props.searchQuery;
+  const heading = useReader((state) => {
+    const book = state.library.find((b) => b.id === state.activeBookId);
+    return (
+      !!book &&
+      book.source.format === "txt" &&
+      currentTxtChapter(book, props.section.id)?.sectionId === props.section.id
+    );
+  });
   const currentStart = useReader((state) => {
+    if (citation) return citation.matchStart;
     const hit = state.searchHits[state.searchActiveIndex];
     return hit?.bookId === state.activeBookId &&
       hit?.bookId === state.searchBookId &&
@@ -40,12 +56,12 @@ export const SectionView = memo(function SectionView(props: {
   });
   const currentOrdinal = useMemo(
     () =>
-      currentStart === undefined
+      citation || currentStart === undefined
         ? undefined
-        : searchTextRanges(props.section.text, props.searchQuery, 10000).findIndex(
+        : searchTextRanges(props.section.text, query, 10000).findIndex(
             (range) => range.start === currentStart,
           ),
-    [props.section.text, props.searchQuery, currentStart],
+    [props.section.text, query, currentStart, citation],
   );
   useLayoutEffect(() => {
     if ((props.section.textRange || props.section.contentInfo) && content.ready)
@@ -55,8 +71,13 @@ export const SectionView = memo(function SectionView(props: {
     () =>
       props.section.html === undefined
         ? undefined
-        : highlightHtml(props.section.html, props.searchQuery, currentOrdinal),
-    [props.section.html, props.searchQuery, currentOrdinal],
+        : highlightHtml(
+            props.section.html,
+            query,
+            currentOrdinal,
+            citation ? { text: props.section.text, start: citation.matchStart } : undefined,
+          ),
+    [props.section.html, props.section.text, query, currentOrdinal, citation],
   );
   const firstHeading = html
     ?.match(/^\s*<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/iu)?.[2]
@@ -65,15 +86,11 @@ export const SectionView = memo(function SectionView(props: {
   const text = useMemo(
     () =>
       html === undefined
-        ? highlightText(
-            props.section.text,
-            props.searchQuery,
-            0,
-            props.section.text.length,
-            currentStart,
-          )
+        ? citation
+          ? highlightPassage(props.section.text, citation.matchStart, citation.matchLength)
+          : highlightText(props.section.text, query, 0, props.section.text.length, currentStart)
         : null,
-    [html, props.section.text, props.searchQuery, currentStart],
+    [html, props.section.text, query, currentStart, citation],
   );
   return (
     <section
@@ -112,9 +129,15 @@ export const SectionView = memo(function SectionView(props: {
                 decoding="async"
               />
             ) : html ? (
-              <div className="reader-prose" dangerouslySetInnerHTML={{ __html: html }} />
+              <div
+                className="reader-prose"
+                data-chapter-heading={heading || undefined}
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
             ) : (
-              <p className="reader-prose">{text}</p>
+              <p className="reader-prose" data-chapter-heading={heading || undefined}>
+                {text}
+              </p>
             )}
           </div>
         </>

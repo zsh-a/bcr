@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { ReaderBook } from "@bcr/reader-core";
 import { ReaderSheet } from "../workbench/ReaderSheet";
 import { formatBadge, formatBytes, percent } from "../reading/readerPresentation";
+import { CoverPicker } from "./CoverPicker";
 import { reader } from "../state/store";
 
 export type BookDialogMode = "rename" | "details" | "remove";
@@ -43,6 +44,10 @@ export function ReaderLibraryBookDialog(props: {
             <BookTitleForm key={props.requestId} book={props.book} onClose={props.onClose} />
           ) : props.mode === "details" ? (
             <dl className="reader-book-details">
+              <dt>封面</dt>
+              <dd>
+                <CoverPicker key={props.book.id} book={props.book} />
+              </dd>
               <dt>名称</dt>
               <dd>{props.book.title}</dd>
               {props.book.author && (

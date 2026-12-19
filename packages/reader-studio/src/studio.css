@@ -1,0 +1,73 @@
+@import "./library/desk.css";
+@import "./capture/notes.css";
+
+.reader-studio .reader-scroll-text-flow .reader-prose[data-chapter-heading] {
+  font-size: calc(var(--read-font-size, 20px) * 1.3);
+  letter-spacing: 0.025em;
+  line-height: 1.45;
+  font-weight: 600;
+  text-indent: 0;
+  margin: 0.65em 0 0.3em;
+  text-wrap: balance;
+}
+.reader-studio
+  .reader-scroll-text-flow
+  .reader-section:first-child
+  .reader-prose[data-chapter-heading] {
+  margin-top: 0.5em;
+}
+.reader-studio .reader-history-bar.is-empty {
+  visibility: hidden;
+}
+.reader-studio .reader-import-progress[data-complete="true"] {
+  width: max-content;
+  min-width: 0;
+  display: flex;
+  max-width: 80vw;
+  inset: auto auto calc(72px + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 24px;
+  pointer-events: none;
+  box-shadow: var(--shadow-menu);
+}
+.reader-import-progress[data-complete="true"] .reader-import-progress-copy {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reader-import-progress[data-complete="true"] progress {
+  display: none;
+}
+.reader-studio .reader-prose mark[data-reader-citation="true"] {
+  border-radius: 0.2em;
+  background: color-mix(in srgb, #e0a928 28%, transparent);
+}
+.reader-studio .reader-selection-actions {
+  box-shadow: var(--shadow-menu);
+  border-radius: 13px;
+}
+.reader-studio .reader-settings-sheet {
+  border-radius: 18px;
+}
+.reader-studio .reader-mobile-nav .reader-history-controls > button:disabled {
+  display: none;
+}
+@media (min-width: 861px) {
+  .reader-studio .reader-mobile-nav-toc {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .reader-studio:not(.mobile-chrome-hidden):has(.reader-reading-scroll:hover):not(
+      :has(dialog[open], .reader-selection-actions, .reader-search-panel, :focus-visible)
+    )
+    :is(.reader-toolbar, .reader-mobile-nav):not(:hover, :focus-within) {
+    opacity: 0.64;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-studio * {
+    transition: none;
+  }
+}

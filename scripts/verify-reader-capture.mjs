@@ -9,27 +9,30 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const quote = "重复选段 é😀";
-const selectSecond = async (name = "加入资料集合") => {
+const selectQuote = async (name = "加入资料集合", occurrence = -1) => {
   await page
     .locator(".reader-prose")
     .first()
-    .evaluate((prose, quote) => {
-      const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT);
-      const matches = [];
-      let node;
-      while ((node = walker.nextNode())) {
-        const index = node.textContent.indexOf(quote);
-        if (index >= 0) matches.push({ node, index });
-      }
-      const target = matches.at(-1);
-      if (!target) throw new Error("selection fixture not rendered");
-      const range = document.createRange();
-      range.setStart(target.node, target.index);
-      range.setEnd(target.node, target.index + quote.length);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }, quote);
+    .evaluate(
+      (prose, { quote, occurrence }) => {
+        const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT);
+        const matches = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          const index = node.textContent.indexOf(quote);
+          if (index >= 0) matches.push({ node, index });
+        }
+        const target = matches.at(occurrence);
+        if (!target) throw new Error("selection fixture not rendered");
+        const range = document.createRange();
+        range.setStart(target.node, target.index);
+        range.setEnd(target.node, target.index + quote.length);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      },
+      { quote, occurrence },
+    );
   await page.getByRole("button", { name, exact: true }).click();
 };
 try {
@@ -42,7 +45,7 @@ try {
     ),
   });
   await page.getByText("导入完成", { exact: true }).waitFor();
-  await selectSecond();
+  await selectQuote();
   await page.getByLabel("集合名称", { exact: true }).fill("阅读现场");
   await page.getByLabel("摘录笔记", { exact: true }).fill("保存第二处，稍后核对");
   await page.evaluate(() => {
@@ -68,7 +71,7 @@ try {
   // Retrying must durably commit that same excerpt, with either acknowledgement.
   await page.getByRole("dialog", { name: "保存选段", exact: true }).waitFor({ state: "hidden" });
   await page.getByText(/^(已加入资料集合|此选段已在集合中，已有笔记保留。)$/u).waitFor();
-  await selectSecond();
+  await selectQuote();
   await page.getByRole("button", { name: "保存到集合", exact: true }).click();
   await page.getByRole("dialog", { name: "保存选段", exact: true }).waitFor({ state: "hidden" });
   await page.getByText("此选段已在集合中，已有笔记保留。", { exact: true }).waitFor();
@@ -91,7 +94,11 @@ try {
     await page.locator('[data-reader-search-match="true"]').first().textContent(),
     quote,
   );
-  await selectSecond("标记");
+  const focused = page.locator('[data-reader-search-match="true"]');
+  assert.equal(await focused.count(), 1);
+  assert.match(await focused.evaluate((mark) => mark.closest("p").textContent), /^第二处/u);
+  assert.equal(await page.locator(".reader-search-results:visible").count(), 0);
+  await selectQuote("标记");
   await page.getByRole("button", { name: "薄荷标记" }).click();
   const marked = () =>
     page.waitForFunction((text) => {
@@ -111,7 +118,7 @@ try {
   await page.reload();
   await marked();
   await page.setViewportSize({ width: 375, height: 812 });
-  await selectSecond("摘录到知识库");
+  await selectQuote("摘录到知识库");
   await mkdir("scripts/shots", { recursive: true });
   await page.screenshot({
     path: "scripts/shots/reader-capture-mobile.png",
@@ -128,7 +135,7 @@ try {
   const receipt = page.locator(".reader-receipt");
   await receipt.waitFor();
   assert.equal(new URL(page.url()).pathname, "/reader");
-  await selectSecond("摘录到知识库");
+  await selectQuote("摘录到知识库");
   const destination = page.getByLabel("摘录目标笔记");
   await page.waitForFunction(() => document.querySelector('[aria-label="摘录目标笔记"]')?.value);
   const target = await destination.inputValue();
@@ -143,7 +150,7 @@ try {
   await page.getByRole("button", { name: "保存到知识库" }).click();
   await receipt.getByText("撤销").click();
   await page.getByText("已撤销摘录", { exact: true }).waitFor();
-  await selectSecond("摘录到知识库");
+  await selectQuote("摘录到知识库");
   await page.waitForFunction(
     (id) => document.querySelector('[aria-label="摘录目标笔记"]')?.value === id,
     target,
@@ -170,7 +177,7 @@ try {
   await page.waitForURL(/reader\?.*cite=/);
   await page.locator('[data-reader-search-match="true"]').first().waitFor();
   assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get("cite")), citation);
-  await selectSecond("摘录到知识库");
+  await selectQuote("摘录到知识库");
   await page.waitForFunction(
     (id) => document.querySelector('[aria-label="摘录目标笔记"]')?.value === id,
     target,
@@ -182,6 +189,34 @@ try {
   assert.notEqual(new URL(page.url()).searchParams.get("note"), target);
   assert.equal(await page.locator(".knowledge-content").evaluate((el) => el.scrollTop), 0);
   assert.equal(await page.locator(".knowledge-source").count(), 1);
+  // Both occurrences have identical text. A batch must retain their distinct anchors.
+  await page.getByRole("link", { name: "回到原文" }).first().click();
+  await page.locator(".reader-prose mark.is-current").first().waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await selectQuote("标记", 0);
+  await page.getByRole("button", { name: "琥珀标记" }).click();
+  await page.getByRole("button", { name: "打开阅读目录" }).click();
+  await page.getByRole("tab", { name: /笔记/u }).click();
+  await page.getByRole("button", { name: "多选摘录" }).click();
+  const choices = page.getByRole("checkbox", { name: /选择摘录/u });
+  assert.equal(await choices.count(), 2);
+  await choices.last().check();
+  await choices.first().check();
+  await page.getByRole("button", { name: "保存到知识库 · 2" }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="摘录目标笔记"]')?.value);
+  await destination.selectOption("");
+  await page.getByRole("button", { name: "保存到知识库" }).click();
+  await receipt.getByText("查看").click();
+  await page.getByRole("button", { name: "查看全部来源 · 2" }).click();
+  // Knowledge shows the most recently appended source first.
+  const sources = page.locator(".knowledge-citations a");
+  await sources.nth(1).waitFor({ state: "attached" });
+  const starts = await sources.evaluateAll((links) =>
+    links.map((link) => JSON.parse(new URL(link.href).searchParams.get("cite")).start),
+  );
+  assert.equal(starts.length, 2);
+  assert(starts[1] < starts[0]);
+  assert.equal(starts[0], citation.start);
   assert.deepEqual(errors, []);
   console.log(
     "Reader capture PASSED: second occurrence, collection creation, highlight, append, undo, refresh, source return, independent note, mobile sheet",

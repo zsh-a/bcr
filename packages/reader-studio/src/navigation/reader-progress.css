@@ -259,13 +259,35 @@
 
 .reader-progress-marker {
   position: absolute;
-  top: 0;
-  width: 4px;
-  height: 4px;
-  border: 1px solid var(--color-raised);
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-accent) 72%, var(--color-muted));
+  inset-block: 0;
+  width: 3px;
+  background: var(--read-raised);
   transform: translateX(-50%);
+}
+.reader-progress-ink i {
+  position: absolute;
+  transform: translateX(-50%);
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--read-accent);
+}
+.reader-progress-ink [data-ink="bookmark"] {
+  top: -8px;
+  border-radius: 1px;
+  background: var(--read-text);
+}
+.reader-progress-ink [data-ink="rose"] {
+  background: #cf657a;
+}
+.reader-progress-ink [data-ink="amber"] {
+  background: #cf9124;
+}
+.reader-progress-chapters button[aria-current] {
+  color: var(--read-accent);
+  background: var(--read-accent-soft);
+  border-color: transparent;
 }
 
 .reader-progress-chapters {

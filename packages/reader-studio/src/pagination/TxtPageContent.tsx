@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { highlightText } from "../search/searchHighlight";
+import { highlightPassage, highlightText } from "../search/searchHighlight";
 import type { TxtPageSpread } from "./useTxtPageFlow";
 import type { TxtPageFragment } from "./txtPageLayout";
 import { useReader } from "../state/useReader";
@@ -42,6 +42,12 @@ const TxtFragment = memo(function TxtFragment({
   source: string;
   query: string;
 }) {
+  const citation = useReader((state) =>
+    state.citation?.sectionId === fragment.section.id &&
+    state.citation.bookId === state.activeBookId
+      ? state.citation
+      : null,
+  );
   const currentStart = useReader((state) => {
     const hit = state.searchHits[state.searchActiveIndex];
     return hit?.bookId === state.activeBookId &&
@@ -52,16 +58,22 @@ const TxtFragment = memo(function TxtFragment({
   });
   const text = useMemo(
     () =>
-      source
-        ? highlightText(source, query, fragment.start, fragment.end, currentStart)
-        : highlightText(
+      citation
+        ? highlightPassage(
             fragment.text,
-            query,
-            0,
-            fragment.text.length,
-            currentStart === undefined ? undefined : currentStart - fragment.start,
-          ),
-    [source, fragment.text, fragment.start, fragment.end, query, currentStart],
+            citation.matchStart - fragment.start,
+            citation.matchLength,
+          )
+        : source
+          ? highlightText(source, query, fragment.start, fragment.end, currentStart)
+          : highlightText(
+              fragment.text,
+              query,
+              0,
+              fragment.text.length,
+              currentStart === undefined ? undefined : currentStart - fragment.start,
+            ),
+    [source, fragment.text, fragment.start, fragment.end, query, currentStart, citation],
   );
   return (
     <section

@@ -51,6 +51,11 @@ try {
   await (
     await openBookMenu(page, "First")
   )
+    .getByRole("menuitem", { name: "加入想读", exact: true })
+    .click();
+  await (
+    await openBookMenu(page, "First")
+  )
     .getByRole("menuitem", { name: "重命名…", exact: true })
     .click();
   await page.getByLabel("读物名称", { exact: true }).fill("第一册（已改名）");
@@ -71,6 +76,10 @@ try {
     "continue reading is clipped",
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await management.getByRole("button", { name: "想读", exact: true }).click();
+  assert.equal(await management.locator(".reader-book-card").count(), 1);
+  assert.match(await management.locator(".reader-book-card").innerText(), /第一册（已改名）/u);
+  await management.getByRole("button", { name: "全部", exact: true }).click();
   await management.getByLabel("仅收藏", { exact: true }).check();
   await page.waitForFunction(
     () => document.querySelectorAll(".reader-library-full .reader-book-card").length === 1,
@@ -104,12 +113,17 @@ try {
   await page.locator(".reader-book-row").filter({ hasText: "第一册（已改名）" }).click();
   await page.getByRole("button", { name: "调整阅读进度", exact: true }).click();
   await page.getByRole("button", { name: "从进度条前往 第二章 结束", exact: true }).click();
+  // Wait for the last short chapter to enter the viewport, not just the
+  // initial store update that precedes layout of distant TXT paragraphs.
   await page.waitForFunction(() => {
     const state = window.libraryAudit.getReaderState();
     const book = state.library.find((item) => item.id === state.activeBookId);
-    return (
-      state.activeSectionId === book.toc.find((item) => item.label === "第二章 结束").sectionId
-    );
+    const end = book.toc.find((item) => item.label === "第二章 结束");
+    const rect = document
+      .querySelector(`[data-reader-section="${end.sectionId}"]`)
+      ?.getBoundingClientRect();
+    if (!rect || rect.top < 0 || rect.bottom > innerHeight) return false;
+    return state.activeSectionId === end.sectionId;
   });
   await page.getByRole("button", { name: "标记当前位置", exact: true }).click();
   await page.getByRole("button", { name: "打开阅读目录", exact: true }).click();
@@ -143,7 +157,11 @@ try {
     /Second[\s\S]*Third/u,
   );
   await page.getByRole("button", { name: "取消", exact: true }).click();
-  assert.equal(await management.locator(".reader-book-card").count(), 4);
+  assert.equal(
+    await management.locator(".reader-book-card").count(),
+    3,
+    "示例不参与个人书架的批量管理",
+  );
   await page.getByRole("button", { name: "移除所选…", exact: true }).click();
   await page.getByRole("button", { name: "确认移除所选读物", exact: true }).click();
   await page.waitForFunction(() => window.libraryAudit.getReaderState().library.length === 2);
@@ -161,7 +179,7 @@ try {
   await page.reload();
   await openLibrary(page);
   await page.getByLabel("筛选书名或作者", { exact: true }).waitFor();
-  assert.equal(await page.locator(".reader-book-row").count(), 2);
+  assert.equal(await page.locator(".reader-book-row").count(), 1);
   assert.equal(await page.getByRole("button", { name: "Second", exact: true }).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();

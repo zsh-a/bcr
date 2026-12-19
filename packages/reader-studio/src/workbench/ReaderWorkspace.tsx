@@ -1,3 +1,4 @@
+import { currentTxtChapter } from "../content/txtChapters";
 import { WorkspaceTrigger } from "@bcr/react";
 import { ChevronRight, Menu, Search, X } from "lucide-react";
 import {
@@ -297,51 +298,48 @@ function SearchPanel(props: {
           role="listbox"
           aria-label="搜索命中"
         >
-          {props.hits.map((hit, index) => (
-            <button
-              type="button"
-              ref={index === searchActiveIndex ? activeResultRef : undefined}
-              id={`reader-search-hit-${index}`}
-              role="option"
-              aria-selected={index === searchActiveIndex}
-              className={`reader-search-result ${index === searchActiveIndex ? "is-active" : ""}`}
-              key={`${hit.bookId}-${hit.sectionId}-${index}`}
-              onMouseEnter={() => reader.setSearchActiveIndex(index)}
-              onClick={() => openSearchHit(hit, index)}
-            >
-              <span className="reader-search-result-index">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="reader-search-result-copy">
-                <strong>
-                  {scope === "book"
-                    ? hit.label
-                    : (library.find((book) => book.id === hit.bookId)?.title ?? "未知读物")}
-                </strong>
-                {scope === "library" &&
-                  hit.label !== library.find((book) => book.id === hit.bookId)?.title && (
-                    <span>{hit.label}</span>
-                  )}
-                <em>
-                  {hit.snippetMatchStart === undefined ? (
-                    hit.snippet
-                  ) : (
-                    <>
-                      {hit.snippet.slice(0, hit.snippetMatchStart)}
-                      <mark>
-                        {hit.snippet.slice(
-                          hit.snippetMatchStart,
-                          hit.snippetMatchStart + (hit.snippetMatchLength ?? 0),
-                        )}
-                      </mark>
-                      {hit.snippet.slice(hit.snippetMatchStart + (hit.snippetMatchLength ?? 0))}
-                    </>
-                  )}
-                </em>
-              </span>
-              <ChevronRight className="reader-icon" />
-            </button>
-          ))}
+          {props.hits.map((hit, index) => {
+            const book = library.find((b) => b.id === hit.bookId);
+            const label = (book && currentTxtChapter(book, hit.sectionId)?.label) ?? hit.label;
+            return (
+              <button
+                type="button"
+                ref={index === searchActiveIndex ? activeResultRef : undefined}
+                id={`reader-search-hit-${index}`}
+                role="option"
+                aria-selected={index === searchActiveIndex}
+                className={`reader-search-result ${index === searchActiveIndex ? "is-active" : ""}`}
+                key={`${hit.bookId}-${hit.sectionId}-${index}`}
+                onMouseEnter={() => reader.setSearchActiveIndex(index)}
+                onClick={() => openSearchHit(hit, index)}
+              >
+                <span className="reader-search-result-index">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="reader-search-result-copy">
+                  <strong>{scope === "book" ? label : (book?.title ?? "未知读物")}</strong>
+                  {scope === "library" && label !== book?.title && <span>{label}</span>}
+                  <em>
+                    {hit.snippetMatchStart === undefined ? (
+                      hit.snippet
+                    ) : (
+                      <>
+                        {hit.snippet.slice(0, hit.snippetMatchStart)}
+                        <mark>
+                          {hit.snippet.slice(
+                            hit.snippetMatchStart,
+                            hit.snippetMatchStart + (hit.snippetMatchLength ?? 0),
+                          )}
+                        </mark>
+                        {hit.snippet.slice(hit.snippetMatchStart + (hit.snippetMatchLength ?? 0))}
+                      </>
+                    )}
+                  </em>
+                </span>
+                <ChevronRight className="reader-icon" />
+              </button>
+            );
+          })}
         </div>
         {searchTruncated && (
           <div className="reader-search-continuation">

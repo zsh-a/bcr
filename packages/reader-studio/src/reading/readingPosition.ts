@@ -1,3 +1,4 @@
+import { projectTextRange } from "../content/textRange";
 import {
   createLocator,
   percentageForLocator,
@@ -149,23 +150,9 @@ export function readerSelectionLocator(book: ReaderBook): ReaderLocator | undefi
     const rendered = readerRenderedText(prose);
     const start = readerTextNodeOffset(rendered, range.startContainer, range.startOffset);
     const end = readerTextNodeOffset(rendered, range.endContainer, range.endOffset);
-    const offsets: number[] = [];
-    let compact = "";
-    for (let i = 0; i < section.text.length; i++) {
-      if (!/\s/u.test(section.text[i]!)) {
-        compact += section.text[i];
-        offsets.push(i);
-      }
-    }
-    if (
-      start !== undefined &&
-      end !== undefined &&
-      compact === rendered.value.replace(/\s/gu, "")
-    ) {
-      const from = rendered.value.slice(0, start).replace(/\s/gu, "").length;
-      const to = rendered.value.slice(0, end).replace(/\s/gu, "").length;
-      if (to > from && offsets[from] !== undefined && offsets[to - 1] !== undefined)
-        return createTextLocator(section, offsets[from]!, offsets[to - 1]! + 1);
+    if (start !== undefined && end !== undefined) {
+      const span = projectTextRange(rendered.value, section.text, start, end);
+      if (span) return createTextLocator(section, span.start, span.end);
     }
   }
   const match = searchTextRange(section.text, selected);

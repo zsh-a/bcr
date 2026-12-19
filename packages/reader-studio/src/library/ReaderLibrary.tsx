@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { shelfPreference, saveShelfPreference } from "./shelfPreferences";
-import { BookCover } from "./BookCover";
+import { ReadingDesk } from "./ReadingDesk";
 
 import { lazy, Suspense, useRef, useState } from "react";
 import { ActionMenu, ContextMenu, ResourceSearch, type ContextMenuAction } from "@bcr/react";
@@ -53,7 +53,7 @@ export function LibraryPanel(props: {
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [sortMode, setSortMode] = useState<LibrarySortMode>("recent");
-  const [filter, setFilter] = useState<ReaderReadingStatus | "all">("all");
+  const [filter, setFilter] = useState<ReaderReadingStatus | "wanted" | "all">("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [titleFilter, setTitleFilter] = useState("");
   const [managing, setManaging] = useState(false);
@@ -98,6 +98,12 @@ export function LibraryPanel(props: {
           run: () => reader.toggleFavorite(menuBook.id),
         },
         {
+          id: "wanted",
+          label: menuBook.shelf?.wanted ? "移出想读" : "加入想读",
+          icon: <LibraryBig />,
+          run: () => reader.updateShelf(menuBook.id, { wanted: !menuBook.shelf?.wanted }),
+        },
+        {
           id: "rename",
           label: "重命名…",
           icon: <Pencil />,
@@ -120,18 +126,20 @@ export function LibraryPanel(props: {
         },
       ]
     : [];
-  const sortedLibrary = library
+  const personal = library.filter((b) => !b.tags.includes("DEMO"));
+  const sortedLibrary = personal
     .filter(
       (book) =>
-        (filter === "all" || readingStatus(progressByBook[book.id]?.percentage) === filter) &&
+        (filter === "all" ||
+          (filter === "wanted"
+            ? book.shelf?.wanted
+            : readingStatus(progressByBook[book.id]?.percentage) === filter)) &&
         (!favoritesOnly || book.favorite) &&
         `${book.title}\n${book.author ?? ""}`
           .toLocaleLowerCase()
           .includes(titleFilter.trim().toLocaleLowerCase()),
     )
     .sort((left, right) => {
-      if (left.tags.includes("DEMO") !== right.tags.includes("DEMO"))
-        return left.tags.includes("DEMO") ? 1 : -1;
       if (sortMode === "title") return left.title.localeCompare(right.title, "zh-CN");
       if (sortMode === "imported") return right.importedAt - left.importedAt;
       if (sortMode === "favorite") {
@@ -157,15 +165,21 @@ export function LibraryPanel(props: {
     sortMode === "recent" &&
     filter === "all" &&
     !favoritesOnly;
-  const recent = browsing
-    ? sortedLibrary.filter(
-        (book) =>
-          !book.tags.includes("DEMO") &&
-          (book.id === activeBookId || (progressByBook[book.id]?.percentage ?? 0) > 0),
-      )
-    : [];
-  const current = recent.findIndex((book) => book.id === activeBookId);
-  if (current > 0) recent.unshift(...recent.splice(current, 1));
+  const resume = browsing
+    ? (sortedLibrary.find((b) => b.id === activeBookId) ??
+      sortedLibrary.find((b) => (progressByBook[b.id]?.percentage ?? 0) > 0))
+    : undefined;
+  const visibleBooks = sortedLibrary.filter((b) => b !== resume);
+  const searchBox = (
+    <ResourceSearch
+      ref={searchInput}
+      className="reader-library-resource-search"
+      aria-label="筛选书名或作者"
+      placeholder="书名或作者"
+      value={titleFilter}
+      onValueChange={setTitleFilter}
+    />
+  );
   const selectedBooks = library.filter((book) => selected.has(book.id));
   const toggleSelection = (id: string) =>
     setSelected((current) => {
@@ -205,20 +219,32 @@ export function LibraryPanel(props: {
       <div className="reader-sidebar-heading">
         <div>
           <strong id={full ? "reader-library-manager-title" : "reader-library-title"}>
-            {full ? "我的书库" : "书库"}
+            {full ? "我的书房" : "书库"}
           </strong>
-          <span className="reader-library-count">{library.length} 本</span>
+          <span className="reader-library-count">{personal.length} 本</span>
         </div>
+        {full && searchBox}
         <button
           type="button"
-          className="ui-btn ui-icon-btn ui-btn-ghost"
+          className={full ? "ui-btn rd-import" : "ui-btn ui-icon-btn ui-btn-ghost"}
           aria-label="添加本地读物"
           title="添加本地读物"
           onClick={() => fileInput.current?.click()}
         >
           <Plus className="reader-icon" />
+          {full && <span>导入</span>}
         </button>
         <ActionMenu label="书库操作" variant="menu">
+          {library.some((b) => b.tags.includes("DEMO")) && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openBook(library.find((b) => b.tags.includes("DEMO"))!.id)}
+            >
+              <BookOpen />
+              阅读示例
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -268,14 +294,7 @@ export function LibraryPanel(props: {
           <X className="reader-icon" />
         </button>
       </div>
-      <ResourceSearch
-        ref={searchInput}
-        className="reader-library-resource-search"
-        aria-label="筛选书名或作者"
-        placeholder="搜索书库…"
-        value={titleFilter}
-        onValueChange={setTitleFilter}
-      />
+      {!full && searchBox}
       {!full && (
         <button type="button" className="reader-shelf-open" onClick={props.onShelf}>
           <LibraryBig size={16} />
@@ -286,17 +305,26 @@ export function LibraryPanel(props: {
         <>
           <div className="reader-shelf-options">
             <div className="reader-library-toolbar">
-              <select
-                aria-label="阅读状态筛选"
-                value={filter}
-                onChange={(event) => setFilter(event.target.value as ReaderReadingStatus | "all")}
-              >
-                <option value="all">全部读物</option>
-                <option value="unread">未读</option>
-                <option value="reading">在读</option>
-                <option value="finished">读完</option>
-              </select>
-              <span className="reader-library-sort-label">排序</span>
+              <nav aria-label="阅读状态筛选" className="rd-filter">
+                {(
+                  [
+                    ["all", "全部"],
+                    ["reading", "在读"],
+                    ["wanted", "想读"],
+                    ["unread", "未读"],
+                    ["finished", "读完"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
               <select
                 aria-label="书库排序"
                 value={sortMode}
@@ -321,13 +349,14 @@ export function LibraryPanel(props: {
               >
                 {grid ? <List size={18} /> : <LayoutGrid size={18} />}
               </button>
-              <label>
+              <label className="rd-favorite" title="仅收藏">
                 <input
+                  aria-label="仅收藏"
                   type="checkbox"
                   checked={favoritesOnly}
                   onChange={(event) => setFavoritesOnly(event.target.checked)}
                 />
-                仅收藏
+                <Star size={16} fill={favoritesOnly ? "currentColor" : "none"} />
               </label>
               <button
                 type="button"
@@ -456,39 +485,19 @@ export function LibraryPanel(props: {
         </section>
       </ReaderSheet>
       <div className="reader-library-list">
-        {recent.length > 0 && (
-          <section aria-label="继续阅读" className="reader-resume-strip">
-            {recent.slice(0, 5).map((book, index) => {
-              const progress = progressByBook[book.id];
-              const chapter = book.sections.find((s) => s.id === progress?.locator.sectionId);
-              const percent = Math.round((progress?.percentage ?? 0) * 100);
-              return (
-                <button
-                  key={book.id}
-                  className="reader-resume"
-                  type="button"
-                  onClick={() => openBook(book.id)}
-                  aria-label={`继续阅读 ${book.title} · ${percent}%`}
-                >
-                  <BookCover book={book} />
-                  <span>
-                    <small>
-                      {index === 0 ? "继续阅读" : "最近阅读"} · {percent}%
-                    </small>
-                    <strong>{book.title}</strong>
-                    <span>
-                      {chapter?.label && chapter.label !== book.title
-                        ? chapter.label
-                        : book.author || book.source.format.toUpperCase()}
-                    </span>
-                    <progress max={100} value={percent} />
-                  </span>
-                </button>
-              );
-            })}
-          </section>
+        {resume && (
+          <ReadingDesk
+            book={resume}
+            progress={progressByBook[resume.id]}
+            onOpen={() => openBook(resume.id)}
+            onClose={() => props.onClose?.()}
+            onMenu={(trigger) => {
+              const box = trigger.getBoundingClientRect();
+              setContext({ id: resume.id, trigger, x: box.left, y: box.bottom });
+            }}
+          />
         )}
-        {browsing && !library.some((book) => !book.tags.includes("DEMO")) && (
+        {(browsing || !full) && !personal.length && !titleFilter.trim() && (
           <button
             type="button"
             className="reader-shelf-import"
@@ -499,19 +508,21 @@ export function LibraryPanel(props: {
             <span>选择文件，或拖到书架上</span>
           </button>
         )}
-        {full && (
+        {full && visibleBooks.length > 0 && (
           <h3>
             {titleFilter.trim()
               ? "搜索结果"
               : favoritesOnly
                 ? "收藏"
-                : filter === "all"
-                  ? "全部读物"
-                  : "筛选结果"}{" "}
-            · {sortedLibrary.length}
+                : resume
+                  ? "更多读物"
+                  : filter === "all"
+                    ? "全部读物"
+                    : "筛选结果"}{" "}
+            · {visibleBooks.length}
           </h3>
         )}
-        {sortedLibrary.map((book) => (
+        {visibleBooks.map((book) => (
           <ReaderLibraryBook
             key={book.id}
             book={book}
@@ -529,27 +540,28 @@ export function LibraryPanel(props: {
             onRename={(trigger) => showBookDialog(book.id, "rename", trigger)}
           />
         ))}
-        {sortedLibrary.length === 0 && (
-          <div className="reader-library-empty" role="status">
-            <strong>
-              {titleFilter.trim()
-                ? `未找到与「${titleFilter.trim().slice(0, 30)}」匹配的读物`
-                : "此分类还没有读物。"}
-            </strong>
-            {titleFilter && (
-              <button
-                type="button"
-                className="ui-btn ui-btn-ghost ui-btn-sm"
-                onClick={() => {
-                  setTitleFilter("");
-                  searchInput.current?.focus();
-                }}
-              >
-                清除搜索
-              </button>
-            )}
-          </div>
-        )}
+        {sortedLibrary.length === 0 &&
+          !((browsing || !full) && !personal.length && !titleFilter.trim()) && (
+            <div className="reader-library-empty" role="status">
+              <strong>
+                {titleFilter.trim()
+                  ? `未找到与「${titleFilter.trim().slice(0, 30)}」匹配的读物`
+                  : "此分类还没有读物。"}
+              </strong>
+              {titleFilter && (
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-ghost ui-btn-sm"
+                  onClick={() => {
+                    setTitleFilter("");
+                    searchInput.current?.focus();
+                  }}
+                >
+                  清除搜索
+                </button>
+              )}
+            </div>
+          )}
       </div>
       {context && menuBook && (
         <ContextMenu

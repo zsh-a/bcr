@@ -369,6 +369,7 @@ export function decodeReaderBackup(value: unknown): ReaderBackup {
         ...(book["preserveSectionSnapshot"] === true ? { preserveSectionSnapshot: true } : {}),
         ...(toc === undefined ? {} : { toc }),
         title: persisted.title,
+        shelf: readShelf(book["shelf"]),
         ...(typeof book["favorite"] === "boolean" ? { favorite: book["favorite"] } : {}),
         ...(typeof book["author"] === "string" ? { author: book["author"] } : {}),
         ...(typeof book["language"] === "string" ? { language: book["language"] } : {}),
@@ -825,6 +826,7 @@ export async function prepareReaderRestore(
           : {}),
         title: book.title,
         author: book.author,
+        shelf: book.shelf,
         favorite: book.favorite,
         language: book.language,
         tags: book.tags,
@@ -849,4 +851,18 @@ export async function prepareReaderRestore(
     for (const book of allocated) releaseBookResources(book);
     throw reason;
   }
+}
+
+function readShelf(value: unknown) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object") throw new Error("书架信息无效");
+  const cover = "cover" in value ? value.cover : undefined;
+  if (
+    cover !== undefined &&
+    (typeof cover !== "string" ||
+      cover.length > 240000 ||
+      !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/u.test(cover))
+  )
+    throw new Error("自定义封面无效");
+  return { cover, wanted: "wanted" in value && value.wanted === true };
 }

@@ -107,6 +107,34 @@ function progressMarkers(book: ReaderBook): readonly ReaderProgressMarker[] {
   );
 }
 
+function ReadingMarks({ book }: { book: ReaderBook }) {
+  const bookmarks = useReader((s) => s.bookmarksByBook[book.id]);
+  const notes = useReader((s) => s.annotationsByBook[book.id]);
+  const marks = useMemo(() => {
+    // Bound density on long books, preserving both lanes for coincident marks.
+    const positions = new Map<string, { left: number; ink: string }>();
+    const mark = (locator: ReaderLocator, ink: string) => {
+      const left = percentageForLocator(book, locator) * 100;
+      positions.set((ink === "bookmark" ? "b" : "n") + Math.round(left * 2), { left, ink });
+    };
+    for (const entry of bookmarks ?? []) mark(entry.locator, "bookmark");
+    for (const entry of notes ?? []) mark(entry.locator, entry.color ?? "mint");
+    return Array.from(positions, ([key, { left, ink }]) => (
+      <i key={key} data-ink={ink} style={{ left: left + "%" }} />
+    ));
+  }, [book, bookmarks, notes]);
+  if (!marks.length) return null;
+  return (
+    <span
+      className="reader-progress-ink"
+      role="img"
+      aria-label={`全书标记分布：${bookmarks?.length ?? 0} 个书签，${notes?.length ?? 0} 条笔记`}
+    >
+      {marks}
+    </span>
+  );
+}
+
 export function ReaderProgressScrubber(props: { book: ReaderBook; detail?: string }) {
   const mobile = useReaderMobile();
   const panelId = useId();
@@ -199,13 +227,14 @@ export function ReaderProgressScrubber(props: { book: ReaderBook; detail?: strin
         </div>
       )}
       <div className="reader-progress-range">
-        <div className="reader-progress-markers" aria-hidden="true">
+        <div className="reader-progress-markers">
+          {expanded && <ReadingMarks book={props.book} />}
           {markers.map((marker) => (
             <span
               key={marker.id}
               className="reader-progress-marker"
               style={{ left: `${marker.percentage * 100}%` }}
-              title={marker.label}
+              aria-hidden="true"
             />
           ))}
         </div>
@@ -257,6 +286,12 @@ export function ReaderProgressScrubber(props: { book: ReaderBook; detail?: strin
             <button
               type="button"
               key={marker.id}
+              aria-current={
+                marker.percentage <= draft &&
+                (index === markers.length - 1 || markers[index + 1]!.percentage > draft)
+                  ? "location"
+                  : undefined
+              }
               aria-label={`从进度条前往 ${marker.label}`}
               title={`${marker.label} · 全书 ${percent(marker.percentage)}`}
               onClick={() => {

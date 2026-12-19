@@ -15,7 +15,7 @@ import { ReaderSheet } from "../workbench/ReaderSheet";
 import { persistReaderSnapshot } from "../persistence/readerPersistenceQueue";
 import { inks, useReaderMarks } from "./useReaderMarks";
 import { useReadingNavigation } from "../navigation/ReaderNavigation";
-import { loadSectionContent, subscribeSectionContent } from "../content/readerContent";
+import { readAnnotations } from "../capture/readAnnotations";
 import { getReaderState, reader } from "../state/store";
 import { decodeTextCitation } from "@bcr/core";
 
@@ -36,6 +36,7 @@ export function ReaderSelectionCapture(props: {
   const active = useRuntimeActivity();
   useReaderMarks(props.book, active);
   const { excerpt, setExcerpt } = useReadingNavigation();
+  const [additional, setAdditional] = useState<ResearchCapture[]>([]);
   const [toNote, setToNote] = useState(false);
   const [palette, setPalette] = useState(false);
   const [point, setPoint] = useState<{ left: number; top: number }>();
@@ -131,6 +132,7 @@ export function ReaderSelectionCapture(props: {
         return;
       }
       if (route.searchParams.get("book") !== props.book.id) return;
+      setAdditional([]);
       setCapture({ ...pending, citation, note: "" });
       setCollectionId(service.collections[0]?.id ?? "");
       sessionStorage.removeItem(PENDING_CAPTURE_KEY);
@@ -150,33 +152,25 @@ export function ReaderSelectionCapture(props: {
   }, [receipt]);
   useEffect(() => {
     if (!excerpt || !active) return;
-    const section = props.book.sections.find((s) => s.id === excerpt.locator.sectionId);
-    if (!section) {
-      setExcerpt(null);
-      return;
-    }
-    const release = subscribeSectionContent(section, () => {});
-    let stale = false;
-    void loadSectionContent(section)
-      .then(() => {
-        if (stale) return;
-        const data = captureReaderSelection(props.book, excerpt.locator);
-        setNote(excerpt.note);
+    const abort = new AbortController();
+    void readAnnotations(props.book, excerpt, abort.signal)
+      .then((items) => {
+        if (abort.signal.aborted || !items.length) return;
+        const [first, ...others] = items;
+        setAdditional(others);
+        setNote(first!.note);
         setError(null);
         setReceipt(null);
         setToNote(true);
-        setCapture(data);
+        setCapture(first!);
       })
       .catch((reason) => {
-        if (!stale) props.onNotice(String(reason));
+        if (!abort.signal.aborted) props.onNotice(String(reason));
       })
       .finally(() => {
-        if (!stale) setExcerpt(null);
+        if (!abort.signal.aborted) setExcerpt(null);
       });
-    return () => {
-      stale = true;
-      release();
-    };
+    return () => abort.abort();
   }, [active, excerpt, props.book, setExcerpt]);
   useEffect(() => {
     if (!capture || !service || !toNote) return;
@@ -221,16 +215,16 @@ export function ReaderSelectionCapture(props: {
       await persistReaderSnapshot(props.runtime, { durableLibrary: true, strict: true });
       if (toNote) {
         const result = await service.record(
-          {
-            title: target ? capture.document.title : title.trim(),
-            sourceTitle: capture.document.title,
-            summary: selectedText(capture),
+          [capture, ...additional].map((item, i) => ({
+            title: target ? item.document.title : title.trim(),
+            sourceTitle: item.document.title,
+            summary: selectedText(item),
             source: props.book.title,
-            route: capture.document.route!,
-            text: capture.citation.exact,
-            citation: capture.citation,
-            note,
-          },
+            route: item.document.route!,
+            text: item.citation.exact,
+            citation: item.citation,
+            note: i === 0 ? note : item.note,
+          })),
           target || undefined,
         );
         setReceipt(result);
@@ -257,6 +251,7 @@ export function ReaderSelectionCapture(props: {
   function open(toKnowledge: boolean) {
     if (!selection) return;
     setReceipt(null);
+    setAdditional([]);
     setToNote(toKnowledge);
     if (!service) {
       if (saving.current) return;
@@ -435,6 +430,17 @@ export function ReaderSelectionCapture(props: {
                 .join(" · ")}
             </small>
             <blockquote>{selectedText(capture)}</blockquote>
+            {!!additional.length && (
+              <details className="rd-more-quotes">
+                <summary>另有 {additional.length} 条摘录及批注</summary>
+                {additional.map((item) => (
+                  <blockquote key={item.document.id}>
+                    {selectedText(item)}
+                    {item.note && <p>{item.note}</p>}
+                  </blockquote>
+                ))}
+              </details>
+            )}
             {toNote ? (
               <>
                 <label>
@@ -500,7 +506,7 @@ export function ReaderSelectionCapture(props: {
               </>
             )}
             <label>
-              添加想法
+              {additional.length ? "第一条摘录的想法" : "添加想法"}
               <textarea
                 aria-label="摘录笔记"
                 maxLength={2000}

@@ -11,6 +11,12 @@ try {
     const page = await context.newPage();
     await page.goto(base);
     await page.getByLabel("阅读内容").waitFor();
+    await page.getByLabel("导入阅读文件", { exact: true }).setInputFiles({
+      name: "庭院.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("第一章 晨光\n\n树影\n\n第二章 晚风\n\n花园"),
+    });
+    await page.getByText("导入完成", { exact: true }).waitFor();
     await page.getByRole("button", { name: "打开书库", exact: true }).click();
     const card = page.locator(".reader-book-row").first();
     await card.waitFor();

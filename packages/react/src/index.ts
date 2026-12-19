@@ -40,6 +40,7 @@ export {
   ResearchCaptureProvider,
   useResearchCapture,
   type ResearchCapture,
+  type ReaderClip,
   type NoteCapture,
   type CaptureReceipt,
   type ResearchCaptureService,

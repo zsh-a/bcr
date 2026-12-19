@@ -1,3 +1,4 @@
+import { currentTxtChapter } from "../content/txtChapters";
 import { createTextCitation } from "@bcr/core";
 import type { ReaderBook, ReaderLocator } from "@bcr/reader-core";
 import type { ResearchCapture } from "@bcr/react";
@@ -30,7 +31,7 @@ export function captureReaderSelection(book: ReaderBook, locator: ReaderLocator)
       id: `reader:section:${book.id}:${section.id}:${start}`,
       source: "reader",
       kind: "reader-section",
-      title: section.label,
+      title: currentTxtChapter(book, section.id)?.label ?? section.label,
       subtitle: book.title,
       body: citation.exact,
       route: `/reader?${params}`,

@@ -133,6 +133,7 @@ export function createReaderLibraryActions(
         id: existing.id,
         title: existing.title,
         favorite: existing.favorite,
+        shelf: existing.shelf,
         ...(existing.author === undefined ? {} : { author: existing.author }),
         ...(existing.language === undefined ? {} : { language: existing.language }),
         importedAt: existing.importedAt,
@@ -214,6 +215,7 @@ export function createReaderLibraryActions(
             ...book,
             title: existing.title,
             favorite: existing.favorite,
+            shelf: existing.shelf,
             ...(existing.author === undefined ? {} : { author: existing.author }),
             ...(existing.language === undefined ? {} : { language: existing.language }),
             tags: existing.tags,
@@ -326,6 +328,19 @@ export function createReaderLibraryActions(
     removeBook,
     renameBook,
     toggleFavorite,
+    updateShelf: (id: string, patch: NonNullable<ReaderBook["shelf"]>) => {
+      update({
+        library: getSnapshot().library.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                shelf: { ...b.shelf, ...patch },
+                updatedAt: Math.max(Date.now(), b.updatedAt + 1),
+              }
+            : b,
+        ),
+      });
+    },
     removeBooks,
   };
 }

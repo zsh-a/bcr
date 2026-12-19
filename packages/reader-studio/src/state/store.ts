@@ -68,7 +68,9 @@ class ReaderStore {
   };
 
   private set(partial: Partial<ReaderState>): void {
-    this.state = { ...this.state, ...partial };
+    // A citation is a transient destination, never a persisted search session.
+    const dismiss = partial.navigationSequence !== undefined || partial.query || partial.searchOpen;
+    this.state = { ...this.state, ...(dismiss ? { citation: null } : {}), ...partial };
     for (const listener of this.listeners) listener();
   }
 
@@ -141,6 +143,7 @@ class ReaderStore {
   replaceBook = this.library.replaceBook;
   removeBook = this.library.removeBook;
   renameBook = this.library.renameBook;
+  updateShelf = this.library.updateShelf;
   toggleFavorite = this.library.toggleFavorite;
   removeBooks = this.library.removeBooks;
   private readonly navigation = createReaderNavigationActions({
@@ -169,6 +172,9 @@ class ReaderStore {
   setSourceError = this.search.setSourceError;
   moveSearch = this.search.moveSearch;
   setSearchActiveIndex = this.search.setSearchActiveIndex;
+  showCitation(citation: NonNullable<ReaderState["citation"]>) {
+    this.set({ citation });
+  }
   revealSearchHit = this.search.revealSearchHit;
   clearSearchReveal = this.search.clearSearchReveal;
 

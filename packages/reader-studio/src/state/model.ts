@@ -139,6 +139,10 @@ export interface ReaderState {
   readonly bookmarksByBook: Readonly<Record<string, ReadonlyArray<ReaderBookmark>>>;
   readonly annotationsByBook: Readonly<Record<string, ReadonlyArray<ReaderAnnotation>>>;
   readonly query: string;
+  readonly citation?: Pick<
+    SearchHit,
+    "bookId" | "sectionId" | "matchStart" | "matchLength" | "snippet"
+  > | null;
   readonly searchHits: ReadonlyArray<SearchHit>;
   readonly searchBookId: string | null;
   readonly searchActiveIndex: number;

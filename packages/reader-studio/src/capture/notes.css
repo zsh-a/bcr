@@ -1,0 +1,170 @@
+.reader-navigation-sheet .reader-mobile-sheet-tabs {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+}
+.reader-navigation-sheet .reader-mobile-sheet-tabs button {
+  flex: 1 0 auto;
+  min-width: 42px;
+  white-space: nowrap;
+  gap: 4px;
+  padding: 6px;
+}
+.reader-navigation-sheet .rd-annotations,
+.reader-navigation-sheet .rd-clips {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--read-text);
+}
+.rd-clips input,
+.rd-annotations input[type="search"] {
+  background: var(--read-raised);
+  border: 1px solid var(--read-border);
+  width: 100%;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 0 12px;
+  color: inherit;
+}
+.rd-note-tools,
+.rd-note-tools button,
+.rd-note-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rd-note-tools {
+  margin-block: 8px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--read-muted);
+}
+.rd-note-tools button,
+.rd-note-link,
+.rd-connections button,
+.rd-view-clips {
+  color: var(--read-accent);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.rd-note-tools button,
+.rd-view-clips {
+  padding-block: 7px;
+}
+.rd-annotations .rd-saved {
+  color: var(--read-accent);
+  font-size: 12px;
+}
+.rd-annotations h4 {
+  font-size: 13px;
+  font-weight: 550;
+  margin: 14px 0 3px;
+  color: var(--read-muted);
+}
+.rd-select-quote {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  padding: 10px;
+}
+.rd-select-quote:has(:checked) {
+  background: var(--read-accent-soft);
+}
+.rd-select-quote span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rd-select-quote input {
+  flex: none;
+}
+.rd-annotations input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--read-accent);
+}
+.rd-clips article {
+  border-bottom: 1px solid var(--read-border);
+  padding-block: 16px;
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.rd-clips article small,
+.rd-clips article p {
+  font-size: 13px;
+  color: var(--read-muted);
+}
+.rd-quote {
+  text-align: left;
+  border-left: 2px solid var(--read-accent);
+  padding-left: 12px;
+  font-size: 15px;
+  line-height: 1.8;
+  cursor: pointer;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rd-quote:hover,
+.rd-connections summary:hover {
+  color: var(--read-accent);
+}
+.rd-connections {
+  padding: 12px 4px;
+  overflow-wrap: anywhere;
+}
+.rd-connections strong {
+  display: block;
+  padding: 10px 14px;
+  background: var(--read-accent-soft);
+  color: var(--read-accent);
+  border-radius: 8px;
+}
+.rd-connections details {
+  padding: 14px 0 4px 18px;
+  margin-left: 12px;
+  border-left: 1px solid var(--read-border-strong);
+}
+.rd-connections summary {
+  position: relative;
+  cursor: pointer;
+  font-weight: 550;
+}
+.rd-connections summary:before {
+  content: "";
+  width: 14px;
+  position: absolute;
+  left: -18px;
+  top: 12px;
+  border-top: 1px solid var(--read-border-strong);
+}
+.rd-connections button {
+  padding: 8px 0 4px 14px;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.rd-connections button:not(:last-child) {
+  color: var(--read-muted);
+}
+.rd-more-quotes summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--read-accent);
+}
+@container (width<320px) {
+  .reader-navigation-sheet .reader-mobile-sheet-tabs small {
+    display: none;
+  }
+}

@@ -183,6 +183,7 @@ async function restoreBook(
                 }
               : {}),
             title: persisted.title,
+            shelf: persisted.shelf,
             ...(typeof persisted.favorite === "boolean" ? { favorite: persisted.favorite } : {}),
             ...(persisted.author === undefined ? {} : { author: persisted.author }),
             ...(persisted.language === undefined ? {} : { language: persisted.language }),
@@ -225,6 +226,7 @@ function projectPersistedBook(persisted: PersistedBook): RestoredBookResult {
         ...(persisted.rendition === undefined ? {} : { rendition: persisted.rendition }),
         id: persisted.id,
         title: persisted.title,
+        shelf: persisted.shelf,
         ...(typeof persisted.favorite === "boolean" ? { favorite: persisted.favorite } : {}),
         ...(persisted.author === undefined ? {} : { author: persisted.author }),
         ...(persisted.language === undefined ? {} : { language: persisted.language }),

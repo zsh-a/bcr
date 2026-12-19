@@ -18,6 +18,7 @@ import {
   readerInternalLinkScrollPosition,
   readerLocatorAtScroll,
   readerLocatorScrollPosition,
+  readerProbeTopOffset,
   readerScrollPercentage,
   readerSectionScrollPosition,
   readerUsesHorizontalPaging,
@@ -70,6 +71,7 @@ function ContinuousReadingView(props: ReadingViewProps) {
   const navigationSequence = useReader((state) => state.navigationSequence);
   const savedProgress = useReader((state) => state.progressByBook[props.book.id]);
   const progress = savedProgress?.percentage ?? 0;
+  const citation = useReader((state) => state.citation);
   const searchQuery = useReader((state) => state.query);
   const searchReveal = useReader((state) => state.searchReveal);
   const activeContent = useSectionContent(
@@ -91,7 +93,9 @@ function ContinuousReadingView(props: ReadingViewProps) {
   const userScrollTimerRef = useRef<number | null>(null);
   const programmaticScrollRef = useRef(false);
   const layoutCalibrationRef = useRef(false);
-  const programmaticScrollTargetRef = useRef<ReaderScrollPosition | null>(null);
+  const programmaticScrollTargetRef = useRef<(ReaderScrollPosition & { height: number }) | null>(
+    null,
+  );
   const restoreCancelRef = useRef<(() => void) | null>(null);
   const pendingInternalLinkRef = useRef<(ReaderInternalLinkTarget & { sequence: number }) | null>(
     null,
@@ -134,6 +138,20 @@ function ContinuousReadingView(props: ReadingViewProps) {
     const container = containerRef.current;
     if (container === null || props.book.sections.length === 0) return;
     const percentage = readerScrollPercentage(container, settings.layout);
+    // At the bottom the viewport may start in the preceding chapter. A
+    // late layout scroll must not replace a visible, explicitly chosen target.
+    if (
+      activeSectionId &&
+      container.scrollHeight - container.clientHeight - container.scrollTop <= 1
+    ) {
+      const target = container.querySelector<HTMLElement>(
+        `[data-reader-section="${CSS.escape(activeSectionId)}"]`,
+      );
+      if (target) {
+        const y = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
+        if (y >= readerProbeTopOffset(container) && y < container.clientHeight) return;
+      }
+    }
     const mapped = readerLocatorAtScroll(props.book, container, activeSectionId);
     reader.setLocator(
       mapped?.locator ?? locatorAtPercentage(props.book, percentage),
@@ -238,7 +256,7 @@ function ContinuousReadingView(props: ReadingViewProps) {
         pendingInternalLink === null
           ? undefined
           : readerInternalLinkScrollPosition(container, pendingInternalLink);
-      const position =
+      let position =
         internalLinkPosition === undefined
           ? horizontalPaging
             ? explicitNavigation
@@ -251,8 +269,28 @@ function ContinuousReadingView(props: ReadingViewProps) {
           : horizontalPaging
             ? { top: 0, left: internalLinkPosition.left }
             : { top: internalLinkPosition.top, left: 0 };
+      if (
+        citation?.bookId === props.book.id &&
+        citation.sectionId === activeSectionId &&
+        !horizontalPaging
+      ) {
+        const mark = container.querySelector<HTMLElement>("mark.is-current");
+        if (mark)
+          position = {
+            ...position,
+            top: Math.max(
+              0,
+              Math.min(
+                maxTop,
+                container.scrollTop +
+                  mark.getBoundingClientRect().top -
+                  container.getBoundingClientRect().top -
+                  container.clientHeight * 0.28,
+              ),
+            ),
+          };
+      }
       programmaticScrollRef.current = true;
-      programmaticScrollTargetRef.current = position;
       // PDF canvases can change the height of pages above the destination
       // after the first paint. Recalculate and reapply a few times so a TOC
       // click remains reliable while lazy pages settle.
@@ -263,6 +301,7 @@ function ContinuousReadingView(props: ReadingViewProps) {
       programmaticScrollTargetRef.current = {
         top: container.scrollTop,
         left: container.scrollLeft,
+        height: container.scrollHeight,
       };
     };
     restoreCancelRef.current = settleReaderLayout(containerRef.current, attemptScroll, () => {
@@ -291,6 +330,7 @@ function ContinuousReadingView(props: ReadingViewProps) {
   }, [
     activeSectionId,
     contentReadyVersion,
+    citation,
     activeContent.ready,
     navigationSequence,
     progress,
@@ -450,6 +490,9 @@ function ContinuousReadingView(props: ReadingViewProps) {
           if (programmaticScrollRef.current) {
             if (hasDeferredContent(props.book)) return;
             const expected = programmaticScrollTargetRef.current;
+            // content-visibility can replace placeholder heights above a distant
+            // destination. Let the layout transaction measure again after reflow.
+            if (expected && containerRef.current?.scrollHeight !== expected.height) return;
             const current = {
               top: containerRef.current?.scrollTop ?? 0,
               left: containerRef.current?.scrollLeft ?? 0,

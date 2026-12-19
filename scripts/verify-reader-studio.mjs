@@ -152,18 +152,15 @@ page.on("pageerror", (error) => fail(`pageerror: ${error.message}`));
 await page.goto(base.toString(), { waitUntil: "domcontentloaded" });
 await page.locator(".reader-studio").waitFor({ timeout: 20_000 });
 await page.getByRole("button", { name: "打开书库", exact: true }).click();
-await page.locator(".reader-book-row").first().waitFor({ timeout: 20_000 });
-const demoCard = page.locator(".reader-book-row", { hasText: "把时间还给阅读" });
-if ((await demoCard.count()) > 0) {
-  await demoCard.first().click();
-  await page.locator(".reader-reading-intro h1", { hasText: "把时间还给阅读" }).waitFor({
-    timeout: 10_000,
-  });
-}
+await page.getByRole("button", { name: "书库操作", exact: true }).click();
+await page.getByRole("menuitem", { name: "阅读示例", exact: true }).click();
+await page
+  .locator(".reader-reading-intro h1", { hasText: "把时间还给阅读" })
+  .waitFor({ state: "attached" });
 const body = await page.locator("body").innerText();
 if (!(await page.locator(".reader-toolbar").isVisible()) || !body.includes("把时间还给阅读"))
   fail("阅读器主界面未渲染");
-if ((await page.locator(".reader-book-row").count()) < 1) fail("书库未加载");
+
 if ((await page.locator(".reader-section").count()) < 3) fail("演示出版物章节未加载");
 if (
   await page
@@ -351,7 +348,8 @@ await page
 if (!(await page.locator(".reader-reading-column").innerText()).includes("直接恢复为可搜索章节")) {
   fail("Reader 新增图书后立即重启没有恢复章节内容");
 }
-await page.locator(".reader-book-row", { hasText: "把时间还给阅读" }).first().click();
+await page.getByRole("button", { name: "书库操作", exact: true }).click();
+await page.getByRole("menuitem", { name: "阅读示例", exact: true }).click();
 await page.locator(".reader-reading-intro h1", { hasText: "把时间还给阅读" }).waitFor({
   timeout: 10_000,
 });

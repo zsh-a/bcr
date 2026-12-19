@@ -1,3 +1,4 @@
+import { projectTextRange } from "../content/textRange";
 import { normalizeSearchQuery } from "@bcr/reader-core";
 import type { ReactNode } from "react";
 
@@ -84,7 +85,12 @@ export function highlightText(
 }
 
 /** Highlight sanitized HTML without interpolating user input into markup. */
-export function highlightHtml(value: string, query: string, currentOrdinal?: number): string {
+export function highlightHtml(
+  value: string,
+  query: string,
+  currentOrdinal?: number,
+  citation?: { text: string; start: number },
+): string {
   if (!normalizeSearchQuery(query) || typeof DOMParser === "undefined") return value;
   const document = new DOMParser().parseFromString(`<body>${value}</body>`, "text/html");
   const body = document.body;
@@ -101,14 +107,25 @@ export function highlightHtml(value: string, query: string, currentOrdinal?: num
   // matches in the combined text, then split each range across its DOM nodes.
   const source = textNodes.map((textNode) => textNode.data).join("");
   const ranges: TextMatchRange[] = [];
-  let cursor = 0;
-  while (cursor < source.length) {
-    const match = textMatchRange(source.slice(cursor), query);
-    if (!match) break;
-    const start = cursor + match.start;
-    const end = cursor + match.end;
-    ranges.push({ start, end });
-    cursor = end;
+  if (citation) {
+    const span = projectTextRange(
+      citation.text,
+      source,
+      citation.start,
+      citation.start + query.length,
+    );
+    if (!span) return value;
+    ranges.push(span);
+  } else {
+    let cursor = 0;
+    while (cursor < source.length) {
+      const match = textMatchRange(source.slice(cursor), query);
+      if (!match) break;
+      const start = cursor + match.start;
+      const end = cursor + match.end;
+      ranges.push({ start, end });
+      cursor = end;
+    }
   }
   let offset = 0;
   let rangeIndex = 0;
@@ -126,7 +143,8 @@ export function highlightHtml(value: string, query: string, currentOrdinal?: num
       fragment.append(document.createTextNode(textNode.data.slice(localCursor, from)));
       const mark = document.createElement("mark");
       mark.setAttribute("data-reader-search-match", "true");
-      if (i === currentOrdinal) mark.className = "is-current";
+      if (citation || i === currentOrdinal) mark.className = "is-current";
+      if (citation) mark.setAttribute("data-reader-citation", "true");
       mark.textContent = textNode.data.slice(from, to);
       fragment.append(mark);
       localCursor = to;
@@ -137,4 +155,26 @@ export function highlightHtml(value: string, query: string, currentOrdinal?: num
     }
   }
   return body.innerHTML;
+}
+
+// Clip the exact UTF-16 span to this page. Repeated text elsewhere is not a citation.
+export function highlightPassage(
+  text: string,
+  start: number,
+  length: number,
+  from = 0,
+  to = text.length,
+) {
+  const a = Math.max(from, start),
+    b = Math.min(to, start + length);
+  if (a >= b) return text.slice(from, to);
+  return (
+    <>
+      {text.slice(from, a)}
+      <mark className="is-current" data-reader-search-match="true" data-reader-citation="true">
+        {text.slice(a, b)}
+      </mark>
+      {text.slice(b, to)}
+    </>
+  );
 }

@@ -27,11 +27,31 @@ export interface CaptureReceipt {
   undo: () => Promise<void>;
 }
 
+export interface ReaderClip {
+  id: string;
+  bookId: string;
+  sectionId: string;
+  noteId: string;
+  title: string;
+  quote: string;
+  comment: string;
+  savedAt: number;
+  start?: number | undefined;
+  open: () => void;
+  reveal: () => void;
+}
 export interface ResearchCaptureService {
+  readonly readerClips: {
+    subscribe: (listener: () => void) => () => void;
+    getSnapshot: () => readonly ReaderClip[];
+  };
   readonly destinations: (
     bookId: string,
   ) => Promise<{ id: string; title: string; lastUsed: number }[]>;
-  readonly record: (capture: NoteCapture, targetId?: string) => Promise<CaptureReceipt>;
+  readonly record: (
+    capture: NoteCapture | readonly NoteCapture[],
+    targetId?: string,
+  ) => Promise<CaptureReceipt>;
   readonly ready: boolean;
   readonly error: string | null;
   readonly collections: ReadonlyArray<{ readonly id: string; readonly name: string }>;

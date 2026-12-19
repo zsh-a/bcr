@@ -1,3 +1,4 @@
+import { currentTxtChapter } from "./content/txtChapters";
 import { useNavigation, SharedContentInbox, protectLocalData } from "@bcr/react";
 import { readerUsesPagedText } from "./state/model";
 import {
@@ -61,6 +62,8 @@ import "./workbench/mobile.css";
 import "./navigation/mobile-reading-bar.css";
 import "./reading/pdf-reading.css";
 import "./editorial.css";
+import "./studio.css";
+import { useReadingActivity } from "./insights/activity";
 import { connectReaderBrowserHistory } from "./navigation/browserHistory";
 import { ReaderShortcutHelp } from "./workbench/ReaderShortcutHelp";
 
@@ -90,6 +93,7 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
   const status = useReader((state) => state.status);
   const stateError = useReader((state) => state.error);
   const active = useReader((state) => activeBook(state));
+  useReadingActivity(active);
   const settings = useReader((state) => state.settings);
   const library = useReader((state) => state.library);
   const searchOpen = useReader((state) => state.searchOpen);
@@ -168,22 +172,14 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
       if (section && params.has("cite")) {
         const resolved = resolveReaderCitation(book.id, section, params);
         if (resolved.status === "exact" || resolved.status === "relocated") {
-          const hit = {
+          reader.seekLocator(createTextLocator(section, resolved.hit.start, resolved.hit.end));
+          reader.showCitation({
             bookId: book.id,
             sectionId: section.id,
-            label: section.label,
-            snippet: section.text.slice(resolved.range.start, resolved.range.end),
-            score: 1,
+            snippet: section.text.slice(resolved.hit.start, resolved.hit.end),
             matchStart: resolved.hit.start,
             matchLength: resolved.hit.end - resolved.hit.start,
-          };
-          reader.setLocator(createTextLocator(section, resolved.hit.start, resolved.hit.end));
-          reader.setSearch(
-            section.text.slice(resolved.hit.start, resolved.hit.end),
-            [hit],
-            book.id,
-          );
-          reader.revealSearchHit(hit);
+          });
           setNotice(
             resolved.status === "relocated" ? "来源内容已变化，已根据原文与前后文重新定位。" : null,
           );
@@ -246,7 +242,7 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
               id: `reader:section:${book.id}:${hit.sectionId}:${hit.excerptStart}`,
               source: "reader",
               kind: "reader-section",
-              title: hit.label,
+              title: currentTxtChapter(book, hit.sectionId)?.label ?? hit.label,
               subtitle: book.title,
               body: hit.excerpt,
               route: `/reader?${params}`,
@@ -577,6 +573,12 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
         if (
           e.pointerType === "mouse" &&
           !mobileChromeVisible &&
+          !(
+            e.target instanceof Element &&
+            e.target.closest(
+              ".reader-quiet-heading, .reader-quiet-workspace, .reader-mobile-chrome-reveal",
+            )
+          ) &&
           (e.clientY < 42 || e.clientY > innerHeight - 42)
         )
           setMobileChromeVisible(true);

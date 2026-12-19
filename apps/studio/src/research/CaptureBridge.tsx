@@ -6,7 +6,7 @@ import {
   useUpdateParticipant,
   type ResearchCaptureService,
 } from "@bcr/react";
-import { recordCapture, destinations } from "./noteCapture";
+import { recordCapture, destinations, readerClips } from "./noteCapture";
 
 import { saveResearchCapture } from "./capture";
 import { workspaceServices } from "../workspace";
@@ -51,9 +51,14 @@ function CaptureProvider(props: { children: ReactNode }) {
       active = false;
     };
   }, [store]);
+  const clips = useMemo(
+    () => readerClips(workspaceServices(runtime).knowledge, navigation.navigate),
+    [runtime, navigation],
+  );
   const service = useMemo<ResearchCaptureService>(
     () => ({
       ...state,
+      readerClips: clips,
       collections: library.collections,
       destinations: (bookId) => destinations(workspaceServices(runtime).knowledge, bookId),
       record: (capture, targetId) =>
@@ -68,7 +73,7 @@ function CaptureProvider(props: { children: ReactNode }) {
       },
       save: (collection, capture) => saveResearchCapture(store, collection, capture),
     }),
-    [state, library, store, runtime, navigation],
+    [state, library, store, runtime, navigation, clips],
   );
   return <ResearchCaptureProvider service={service}>{props.children}</ResearchCaptureProvider>;
 }

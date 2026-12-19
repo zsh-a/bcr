@@ -32,6 +32,7 @@ export function ReaderLibraryBook(props: {
     const box = trigger.getBoundingClientRect();
     props.onMenu(trigger, box.left + 16, box.top + Math.min(box.height, 44));
   };
+  const cover = props.book.shelf?.cover ?? props.book.coverUrl;
   const progress = Math.max(0, Math.min(1, props.progress));
   const status = readingStatus(progress);
   const label = status === "finished" ? "已读完" : progress > 0 ? percent(progress) : "未读";
@@ -114,9 +115,6 @@ export function ReaderLibraryBook(props: {
             <div className="reader-book-card-copy">
               {title}
               {props.book.author && <span>{props.book.author}</span>}
-              {props.book.tags.includes("DEMO") && (
-                <small className="reader-book-demo-hint">示例读物</small>
-              )}
               {props.missingSource && <small role="status">缺少源文件 · 请重新导入</small>}
               <div className="reader-book-meta">
                 <span>
@@ -137,19 +135,12 @@ export function ReaderLibraryBook(props: {
         ) : (
           <>
             <div className="reader-book-thumbnail" aria-hidden="true">
-              {props.book.coverUrl ? (
-                <img src={props.book.coverUrl} alt="" />
-              ) : (
-                sourceIcon(props.book.source.format)
-              )}
+              {cover ? <img src={cover} alt="" /> : sourceIcon(props.book.source.format)}
             </div>
             <div className="reader-book-row-copy">
               {title}
               <div className="reader-book-row-caption">
-                <span>
-                  {props.book.author || formatBadge(props.book.source.format)}
-                  {props.book.tags.includes("DEMO") ? " · 示例" : ""}
-                </span>
+                <span>{props.book.author || formatBadge(props.book.source.format)}</span>
                 <span>{label}</span>
               </div>
               {props.missingSource && <small role="status">缺少源文件 · 请重新导入</small>}

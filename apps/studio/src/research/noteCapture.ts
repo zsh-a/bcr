@@ -3,7 +3,7 @@ import { citationRoute } from "@bcr/research-core";
 import { newNote, same, type KnowledgeNote } from "@bcr/knowledge-core/model";
 import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import { withKnowledgeHistory } from "@bcr/knowledge-core/stateTransitions";
-import type { CaptureReceipt, NoteCapture } from "@bcr/react";
+import type { ReaderClip, CaptureReceipt, NoteCapture } from "@bcr/react";
 import { draftStorageKey } from "../knowledge/editor/draft";
 
 export async function destinations(store: KnowledgeStore, bookId: string) {
@@ -33,23 +33,42 @@ export async function destinations(store: KnowledgeStore, bookId: string) {
 export async function recordCapture(
   store: KnowledgeStore,
   navigate: (href: string) => void,
-  capture: NoteCapture,
+  input: NoteCapture | readonly NoteCapture[],
   targetId?: string,
 ): Promise<CaptureReceipt> {
-  const { title, route, text, summary = text, source, note = "", citation } = capture;
-  const local = citationRoute(route);
-  if (!local) throw new Error("来源链接无效");
-  const excerpt = {
-    id: crypto.randomUUID(),
-    documentId: local,
-    title: capture.sourceTitle ?? title,
-    source,
-    text,
-    note,
-    route: citation ? withTextCitation(local, citation) : local,
-    savedAt: Date.now(),
-    ...(citation ? { citation, owner: local.split("?")[0]!.slice(1) } : {}),
-  };
+  const entries: readonly NoteCapture[] = Array.isArray(input) ? input : [input];
+  if (!entries.length) throw new Error("请选择要保存的摘录");
+  const title = entries[0]!.title;
+  const excerpts = entries.map((capture) => {
+    const { title, route, text, source, note = "", citation } = capture;
+    const local = citationRoute(route);
+    if (!local) throw new Error("来源链接无效");
+    const excerpt = {
+      id: crypto.randomUUID(),
+      documentId: local,
+      title: capture.sourceTitle ?? title,
+      source,
+      text,
+      note,
+      route: citation ? withTextCitation(local, citation) : local,
+      savedAt: Date.now(),
+      ...(citation ? { citation, owner: local.split("?")[0]!.slice(1) } : {}),
+    };
+    return excerpt;
+  });
+  const content = entries
+    .map(({ text, summary = text, note = "" }) =>
+      [
+        summary
+          .split("\n")
+          .map((line) => "> " + line)
+          .join("\n"),
+        note.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    )
+    .join("\n\n");
   const entry = newNote(title.slice(0, 500));
   const id = targetId ?? entry.id;
   function guard() {
@@ -66,14 +85,10 @@ export async function recordCapture(
       before = state.notes[id];
       if (targetId && !before) throw new Error("笔记已移除，请重新选择");
       const base = before ?? entry;
-      const quote = summary
-        .split("\n")
-        .map((line) => "> " + line)
-        .join("\n");
       saved = {
         ...base,
-        body: [base.body, quote, note.trim()].filter(Boolean).join("\n\n"),
-        citations: [...base.citations, excerpt],
+        body: [base.body, content].filter(Boolean).join("\n\n"),
+        citations: [...base.citations, ...excerpts],
         updatedAt: Date.now(),
       };
       return withKnowledgeHistory(
@@ -102,4 +117,41 @@ export async function recordCapture(
         return withKnowledgeHistory(state, { ...state, notes }, "撤销摘录");
       }),
   };
+}
+
+// Derive links from live knowledge citations. Deleting or undoing a note removes its links too.
+export function readerClips(store: KnowledgeStore, navigate: (href: string) => void) {
+  let previous: ReturnType<typeof store.getSnapshot>["notes"] | undefined;
+  let clips: ReaderClip[] = [];
+  function getSnapshot() {
+    const { notes } = store.getSnapshot();
+    if (notes === previous) return clips;
+    previous = notes;
+    clips = [];
+    for (const note of Object.values(notes)) {
+      for (const c of note.citations) {
+        if (!c.route.startsWith("/reader?")) continue;
+        const params = new URLSearchParams(c.route.slice(8));
+        const bookId = params.get("book"),
+          sectionId = params.get("section");
+        if (!bookId || !sectionId) continue;
+        const anchor = c.citation;
+        clips.push({
+          id: c.id,
+          bookId,
+          sectionId,
+          noteId: note.id,
+          title: note.title || "未命名笔记",
+          comment: c.note,
+          quote: anchor ? anchor.exact.slice(anchor.hit.start, anchor.hit.end) : c.text,
+          start: anchor ? anchor.start + anchor.hit.start : undefined,
+          savedAt: c.savedAt,
+          open: () => navigate("/knowledge?note=" + encodeURIComponent(note.id)),
+          reveal: () => navigate(c.route),
+        });
+      }
+    }
+    return clips.sort((a, b) => b.savedAt - a.savedAt);
+  }
+  return { subscribe: store.subscribe, getSnapshot };
 }
