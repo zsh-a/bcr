@@ -16,33 +16,8 @@ import { EmptyTableCellWidget, TableToolsWidget } from "./TableToolsWidget";
 export { planLiveMarks, listDepth, type LiveMark } from "./livePreviewPlan";
 import { createNoteResolver } from "@bcr/knowledge-core/markdownAnalysis";
 import type { KnowledgeNote } from "@bcr/knowledge-core/model";
-import { notePath } from "@bcr/knowledge-core/paths";
-
-/** 悬浮小层的两行内容：解析后的目标 + 原始目标（找不到时整体退化为原文）。 */
-export interface LinkTip {
-  main: string;
-  detail?: string;
-}
-
-/**
- * 解析链接目标用于 hover 浮层：命中笔记显示标题（无标题退化为路径），
- * 找不到或解析异常一律回退原文，绝不抛错。
- */
-export function linkTip(
-  resolve: (target: string) => readonly KnowledgeNote[],
-  target: string,
-): LinkTip {
-  try {
-    const [hit] = resolve(target);
-    if (hit) {
-      const display = hit.title.trim() || notePath(hit);
-      return display && display !== target ? { main: display, detail: target } : { main: target };
-    }
-  } catch {
-    /* 解析失败不得抛错 */
-  }
-  return { main: target };
-}
+import { hideTip, showTip, linkTip, type LinkTip } from "../relations/linkPreview";
+export { linkTip, type LinkTip } from "../relations/linkPreview";
 
 class BulletWidget extends WidgetType {
   constructor(private depth: number) {
@@ -142,41 +117,6 @@ class WikiLinkWidget extends WidgetType {
 }
 
 /* ---------- hover 小浮层：单例 DOM，解析结果一行 + 原始目标一行 ---------- */
-
-let tipLayer: HTMLElement | null = null;
-
-function hideTip() {
-  tipLayer?.remove();
-  tipLayer = null;
-  window.removeEventListener("scroll", hideTip, true);
-}
-
-function showTip(anchor: HTMLElement, tip: LinkTip) {
-  if (!tipLayer) {
-    tipLayer = document.createElement("div");
-    tipLayer.className = "knowledge-link-popover";
-  }
-  tipLayer.replaceChildren();
-  const title = document.createElement("div");
-  title.className = "knowledge-link-popover-title";
-  title.textContent = tip.main;
-  tipLayer.append(title);
-  if (tip.detail) {
-    const detail = document.createElement("div");
-    detail.className = "knowledge-link-popover-detail";
-    detail.textContent = tip.detail;
-    tipLayer.append(detail);
-  }
-  document.body.append(tipLayer);
-  const rect = anchor.getBoundingClientRect();
-  const box = tipLayer.getBoundingClientRect();
-  const top = rect.bottom + 6;
-  tipLayer.style.top = `${
-    top + box.height > window.innerHeight - 6 ? Math.max(6, rect.top - box.height - 6) : top
-  }px`;
-  tipLayer.style.left = `${Math.max(6, Math.min(rect.left, window.innerWidth - box.width - 6))}px`;
-  window.addEventListener("scroll", hideTip, true);
-}
 
 /** 行内链接标记（span chip）不带监听器：按 data-tip 委托给编辑器内容区。 */
 const chipTips = EditorView.domEventHandlers({

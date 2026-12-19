@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import type { KnowledgeNote } from "@bcr/knowledge-core/model";
-import { createNoteResolver, type NoteAnalysis } from "@bcr/knowledge-core/markdownAnalysis";
+import { buildRelations, type IndexedBody } from "./index";
 import { analyzeMarkdownAsync } from "../notes/markdownAnalysisClient";
 
 /** Relationship indexing must not parse every saved/cold note on the UI thread. */
-export function useKnowledgeBacklinks(records: Record<string, KnowledgeNote>, id?: string) {
-  const [cache] = useState(() => new Map<string, { body: string; analysis: NoteAnalysis }>());
+export function useRelations(records: Record<string, KnowledgeNote>) {
+  const [cache] = useState(() => new Map<string, IndexedBody>());
   const [revision, setRevision] = useState(0);
   const notes = useMemo(() => Object.values(records), [records]);
   useEffect(() => {
@@ -18,7 +18,11 @@ export function useKnowledgeBacklinks(records: Record<string, KnowledgeNote>, id
       void analyzeMarkdownAsync(note.body, controller.signal, true).then(
         (facts) => {
           if (controller.signal.aborted) return;
-          cache.set(note.id, { body: note.body, analysis: facts.analysis });
+          cache.set(note.id, {
+            body: note.body,
+            analysis: facts.analysis,
+            mentionRanges: facts.mentionRanges,
+          });
           if (!frame)
             frame = requestAnimationFrame(() => {
               frame = 0;
@@ -33,16 +37,5 @@ export function useKnowledgeBacklinks(records: Record<string, KnowledgeNote>, id
       if (frame) cancelAnimationFrame(frame);
     };
   }, [notes, cache]);
-  return useMemo(() => {
-    const resolve = createNoteResolver(notes);
-    return notes.filter(
-      (note) =>
-        note.id !== id &&
-        cache.get(note.id)?.body === note.body &&
-        cache.get(note.id)?.analysis.links.some((link) => {
-          const matches = resolve(link.target, note.id);
-          return matches.length === 1 && matches[0]!.id === id;
-        }),
-    );
-  }, [notes, id, cache, revision]);
+  return useMemo(() => buildRelations(notes, cache), [notes, cache, revision]);
 }

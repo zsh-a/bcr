@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { FileText } from "lucide-react";
 import type { KnowledgeNote } from "@bcr/knowledge-core/model";
-import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
+import { matchOffset } from "../discovery/search";
+import { Highlight, excerpt } from "../discovery/preview";
 import { notePath } from "@bcr/knowledge-core/paths";
 import { noteWhen } from "../editor/format";
 
@@ -53,11 +54,7 @@ export function NoteResults({
       <ul style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
         {virtualizer.getVirtualItems().map((row) => {
           const note = notes[row.index]!;
-          const hit = query.trim() ? noteSearchHit(note, query) : null;
-          const start = hit?.match ? Math.max(hit.previewRange.start, hit.match.start - 18) : 0;
-          const excerpt = note.body.slice(start, start + 100);
-          const matchStart = hit?.match ? hit.match.start - start : -1;
-          const matchEnd = hit?.match ? hit.match.end - start : -1;
+          const preview = excerpt(note.body, matchOffset(note, query));
           return (
             <li
               key={note.id}
@@ -74,7 +71,7 @@ export function NoteResults({
                 className="knowledge-result"
                 data-result-index={row.index}
                 aria-label={note.title || "未命名笔记"}
-                aria-description={excerpt || notePath(note)}
+                aria-description={preview || notePath(note)}
                 aria-current={activeId === note.id ? "page" : undefined}
                 tabIndex={row.index === focused ? 0 : -1}
                 title={notePath(note)}
@@ -107,18 +104,12 @@ export function NoteResults({
               >
                 <FileText size={15} aria-hidden="true" />
                 <span className="knowledge-result-copy">
-                  <span className="knowledge-result-title">{note.title || "未命名笔记"}</span>
-                  {excerpt && (
+                  <span className="knowledge-result-title">
+                    <Highlight text={note.title || "未命名笔记"} query={query} />
+                  </span>
+                  {preview && (
                     <span className="knowledge-result-preview">
-                      {matchStart >= 0 ? (
-                        <>
-                          {excerpt.slice(0, matchStart)}
-                          <mark>{excerpt.slice(matchStart, matchEnd)}</mark>
-                          {excerpt.slice(matchEnd)}
-                        </>
-                      ) : (
-                        excerpt
-                      )}
+                      <Highlight text={preview} query={query} />
                     </span>
                   )}
                   <span className="knowledge-result-meta">

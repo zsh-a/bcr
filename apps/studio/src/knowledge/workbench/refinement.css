@@ -8,7 +8,7 @@
 }
 .knowledge-app .knowledge-toolbar .knowledge-tab {
   flex: 0 0 auto;
-  min-width: 104px;
+  min-width: 72px;
   max-width: 200px;
   position: relative;
 }
@@ -18,11 +18,13 @@
   padding-inline: var(--space-3) var(--space-1);
 }
 .knowledge-app .knowledge-toolbar .knowledge-tab.active {
+  max-width: 260px;
   background: var(--color-accent-dim);
   color: var(--color-accent);
   font-weight: 600;
 }
 .knowledge-tab[data-preview] > button:first-child {
+  font-style: italic;
   font-weight: 400;
 }
 .knowledge-tab-picker {

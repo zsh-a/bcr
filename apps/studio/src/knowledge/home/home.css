@@ -1,0 +1,214 @@
+.kn-home {
+  max-width: 1080px;
+  margin: auto;
+  padding: clamp(24px, 5vw, 72px) clamp(20px, 4vw, 56px) 96px;
+  color: var(--color-text);
+  container: home/inline-size;
+}
+.kn-home header,
+.kn-activity h2,
+.kn-activity footer,
+.kn-resume > span,
+.kn-home-row,
+.kn-home nav,
+.kn-home nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kn-home header,
+.kn-activity h2,
+.kn-activity footer,
+.kn-resume > span {
+  justify-content: space-between;
+}
+.kn-home h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.04em;
+  margin: 0;
+  font-weight: 600;
+}
+.kn-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  align-items: center;
+  gap: 36px;
+  margin: 26px 0 36px;
+}
+.kn-home button:not(.ui-btn) {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.kn-home .kn-resume:not(.ui-btn) {
+  background: linear-gradient(
+    115deg,
+    var(--color-accent-dim),
+    color-mix(in srgb, var(--color-accent) 4%, var(--color-surface))
+  );
+  border-radius: 16px;
+  padding: 23px 26px;
+  min-width: 0;
+  align-self: stretch;
+}
+.kn-resume:hover {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.kn-resume > span {
+  font-size: 13px;
+  color: var(--color-accent);
+  margin-bottom: 20px;
+}
+.kn-resume strong,
+.kn-resume p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.kn-resume strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.kn-resume p {
+  font-size: 14px;
+  margin: 9px 0 0;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+.kn-activity h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.kn-activity small,
+.kn-activity footer,
+.kn-home-row time,
+.kn-hint {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.kn-activity > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(24, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4px;
+}
+.kn-home .kn-activity button:not(.ui-btn) {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-accent) var(--intensity, 0%), var(--color-raised));
+  cursor: default;
+}
+.kn-home .kn-activity button:enabled:not(.ui-btn) {
+  cursor: pointer;
+}
+.kn-activity button[data-level="1"] {
+  --intensity: 40%;
+}
+.kn-activity button[data-level="2"] {
+  --intensity: 60%;
+}
+.kn-activity button[data-level="3"] {
+  --intensity: 80%;
+}
+.kn-activity button[data-level="4"] {
+  --intensity: 100%;
+}
+.kn-activity button:is(:hover, [aria-pressed="true"]):enabled {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.kn-activity footer {
+  margin-top: 8px;
+}
+.kn-home nav {
+  gap: clamp(15px, 3vw, 34px);
+  border-bottom: 1px solid var(--color-border);
+  overflow: auto;
+  margin-bottom: 6px;
+}
+.kn-home nav button:not(.ui-btn) {
+  color: var(--color-muted);
+  white-space: nowrap;
+  flex: none;
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  gap: 6px;
+}
+.kn-home nav button[aria-pressed="true"] {
+  color: var(--color-accent);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.kn-home nav small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.kn-home .kn-home-row:not(.ui-btn) {
+  width: 100%;
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 0;
+}
+.kn-home-row span {
+  flex: 1;
+  min-width: 0;
+}
+.kn-home-row strong,
+.kn-home-row small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kn-home-row strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.kn-home-row small {
+  font-size: 13px;
+  margin-top: 5px;
+  color: var(--color-muted);
+}
+.kn-home-row svg {
+  color: var(--color-faint);
+}
+.kn-home-row:hover strong {
+  color: var(--color-accent);
+}
+@container home (width<650px) {
+  .kn-overview {
+    grid-template-columns: 100%;
+    gap: 22px;
+    margin-block: 18px;
+  }
+  .kn-home nav svg {
+    display: none;
+  }
+  .kn-activity > div {
+    gap: 3px;
+  }
+  .kn-home nav {
+    gap: 14px;
+  }
+  .kn-home nav button:not(.ui-btn) {
+    font-size: 13px;
+  }
+}
+@container home (width<370px) {
+  .kn-home nav small {
+    display: none;
+  }
+  .kn-home nav {
+    justify-content: space-between;
+  }
+}

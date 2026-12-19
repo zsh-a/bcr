@@ -300,6 +300,7 @@ export interface MarkdownFacts {
   attachments: AttachmentReference[];
   characters: number;
   referenceDefinitions: string;
+  mentionRanges: { from: number; to: number }[];
   definitionRanges: { from: number; to: number }[];
 }
 // Two input snapshots cover the editor and deferred React view without retaining mutable ASTs.
@@ -310,6 +311,7 @@ export const emptyMarkdownFacts: MarkdownFacts = {
   attachments: [],
   characters: 0,
   referenceDefinitions: "",
+  mentionRanges: [],
   definitionRanges: [],
 };
 export function cachedMarkdownFacts(source: string) {
@@ -332,7 +334,8 @@ export function markdownFacts(source: string): MarkdownFacts {
     editorLinks: EditorLink[] = [];
   walk(tree, source, analysis, false, definitions, editorLinks);
   const count = (value: string) => Array.from(value.replace(/\s/gu, "")).length;
-  function content(node: Root | RootContent, allowWiki = true): number {
+  const mentionRanges: MarkdownFacts["mentionRanges"] = [];
+  function content(node: Root | RootContent, allowWiki = true, allowMention = true): number {
     if (
       node.type === "definition" ||
       node.type === "image" ||
@@ -346,23 +349,37 @@ export function markdownFacts(source: string): MarkdownFacts {
       definitions.get(node.identifier)?.url.startsWith("attachment:")
     )
       return 0;
-    if (node.type === "text")
+    if (node.type === "text") {
+      const links = allowWiki ? wikiLinks(node, source) : [];
+      // Keep only plain prose. A wiki alias would split a GFM table cell or change a heading anchor.
+      if (allowWiki && allowMention && node.position) {
+        let from = node.position.start.offset!;
+        for (const link of links) {
+          if (from < link.from) mentionRanges.push({ from, to: link.from });
+          from = link.to;
+        }
+        const to = node.position.end.offset!;
+        if (from < to) mentionRanges.push({ from, to });
+      }
       return (
         count(node.value) +
-        (allowWiki
-          ? wikiLinks(node, source).reduce(
-              (delta, link) =>
-                delta + count(link.label) - count(decodeString(source.slice(link.from, link.to))),
-              0,
-            )
-          : 0)
+        links.reduce(
+          (delta, link) =>
+            delta + count(link.label) - count(decodeString(source.slice(link.from, link.to))),
+          0,
+        )
       );
+    }
     if ("value" in node) return count(node.value);
     return "children" in node
       ? node.children.reduce(
           (sum, child) =>
             sum +
-            content(child, allowWiki && node.type !== "link" && node.type !== "linkReference"),
+            content(
+              child,
+              allowWiki && node.type !== "link" && node.type !== "linkReference",
+              allowMention && node.type !== "heading" && node.type !== "table",
+            ),
           0,
         )
       : 0;
@@ -372,6 +389,7 @@ export function markdownFacts(source: string): MarkdownFacts {
     editorLinks,
     attachments: attachmentReferencesFromTree(tree, definitions),
     characters: content(tree),
+    mentionRanges,
     referenceDefinitions: [...definitions.values()]
       .map((node) => source.slice(node.position!.start.offset!, node.position!.end.offset!))
       .join("\n\n"),
@@ -439,6 +457,21 @@ export function createNoteResolver(notes: readonly KnowledgeNote[]) {
 export function noteWikiLink(note: Pick<KnowledgeNote, "id" | "title">) {
   const label = (note.title || "未命名笔记").replace(/[\]|\r\n[*_~`<>&\\]/gu, " ");
   return `[[${note.id}|${label}]]`;
+}
+
+export function firstMention(body: string, title: string, ranges: MarkdownFacts["mentionRanges"]) {
+  if (title.trim().length < 2 || /[\]|\r\n[*_~`<>&\\]/u.test(title)) return -1;
+  let offset = body.indexOf(title);
+  for (const { from, to } of ranges) {
+    if (offset === -1) return -1;
+    if (offset < from) offset = body.indexOf(title, from);
+    while (offset >= from && offset + title.length <= to) {
+      if (!/[!\\[]/u.test(body[offset - 1] ?? "") && body[offset + title.length] !== "]")
+        return offset;
+      offset = body.indexOf(title, offset + 1);
+    }
+  }
+  return -1;
 }
 
 export class KnowledgeLinkIndex {

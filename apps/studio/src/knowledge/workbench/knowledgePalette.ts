@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { PaletteAction } from "./NoteSwitcher";
+import type { PaletteAction } from "../discovery/search";
 import type { KnowledgeNote } from "@bcr/knowledge-core/model";
-import { closeOtherNotes, setContext, setSidebar, type WorkbenchState } from "./workbench";
+import { closeOtherNotes, setSidebar, type WorkbenchState } from "./workbench";
 
 /** 面板种类：与外壳的面板栈同型。 */
 export type KnowledgePanel = "sync" | "history" | "restore" | "conflicts" | null;
@@ -17,13 +17,14 @@ export interface KnowledgePaletteContext {
   newTargetHint: string;
   tabCount: number;
   focusMode: boolean;
+  toggleContext: () => void;
   setWorkbench: Dispatch<SetStateAction<WorkbenchState>>;
   setFocusMode: (next: boolean) => void;
   run: (action: () => Promise<void>) => Promise<void>;
-  select: (id: string, open?: boolean) => Promise<void>;
   create: () => Promise<void>;
-  daily: () => Promise<string>;
+  openDaily: () => Promise<void>;
   flushEditor: () => Promise<void>;
+  editTitle: () => void;
   exportNote: () => Promise<void>;
   importResearch: () => Promise<void>;
   exportAll: () => Promise<void>;
@@ -44,9 +45,8 @@ export function knowledgePaletteActions(context: KnowledgePaletteContext): Palet
     setWorkbench,
     setFocusMode,
     run,
-    select,
     create,
-    daily,
+    openDaily,
     flushEditor,
     exportNote,
     importResearch,
@@ -71,9 +71,7 @@ export function knowledgePaletteActions(context: KnowledgePaletteContext): Palet
       label: "今日日记",
       hint: "打开或创建今天的日记",
       run: async () => {
-        await run(async () => {
-          await select(await daily(), true);
-        });
+        await run(openDaily);
       },
     },
     {
@@ -125,7 +123,7 @@ export function knowledgePaletteActions(context: KnowledgePaletteContext): Palet
       disabled: !note,
       run: async () => {
         await flushEditor();
-        document.querySelector<HTMLInputElement>(".knowledge-title")?.focus();
+        context.editTitle();
       },
     },
     {
@@ -182,11 +180,8 @@ export function knowledgePaletteActions(context: KnowledgePaletteContext): Palet
     {
       id: "toggle-context",
       label: "切换上下文栏",
-      run: async () => {
-        setWorkbench((current) =>
-          setContext(current, current.context === "expanded" ? "hidden" : "expanded"),
-        );
-      },
+      disabled: !note,
+      run: context.toggleContext,
     },
     {
       id: "toggle-focus",

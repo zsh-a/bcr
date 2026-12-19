@@ -17,6 +17,7 @@ import { type KnowledgeNote, type KnowledgeCollection } from "@bcr/knowledge-cor
 import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
 import type { EditorSessions } from "./editorSessions";
 import { analyzeMarkdown, linkKey } from "@bcr/knowledge-core/markdownAnalysis";
+import type { Relations } from "../relations";
 import { NoteContext } from "./NoteContext";
 import { NoteProperties, NoteMetadata } from "./NoteProperties";
 import { PanelResizer } from "../workbench/PanelResizer";
@@ -56,6 +57,7 @@ import { NoteReadingView } from "./NoteReadingView";
 
 export interface EditorHandle {
   startWriting(title: string): void;
+  editTitle(): void;
   flush(): Promise<void>;
 }
 
@@ -70,11 +72,12 @@ export function NoteEditor({
   editorRef,
   sessions,
   notes,
-  backlinks,
+  relations,
   onOpenLink,
   target,
   focusMode,
   contextOpen,
+  contextDrawer: narrow,
   onContextOpenChange,
   contextWidth,
   onContextWidthChange,
@@ -90,13 +93,14 @@ export function NoteEditor({
   editorRef: Ref<EditorHandle>;
   sessions: EditorSessions;
   notes: readonly KnowledgeNote[];
-  backlinks: readonly KnowledgeNote[];
-  onOpenLink: (target: string) => void;
+  relations: Relations;
+  onOpenLink: (target: string, offset?: number) => void;
   target: { id: string; heading?: string; offset?: number; sequence: number } | null;
   /** 专注模式由外壳持有，以便命令面板与 Esc 也能开关。 */
   focusMode: boolean;
   /** 上下文栏形态与宽度由外壳（工作台偏好）持有，刷新后保持。 */
   contextOpen: boolean;
+  contextDrawer: boolean;
   onContextOpenChange: (open: boolean) => void;
   contextWidth: number | null;
   onContextWidthChange: (width: number | null) => void;
@@ -109,7 +113,6 @@ export function NoteEditor({
   const navigation = useNavigation();
   const agentHost = useAgentHost();
   const openAssistant = useOpenAssistant();
-  const narrow = useMediaQuery("(width < 68.75em)");
   const mobile = useMediaQuery("(width <= 45em)");
   const appearance = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot);
   const [contextView, setContextView] = useState<
@@ -178,6 +181,12 @@ export function NoteEditor({
     editorRef,
     () => ({
       flush: flushForNavigation,
+      editTitle() {
+        setView("edit");
+        requestAnimationFrame(() =>
+          host.current?.querySelector<HTMLTextAreaElement>(".knowledge-title")?.focus(),
+        );
+      },
       startWriting(title) {
         if (title) controller.changeTitle(title);
         host.current
@@ -264,18 +273,19 @@ export function NoteEditor({
     <NoteProperties
       controller={controller}
       collections={collections}
-      disabled={locked || !!initialError}
+      disabled={locked || !!initialError || view === "read"}
       characters={characters}
     />
   );
   const context = (
     <NoteContext
       note={draft}
-      notes={notes}
+      store={store}
+      canLink={!locked && !initialError && view !== "read"}
       analysis={analysis}
       body={analyzedBody}
       mode={view}
-      backlinks={backlinks}
+      relations={relations}
       onReveal={(offset) => {
         if (analyzedBody !== controller.getSnapshot().note.body) return;
         if (narrow) {
@@ -284,9 +294,9 @@ export function NoteEditor({
           requestAnimationFrame(() => reveal(offset));
         } else reveal(offset);
       }}
-      onOpen={(target) => {
+      onOpen={(target, offset) => {
         if (narrow) onContextOpenChange(false);
-        onOpenLink(target);
+        onOpenLink(target, offset);
       }}
       view={contextView}
       onViewChange={setContextView}
@@ -296,7 +306,7 @@ export function NoteEditor({
         <NoteAttachmentList
           refs={refs}
           assets={store.getSnapshot().attachments ?? {}}
-          disabled={locked || !!initialError}
+          disabled={locked || !!initialError || view === "read"}
           onAdd={() => {
             setView("edit");
             source.current?.pickAttachment();
@@ -556,9 +566,8 @@ export function NoteEditor({
             snapshot={snapshot}
             store={store}
             renameRef={rename}
-            multiline={mobile}
             onStartBody={() => source.current?.focus()}
-            readOnly={mobile && view === "read"}
+            readOnly={view === "read"}
           />
         </div>
         <div className="knowledge-editor-meta">
@@ -610,6 +619,7 @@ export function NoteEditor({
           </div>
         )}
         {/* 阅读态用 hidden 收起；类名用于把它接进编辑区的 flex 纵列。 */}
+        {/* The hidden editor keeps the undo history for explicit attachment actions in reading view. */}
         <div className="knowledge-editor-source" hidden={view === "read"}>
           <MarkdownEditor
             sessionId={note.id}
@@ -646,6 +656,7 @@ export function NoteEditor({
         {view === "read" && (
           <article ref={reading} className="knowledge-prose">
             <NoteReadingView
+              resolve={(value) => relations.resolve(value, note.id)}
               body={body}
               refs={refs}
               store={store}

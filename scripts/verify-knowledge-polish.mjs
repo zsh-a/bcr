@@ -230,10 +230,10 @@ try {
     .locator(".knowledge-file-folder > summary")
     .filter({ hasText: /^工具$/u });
   if (await tools.evaluate((node) => node.parentElement.open)) await tools.click();
-  await page.getByPlaceholder("搜索笔记…", { exact: true }).fill("没有这个结果");
+  await page.getByLabel("筛选笔记列表", { exact: true }).fill("没有这个结果");
   await page.getByRole("button", { name: "定位当前笔记", exact: true }).click();
   await sidebar().locator('.knowledge-file-note[aria-current="page"]').waitFor();
-  assert.equal(await page.getByPlaceholder("搜索笔记…", { exact: true }).inputValue(), "");
+  assert.equal(await page.getByLabel("筛选笔记列表", { exact: true }).inputValue(), "");
   assert.equal(await tools.evaluate((node) => node.parentElement.open), true);
   assert.equal(
     await work.evaluate((node) => node.parentElement.open),

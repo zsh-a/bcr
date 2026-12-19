@@ -16,6 +16,11 @@
   gap: var(--space-1);
 }
 .knowledge-toolbar .knowledge-app-identity {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--color-text);
   flex: none;
   font-size: var(--text-sm);
   margin-inline: var(--space-1) var(--space-3);
@@ -216,6 +221,7 @@
   color: var(--color-muted);
   font-size: var(--text-xs);
 }
+.knowledge-result-title mark,
 .knowledge-result-preview mark {
   background: var(--color-accent-dim);
   color: var(--color-accent);
@@ -334,7 +340,7 @@
   font-weight: 600;
   box-shadow: inset 2px 0 var(--color-accent);
 }
-.knowledge-context-drawer .ui-dialog-body {
+.knowledge-context-drawer > .ui-dialog-frame > .ui-dialog-body {
   padding: 0;
 }
 .knowledge-context-drawer .knowledge-context {
@@ -424,8 +430,9 @@
 .knowledge-scope > button:last-child:not(:only-child) {
   margin-left: auto;
 }
-.knowledge-scope label {
+.knowledge-sidebar .knowledge-scope label {
   display: flex;
+  flex-direction: row;
   align-items: center;
   position: relative;
   min-width: 0;
@@ -452,7 +459,7 @@
 .knowledge-scope label:focus-within {
   outline: 2px solid var(--color-accent);
 }
-.knowledge-scope label:is(:hover, [data-active]) {
+.knowledge-scope label:is(:hover, [data-active="true"]) {
   color: var(--color-accent);
 }
 .knowledge-library-footer {
@@ -500,4 +507,54 @@
 
 .knowledge-app[data-focus-mode="on"] .knowledge-editor-head {
   margin-bottom: var(--space-6);
+}
+.kn-library-shortcuts {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px 2px;
+  gap: 6px;
+  container: shortcuts/inline-size;
+}
+.kn-library-shortcuts button {
+  cursor: pointer;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font: 500 13px var(--font-sans);
+  background: none;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+}
+.kn-library-shortcuts button + button {
+  flex: 1;
+}
+.kn-library-shortcuts kbd {
+  font: inherit;
+  font-size: 12px;
+  margin-left: auto;
+  color: var(--color-faint);
+}
+.kn-library-shortcuts button:hover {
+  background: var(--color-raised);
+}
+.knowledge-toolbar .knowledge-app-identity:hover,
+.kn-library-shortcuts [aria-pressed="true"] {
+  color: var(--color-accent);
+}
+@container shortcuts (width < 222px) {
+  .kn-library-shortcuts kbd {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .kn-library-shortcuts kbd,
+  .kn-updated {
+    display: none;
+  }
+  .kn-library-shortcuts button {
+    min-height: 40px;
+  }
 }

@@ -1,0 +1,173 @@
+.kn-open-graph,
+.kn-depth button,
+.kn-graph button,
+.kn-mention > button:first-child {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.kn-open-graph {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.kn-open-graph:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.kn-links .knowledge-context-section > button,
+.kn-mention > button:first-child {
+  padding: 8px;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kn-links .knowledge-context-section > button small,
+.kn-mention small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.kn-links strong {
+  font-weight: 500;
+}
+.kn-links .knowledge-context-section > button .kn-unresolved {
+  color: var(--color-amber);
+}
+.kn-mention {
+  margin-bottom: 10px;
+}
+.kn-mention > button:first-child:hover {
+  color: var(--color-accent);
+}
+.kn-mention .ui-btn {
+  color: var(--color-accent);
+}
+.kn-confirm {
+  border-inline-start: 2px solid var(--color-accent);
+  padding-inline: 14px;
+  margin: 22px 0;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.kn-confirm-actions,
+.kn-depth {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  align-items: center;
+}
+.ui-dialog.kn-graph-dialog {
+  width: min(700px, 94vw);
+  max-width: none;
+}
+.kn-depth {
+  font-size: 13px;
+  color: var(--color-muted);
+  margin-bottom: 12px;
+}
+.kn-depth span {
+  margin-right: auto;
+}
+.kn-depth button {
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.kn-depth [aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--color-accent-dim);
+}
+.kn-graph {
+  position: relative;
+  height: clamp(300px, 53dvh, 465px);
+  background: radial-gradient(circle at center, var(--color-border) 0.85px, transparent 1px) 0
+    0/16px 16px;
+}
+.kn-graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: color-mix(in srgb, var(--color-accent) 48%, transparent);
+  stroke-width: 1.5;
+  fill: none;
+}
+.kn-graph button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 31%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--color-surface);
+  border-radius: 18px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-accent);
+  font-size: 14px;
+}
+.kn-graph button[data-level="2"] {
+  border-color: var(--color-border-strong);
+}
+.kn-graph button[data-level="0"],
+.kn-graph button:hover {
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  opacity: 1;
+}
+.kn-graph:is([data-size="2"], [data-size="3"]) {
+  height: clamp(145px, 29dvh, 230px);
+}
+.kn-graph[data-size="2"] button {
+  max-width: 43%;
+}
+.kn-graph button[data-level="0"]:disabled {
+  opacity: 1;
+  cursor: default;
+  box-shadow: 0 0 0 5px var(--color-accent-dim);
+  font-weight: 600;
+}
+.kn-graph[data-explore="true"] path[data-current="false"] {
+  opacity: 0.3;
+}
+.kn-graph path[data-current="true"] {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+.kn-graph-caption {
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.kn-confirm mark {
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+}
+@media (width < 540px) {
+  .kn-graph button {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  .kn-depth button {
+    min-height: 40px;
+  }
+}

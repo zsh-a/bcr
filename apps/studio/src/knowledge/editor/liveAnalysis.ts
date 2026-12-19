@@ -39,6 +39,7 @@ function mappedFacts(facts: MarkdownFacts, tr: Transaction): MarkdownFacts {
     ...facts,
     analysis: { headings: [], links: map(facts.analysis.links) },
     attachments: map(facts.attachments),
+    mentionRanges: [], // Only complete, saved documents participate in relation discovery.
     definitionRanges: map(facts.definitionRanges),
     editorLinks: map(facts.editorLinks),
   };

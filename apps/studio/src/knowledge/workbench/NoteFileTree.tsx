@@ -99,7 +99,7 @@ export function NoteFileTree({
   onMenu,
   onDropMove,
 }: {
-  notes: KnowledgeNote[];
+  notes: readonly KnowledgeNote[];
   activeId?: string | undefined;
   folders?: readonly string[] | undefined;
   collapsedFolders?: readonly string[] | undefined;

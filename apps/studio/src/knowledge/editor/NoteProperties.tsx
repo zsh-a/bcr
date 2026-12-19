@@ -137,6 +137,13 @@ export function NoteMetadata({
   const collection = collections.find((item) => item.id === note.collectionId)?.name;
   return (
     <>
+      <time
+        className="kn-updated"
+        title="最后修改日期"
+        dateTime={new Date(note.updatedAt).toISOString()}
+      >
+        {new Date(note.updatedAt).toLocaleDateString("zh-CN")}
+      </time>
       <button
         type="button"
         className="knowledge-metadata-summary"
@@ -144,7 +151,14 @@ export function NoteMetadata({
         onClick={() => onOpen("properties")}
       >
         {collection && <span>{collection}</span>}
-        {note.tags.length > 0 && <span>{note.tags.slice(0, 3).join(" · ")}</span>}
+        {note.tags.length > 0 && (
+          <span>
+            {note.tags
+              .slice(0, 3)
+              .map((tag) => "#" + tag)
+              .join("  ")}
+          </span>
+        )}
         {!collection && !note.tags.length && <span>添加属性</span>}
         <ChevronRight size={14} aria-hidden="true" />
       </button>

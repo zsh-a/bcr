@@ -1,4 +1,6 @@
-import { useMemo, useRef } from "react";
+import { showTip, hideTip, linkTip } from "../relations/linkPreview";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { useEffect, useMemo, useRef } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { internalTarget, remarkKnowledgeLinks } from "@bcr/knowledge-core/markdownAnalysis";
@@ -15,12 +17,14 @@ interface ReadingProps {
   locked: boolean;
   onOpenAttachment: (id: string) => void;
   onMenuAttachment: (ref: AttachmentReference, x: number, y: number) => void;
+  resolve: (target: string) => readonly KnowledgeNote[];
   onOpenLink: (target: string) => void;
   onSaveImage: (file: File, range: { from: number; to: number; expected: string }) => void;
 }
 
 /** Stable renderer types preserve loaded image URLs across autosave and analysis updates. */
 export function NoteReadingView(props: ReadingProps) {
+  useEffect(() => hideTip, []);
   const byOffset = useMemo(() => new Map(props.refs.map((ref) => [ref.from, ref])), [props.refs]);
   const latest = useRef({ ...props, byOffset });
   latest.current = { ...props, byOffset };
@@ -85,8 +89,15 @@ export function NoteReadingView(props: ReadingProps) {
         return target !== null ? (
           <a
             href={href}
+            onPointerEnter={(e) =>
+              showTip(e.currentTarget, linkTip(latest.current.resolve, target))
+            }
+            onPointerLeave={hideTip}
+            onFocus={(e) => showTip(e.currentTarget, linkTip(latest.current.resolve, target))}
+            onBlur={hideTip}
             onClick={(event) => {
               event.preventDefault();
+              hideTip();
               latest.current.onOpenLink(target);
             }}
           >

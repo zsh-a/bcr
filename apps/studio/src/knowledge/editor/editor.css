@@ -14,6 +14,7 @@
 /* 标题独占文档列，视图和工具由顶部工具栏承载。 */
 .knowledge-editor-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -25,6 +26,10 @@
 
 .knowledge-title {
   display: block;
+  min-height: 1.3em;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   width: 100%;
   padding: 0;
   border: 0;
@@ -37,6 +42,9 @@
   letter-spacing: -0.015em;
 }
 
+.knowledge-title[readonly] {
+  cursor: text;
+}
 .knowledge-title::placeholder {
   color: var(--color-faint);
 }
@@ -605,4 +613,58 @@
 .knowledge-selection-tools button[aria-label="询问 AI"] {
   color: var(--color-accent);
   font-weight: 600;
+}
+.knowledge-link-popover-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.knowledge-link-popover .knowledge-link-popover-detail {
+  font-size: 13px;
+  color: var(--color-muted);
+  line-height: 1.65;
+}
+.knowledge-prose :not(pre) > code {
+  background: var(--color-raised);
+  padding: 0.1em 0.32em;
+  border-radius: 0.3em;
+}
+.knowledge-prose blockquote {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  padding-block: 1px;
+  padding-right: 1em;
+  border-radius: 0 8px 8px 0;
+}
+.knowledge-prose a {
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.knowledge-prose .task-list-item {
+  list-style: none;
+}
+.knowledge-prose .task-list-item input {
+  accent-color: var(--color-accent);
+  margin-inline: -1.35em 0.5em;
+}
+.knowledge-prose .task-list-item:has(> input:checked) {
+  color: var(--color-muted);
+}
+.knowledge-prose img {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+.knowledge-prose table {
+  margin: var(--space-4) 0;
+  max-width: 100%;
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+.knowledge-prose :is(th, td) {
+  padding: 0.45em 0.9em;
+  text-align: start;
+  border: 1px solid var(--color-border);
+}
+.knowledge-prose th {
+  background: var(--color-raised);
 }

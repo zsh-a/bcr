@@ -182,7 +182,7 @@ try {
     .getByRole("treeitem", { name: "附件回归", exact: true })
     .click();
   await a.page.waitForFunction(
-    () => document.querySelector('input[aria-label="笔记标题"]')?.value === "附件回归",
+    () => document.querySelector('[aria-label="笔记标题"]')?.value === "附件回归",
   );
   await body(a.page).press("Control+End");
   const largeImage = await a.page.evaluate(() => {

@@ -9,6 +9,7 @@ import {
 } from "@bcr/react";
 import {
   CalendarDays,
+  House,
   Tags,
   List,
   ListTree,
@@ -24,7 +25,6 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
 import {
   setFolderExpanded,
   setSidebar,
@@ -65,7 +65,6 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
     setMoveTarget,
     view,
     setView,
-    setTarget,
     input,
     search,
     sidebarElement,
@@ -141,6 +140,28 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
           <PanelLeftClose size={18} />
         </IconButton>
       </nav>
+      <div className="kn-library-shortcuts">
+        <button
+          type="button"
+          onClick={controller.openHome}
+          aria-pressed={!note}
+          aria-label="知识首页"
+        >
+          <House size={16} />
+          首页
+        </button>
+        <button
+          type="button"
+          aria-label="全库搜索与命令"
+          onClick={() => {
+            controller.setDrawer(false);
+            controller.setSwitcher({ query: "" });
+          }}
+        >
+          <Search size={16} />
+          全库搜索<kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
+        </button>
+      </div>
       <ResourceHeader
         className="knowledge-sidebar-heading"
         title={
@@ -166,6 +187,8 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
               disabled={busy}
               onClick={() => {
                 setQuery("");
+                setTag("");
+                setSummary(false);
                 setView("all");
                 setTreeEdit({ kind: "create", parent: "", path: "" });
               }}
@@ -191,7 +214,7 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
         ref={search}
         className="knowledge-search"
         aria-label="筛选笔记列表"
-        placeholder="搜索笔记…"
+        placeholder="筛选当前列表…"
         value={query}
         onValueChange={setQuery}
         onKeyDown={(event) => {
@@ -203,15 +226,7 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
           )
             return;
           event.preventDefault();
-          const first = filtered[0];
-          go(async () => {
-            await select(first.id, true);
-            setTarget((old) => ({
-              id: first.id,
-              offset: noteSearchHit(first, query).match?.start ?? 0,
-              sequence: (old?.sequence ?? 0) + 1,
-            }));
-          });
+          openResult(filtered[0].id, true);
         }}
       />
       <ResourceViews
@@ -226,17 +241,13 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
           size="sm"
           variant="ghost"
           disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              await select(await actions.daily(), true);
-            })
-          }
+          onClick={() => void run(controller.openDaily)}
         >
           <CalendarDays size={15} />
           今日日记
         </Button>
         {Boolean(tag || tags.length) && (
-          <label title={tag || "筛选标签"} data-active={!!tag}>
+          <label title={tag || "筛选标签"} data-active={!!tag || undefined}>
             <Tags size={15} />
             <span>{tag || "标签"}</span>
             <select
@@ -289,17 +300,7 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
               workbench.setState((current) => setFolderExpanded(current, path, expanded))
             }
             editing={treeEdit}
-            onSelect={(id) =>
-              go(async () => {
-                await select(id);
-                if (query.trim())
-                  setTarget((old) => ({
-                    id,
-                    offset: noteSearchHit(state.notes[id]!, query).match?.start ?? 0,
-                    sequence: (old?.sequence ?? 0) + 1,
-                  }));
-              })
-            }
+            onSelect={(id) => go(() => select(id))}
             onOpen={(id) => go(() => select(id, true))}
             onMoveFolder={(folder) => setMoveTarget({ folder })}
             onEditCommit={(value) => void commitTreeEdit(value)}
@@ -366,13 +367,7 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
                   size="sm"
                   variant="ghost"
                   disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await select(await actions.create(collection || null, query.trim()), true);
-                      setQuery("");
-                      setView("all");
-                    })
-                  }
+                  onClick={() => void run(() => create(query.trim()))}
                 >
                   {`以「${query.trim().slice(0, 10)}」新建`}
                 </Button>

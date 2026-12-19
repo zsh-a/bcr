@@ -34,7 +34,6 @@ export function NoteRename({
   store,
   renameRef,
   onStartBody,
-  multiline = false,
   readOnly = false,
 }: {
   controller: NoteDraft;
@@ -43,14 +42,13 @@ export function NoteRename({
   /** 暴露 settle/cancel 给编辑器保存屏障；可选，旧调用点不受影响。 */
   renameRef?: Ref<LiveRename>;
   onStartBody: () => void;
-  multiline?: boolean;
   readOnly?: boolean;
 }) {
   const [phase, setPhase] = useState<RenamePhase>("clear");
   const [notice, setNotice] = useState("");
   const [review, setReview] = useState<NoteChangePlan | null>(null);
   const decide = useRef<((approved: boolean) => void) | null>(null);
-  const titleInput = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
   const title = snapshot.proposedTitle ?? snapshot.note.title;
   useLayoutEffect(() => {
     const input = titleInput.current;
@@ -80,7 +78,7 @@ export function NoteRename({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [title, multiline]);
+  }, [title]);
 
   const renamer = useMemo(
     () =>
@@ -174,37 +172,21 @@ export function NoteRename({
 
   return (
     <>
-      {multiline ? (
-        <textarea
-          ref={(element) => {
-            titleInput.current = element;
-          }}
-          className="knowledge-title knowledge-title-multiline"
-          aria-label="笔记标题"
-          placeholder="给这个想法一个名字"
-          value={title}
-          rows={1}
-          maxLength={500}
-          disabled={!controller.editable}
-          readOnly={readOnly}
-          onChange={(event) => controller.changeTitle(event.target.value.replace(/[\r\n]+/gu, " "))}
-          onKeyDown={startBody}
-        />
-      ) : (
-        <input
-          ref={(element) => {
-            titleInput.current = element;
-          }}
-          className="knowledge-title"
-          aria-label="笔记标题"
-          placeholder="给这个想法一个名字"
-          value={title}
-          maxLength={500}
-          disabled={!controller.editable}
-          onKeyDown={startBody}
-          onChange={(event) => controller.changeTitle(event.target.value)}
-        />
-      )}
+      <textarea
+        ref={(element) => {
+          titleInput.current = element;
+        }}
+        className="knowledge-title knowledge-title-multiline"
+        aria-label="笔记标题"
+        placeholder="给这个想法一个名字"
+        value={title}
+        rows={1}
+        maxLength={500}
+        disabled={!controller.editable}
+        readOnly={readOnly}
+        onChange={(event) => controller.changeTitle(event.target.value.replace(/[\r\n]+/gu, " "))}
+        onKeyDown={startBody}
+      />
       {(phase === "working" || notice) && (
         <p role="status" className={`knowledge-rename-progress${notice ? " has-notice" : ""}`}>
           {notice || "正在更新引用…"}

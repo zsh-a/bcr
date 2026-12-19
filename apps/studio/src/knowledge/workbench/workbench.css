@@ -406,187 +406,7 @@
 
 /* ---------- 预览中的表格与任务列表 ---------- */
 
-.knowledge-prose table {
-  display: block;
-  max-width: 100%;
-  overflow: auto;
-  border-collapse: collapse;
-  margin: var(--space-4) 0;
-}
-
-.knowledge-prose th,
-.knowledge-prose td {
-  border: 1px solid var(--color-border);
-  padding: var(--space-2) var(--space-4);
-}
-
-.knowledge-prose th {
-  background: var(--color-surface);
-}
-
-.knowledge-prose .task-list-item {
-  list-style: none;
-}
-
-.knowledge-prose input[type="checkbox"] {
-  margin-right: var(--space-2);
-  accent-color: var(--color-accent);
-}
-
 /* ---------- 快速切换（命令面板） ---------- */
-
-.knowledge-switcher {
-  position: fixed;
-  inset: 12dvh 0 auto;
-  margin: 0 auto;
-  width: min(560px, calc(100vw - 2 * var(--space-7)));
-  max-width: none;
-  max-height: 76dvh;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(var(--space-2));
-  /* 进场 180ms（--duration-base）轻移淡入、退场 120ms（--duration-fast）；
-   * overlay 以保住退场的 top-layer 位置。 */
-  transition:
-    opacity var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard),
-    display var(--duration-fast) allow-discrete,
-    overlay var(--duration-fast) allow-discrete;
-}
-
-.knowledge-switcher[open] {
-  display: flex;
-  flex-direction: column;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--duration-base) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard),
-    display var(--duration-base) allow-discrete,
-    overlay var(--duration-base) allow-discrete;
-}
-
-@starting-style {
-  .knowledge-switcher[open] {
-    opacity: 0;
-    transform: translateY(var(--space-2));
-  }
-}
-
-.knowledge-switcher header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-}
-
-.knowledge-switcher h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-  font-weight: 500;
-}
-
-.knowledge-switcher button {
-  cursor: pointer;
-  color: inherit;
-}
-
-.knowledge-switcher-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 var(--space-4) var(--space-3);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--color-accent);
-}
-
-.knowledge-switcher-search input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--h-control-lg);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font-size: var(--text-lg);
-}
-
-.knowledge-switcher-results {
-  min-height: 0;
-  overflow: auto;
-  padding: 0 var(--space-2);
-}
-
-.knowledge-switcher-group + .knowledge-switcher-group {
-  border-top: 1px solid var(--color-border);
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-}
-
-.knowledge-switcher-group .ui-section-label {
-  padding: var(--space-2) var(--space-3) var(--space-1);
-}
-
-.knowledge-switcher-results button {
-  display: grid;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3);
-  text-align: left;
-  border: 0;
-  border-radius: var(--radius-sm);
-  margin-bottom: var(--space-1);
-  background: transparent;
-  color: var(--color-text);
-}
-
-.knowledge-switcher-results button.selected,
-.knowledge-switcher-results button:hover {
-  background: var(--color-raised);
-}
-
-.knowledge-switcher-results strong {
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.knowledge-switcher-results span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-.knowledge-switcher-results small {
-  font-size: var(--text-xs);
-  color: var(--color-faint);
-}
-
-.knowledge-switcher p {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--text-sm);
-}
-
-.knowledge-switcher footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  border-top: 1px solid var(--color-border);
-  padding: var(--space-3) var(--space-4);
-}
-
-.knowledge-switcher footer span {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-}
 
 /* ---------- 响应式 ---------- */
 
@@ -649,24 +469,17 @@
   }
 }
 
-/* ---------- 矮窗口（height < 500px）：工具条行折叠为一行 ----------
- * 标题行与 meta 行不再竖向堆叠成多行：单行 + 横向滚动，把纵向空间留给正文。 */
+/* Keep metadata reachable in landscape without shrinking the title. */
 @media (height < 500px) {
-  .knowledge-editor-head,
   .knowledge-editor-meta {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
 
-  .knowledge-editor .knowledge-editor-head > *,
   .knowledge-editor .knowledge-editor-meta > * {
     flex: 0 0 auto;
     max-width: none;
-  }
-
-  .knowledge-editor .knowledge-editor-head .knowledge-title {
-    flex: 0 1 260px;
   }
 }
 

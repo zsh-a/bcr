@@ -39,12 +39,13 @@ import { useKnowledgeSync } from "../sync/useKnowledgeSync";
 import { useAutoSync } from "../sync/useAutoSync";
 import { type EditorHandle } from "../editor/NoteEditor";
 import type { LocalSaveStatus } from "../sync/syncPopover";
-import { searchKnowledge, noteSearchHit } from "@bcr/knowledge-core/retrieval";
+import { matchOffset } from "../discovery/search";
+import { useLibrary } from "./useLibrary";
 import { EditorSessions } from "../editor/editorSessions";
 import { resolveNoteLink, splitNoteTarget } from "@bcr/knowledge-core/markdownAnalysis";
-import { useKnowledgeBacklinks } from "./useKnowledgeBacklinks";
+import { useRelations } from "../relations/useRelations";
 import { useWorkbench } from "./useWorkbench";
-import { openNote, revealFolder, setSidebar, toggleFavorite } from "./workbench";
+import { openNote, revealFolder, setContext, setSidebar, toggleFavorite } from "./workbench";
 import { knowledgePaletteActions } from "./knowledgePalette";
 import { type TreeDrag, type TreeTarget } from "./NoteFileTree";
 import { type TreeMenuItem } from "./TreeMenu";
@@ -69,10 +70,6 @@ export function useKnowledgeWorkbench() {
       !ready || busy || store.syncing ? "知识库正在加载、保存或同步，请完成后再更新。" : null,
     save: () => store.flush(),
   });
-  const [summary, setSummary] = useState(false);
-  const [tag, setTag] = useState("");
-  const [query, setQuery] = useState(""),
-    [collection, setCollection] = useState("");
   const [panel, setPanel] = useState<"sync" | "history" | "trash" | "restore" | "conflicts" | null>(
     null,
   );
@@ -101,7 +98,6 @@ export function useKnowledgeWorkbench() {
   const [folderDelete, setFolderDelete] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
   const [sessions] = useState(() => new EditorSessions());
-  const [view, setView] = useState<"all" | "favorites" | "recent">("all");
   const [switcher, setSwitcher] = useState<{ query: string; heading?: string } | null>(null);
   const [target, setTarget] = useState<{
     id: string;
@@ -125,8 +121,8 @@ export function useKnowledgeWorkbench() {
   const selectedId = useRouterState({
     select: (s) => (s.location.search as { note?: string }).note,
   });
-  // 关闭最后一个标签后显式回到空状态；直达 /knowledge（无 ?note）仍显示最近笔记。
-  const [closedAll, setClosedAll] = useState(false);
+  // 显式返回首页时保留标签；直达 /knowledge（无 ?note）仍显示最近更新的笔记。
+  const [atHome, setAtHome] = useState(false);
   const notes = useMemo(
     () =>
       Object.values(state.notes).sort(
@@ -159,7 +155,7 @@ export function useKnowledgeWorkbench() {
   const note =
     selectedId && Object.hasOwn(state.notes, selectedId)
       ? state.notes[selectedId]
-      : selectedId || closedAll
+      : selectedId || atHome
         ? undefined
         : notes[0];
   const creating = creation && (!creation.id || creation.composing || !note) ? creation : null;
@@ -172,6 +168,18 @@ export function useKnowledgeWorkbench() {
   const workbench = useWorkbench(ready ? note?.id : undefined);
   // 侧栏形态随 workbench 持久化，刷新后保持；rail/hidden 都是桌面收起态。
   const sidebar = workbench.state.sidebar;
+  // A modal covers the page: never restore it from the desktop panel preference.
+  const contextDrawer = useMediaQuery("(width < 68.75em)");
+  const [infoOpen, setInfoOpen] = useState(false);
+  useLayoutEffect(() => setInfoOpen(false), [contextDrawer, note?.id]);
+  const contextOpen =
+    !focusMode && (contextDrawer ? infoOpen : workbench.state.context === "expanded");
+  function setContextOpen(open: boolean) {
+    if (open) setFocusMode(false);
+    if (contextDrawer) setInfoOpen(open);
+    else workbench.setState((current) => setContext(current, open ? "expanded" : "hidden"));
+  }
+  const toggleContext = () => setContextOpen(!contextOpen);
   useLayoutEffect(() => {
     if (focusMode) setDrawer(false);
   }, [focusMode]);
@@ -275,32 +283,9 @@ export function useKnowledgeWorkbench() {
     window.addEventListener("keydown", key, { capture: true });
     return () => window.removeEventListener("keydown", key, { capture: true });
   }, [active, ready, focusMode, mobile, drawer, treeEdit, treeMenu]);
-  const backlinks = useKnowledgeBacklinks(state.notes, note?.id);
-  const listed = useMemo(() => {
-    if (view === "favorites") {
-      const favorites = new Set(workbench.state.favorites);
-      return notes.filter((note) => favorites.has(note.id));
-    }
-    if (view === "recent")
-      return workbench.state.recent.flatMap((id) =>
-        Object.hasOwn(state.notes, id) ? [state.notes[id]!] : [],
-      );
-    return notes;
-  }, [notes, state.notes, view, workbench.state.favorites, workbench.state.recent]);
-  const filtered = useMemo(() => {
-    const scoped = tag ? listed.filter((item) => item.tags.includes(tag)) : listed;
-    // The unfiltered tree needs no retrieval scan, score allocation or sort on saves.
-    if (!query.trim() && !collection) return scoped;
-    const matches = searchKnowledge(scoped, query, {
-      collectionId: collection,
-      limit: notes.length,
-    }).hits.map(({ note }) => note);
-    if (view === "recent" && !query.trim()) {
-      const positions = new Map(workbench.state.recent.map((id, index) => [id, index]));
-      matches.sort((a, b) => (positions.get(a.id) ?? 0) - (positions.get(b.id) ?? 0));
-    }
-    return matches;
-  }, [listed, tag, query, collection, notes.length, view, workbench.state.recent]);
+  const relations = useRelations(state.notes);
+  const library = useLibrary(notes, state.notes, workbench.state);
+  const { query, collection, setQuery, setView, setTag } = library;
   const pending = pendingCount(state);
   const run = async (action: () => Promise<void>) => {
     if (busy || !ready) return;
@@ -321,7 +306,7 @@ export function useKnowledgeWorkbench() {
   const select = async (id: string, open = false) => {
     await editor.current?.flush();
     if (open) workbench.setState((current) => openNote(current, id));
-    setClosedAll(false);
+    setAtHome(false);
     await navigate({ to: KNOWLEDGE_PATH, search: { note: id } });
     setDrawer(false);
     setConfirmDelete(null);
@@ -442,9 +427,7 @@ export function useKnowledgeWorkbench() {
               run: () =>
                 go(async () => {
                   await select(target.id);
-                  requestAnimationFrame(() =>
-                    document.querySelector<HTMLInputElement>(".knowledge-title")?.focus(),
-                  );
+                  requestAnimationFrame(() => editor.current?.editTitle());
                 }),
             },
             {
@@ -458,9 +441,7 @@ export function useKnowledgeWorkbench() {
               run: () =>
                 go(async () => {
                   if (target.id !== note?.id) await select(target.id);
-                  requestAnimationFrame(() =>
-                    document.querySelector<HTMLInputElement>(".knowledge-title")?.focus(),
-                  );
+                  requestAnimationFrame(() => editor.current?.editTitle());
                 }),
             },
             {
@@ -485,6 +466,10 @@ export function useKnowledgeWorkbench() {
     () => createKnowledgeActions(store, workspaceServices(services).research, flushEditor),
     [store, services.metadata, flushEditor],
   );
+  const openDaily = async () => {
+    await select(await actions.daily(), true);
+    library.clearFilters();
+  };
   const create = async (title = "", folder = "") => {
     setDrawer(false);
     setCreation({ title });
@@ -493,6 +478,7 @@ export function useKnowledgeWorkbench() {
       await select(id, true);
       if (folder) workbench.setState((current) => revealFolder(current, folder));
       setQuery("");
+      setTag("");
       setView("all");
       setCreation((current) => current && { ...current, id });
     } catch (reason) {
@@ -507,17 +493,22 @@ export function useKnowledgeWorkbench() {
       if (query.trim() && latest)
         setTarget((old) => ({
           id,
-          offset: noteSearchHit(latest, query).match?.start ?? 0,
+          offset: matchOffset(latest, query),
           sequence: (old?.sequence ?? 0) + 1,
         }));
     });
-  async function openLink(value: string) {
+  async function openLink(value: string, offset?: number) {
     await flushEditor();
     const matches = resolveNoteLink(Object.values(store.getSnapshot().notes), value, note?.id);
     const { name, heading } = splitNoteTarget(value);
     if (matches.length === 1) {
       await select(matches[0]!.id, true);
-      setTarget((old) => ({ id: matches[0]!.id, heading, sequence: (old?.sequence ?? 0) + 1 }));
+      setTarget((old) => ({
+        id: matches[0]!.id,
+        heading,
+        ...(offset === undefined ? {} : { offset }),
+        sequence: (old?.sequence ?? 0) + 1,
+      }));
     } else {
       setSwitcher({ query: name, heading });
     }
@@ -581,13 +572,18 @@ export function useKnowledgeWorkbench() {
 
   const locked = !!note && state.conflicts.some((c) => c.kind === "note" && c.key === note.id);
   const favorite = !!note && workbench.state.favorites.includes(note.id);
-  const clearFilters = () => {
-    setTag("");
-    setSummary(false);
-    setQuery("");
-    setCollection("");
-    setView("all");
-  };
+  async function showHome() {
+    setDrawer(false);
+    setFocusMode(false);
+    setAtHome(true);
+    await navigate({ to: KNOWLEDGE_PATH, search: {} });
+    if (content.current) content.current.scrollTop = 0;
+  }
+  const openHome = () =>
+    go(async () => {
+      await flushEditor();
+      await showHome();
+    });
   const paletteActions = knowledgePaletteActions({
     note,
     locked,
@@ -596,12 +592,13 @@ export function useKnowledgeWorkbench() {
       : "「未归类」",
     tabCount: workbench.state.tabs.length,
     focusMode,
+    toggleContext,
     setWorkbench: workbench.setState,
     setFocusMode,
     run,
-    select,
     create,
-    daily: () => actions.daily(),
+    openDaily,
+    editTitle: () => editor.current?.editTitle(),
     flushEditor,
     exportNote,
     importResearch,
@@ -630,21 +627,19 @@ export function useKnowledgeWorkbench() {
     message,
     setMessage,
     busy,
-    summary,
-    setSummary,
-    tag,
-    setTag,
-    listed,
-    query,
-    setQuery,
-    collection,
-    setCollection,
+    ...library,
+    openDaily,
+    openHome,
     panel,
     setPanel,
     drawer,
     setDrawer,
     sidebarToggle,
     focusMode,
+    contextOpen,
+    contextDrawer,
+    setContextOpen,
+    toggleContext,
     setFocusMode,
     token,
     auto,
@@ -664,8 +659,6 @@ export function useKnowledgeWorkbench() {
     moveTarget,
     setMoveTarget,
     sessions,
-    view,
-    setView,
     switcher,
     setSwitcher,
     target,
@@ -681,13 +674,12 @@ export function useKnowledgeWorkbench() {
     sidebarElement,
     content,
     scrollPositions,
-    setClosedAll,
+    showHome,
     notes,
     note,
     workbench,
     sidebar,
-    backlinks,
-    filtered,
+    relations,
     pending,
     run,
     go,
@@ -713,7 +705,6 @@ export function useKnowledgeWorkbench() {
     exportMarkdown,
     locked,
     favorite,
-    clearFilters,
     paletteActions,
   };
 }

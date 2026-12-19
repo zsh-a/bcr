@@ -25,17 +25,9 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { KNOWLEDGE_PATH } from "../../shell/host-manifests";
 import { SyncStatus } from "../sync/syncPopover";
 import { pendingSyncItems } from "../sync/syncFeedback";
-import {
-  closeNote,
-  openNote,
-  setContext,
-  setSidebar,
-  toggleFavorite,
-  togglePinned,
-} from "./workbench";
+import { closeNote, openNote, setSidebar, toggleFavorite, togglePinned } from "./workbench";
 import { adjacentNoteTab, visibleNoteTabs } from "./noteTabsModel";
 import { useLocateNote } from "./useLocateNote";
 import { notePath } from "@bcr/knowledge-core/paths";
@@ -49,7 +41,6 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
   const {
     mobile,
     openAssistant,
-    navigate,
     state,
     busy,
     setPanel,
@@ -65,7 +56,7 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
     sessions,
     setSwitcher,
     input,
-    setClosedAll,
+    showHome,
     note,
     workbench,
     sidebar,
@@ -128,7 +119,14 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
             <ChevronDown size={14} aria-hidden="true" />
           </button>
         ) : (
-          <strong className="knowledge-app-identity">知识库</strong>
+          <button
+            className="knowledge-app-identity"
+            type="button"
+            title="返回知识首页"
+            onClick={controller.openHome}
+          >
+            知识库
+          </button>
         )}
         <NoteTabs
           notes={state.notes}
@@ -148,10 +146,7 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
               sessions.delete(id);
               if (id === note?.id) {
                 if (next) await select(next);
-                else {
-                  setClosedAll(true);
-                  await navigate({ to: KNOWLEDGE_PATH, search: {} });
-                }
+                else await showHome();
               }
             })
           }
@@ -180,27 +175,13 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
         {!mobile && <KnowledgeSaveStatus controller={controller} />}
         <IconButton
           className="knowledge-context-action"
-          label={
-            !focusMode && workbench.state.context === "expanded" ? "收起上下文栏" : "展开上下文栏"
-          }
+          label={controller.contextOpen ? "收起上下文栏" : "展开上下文栏"}
           title="笔记信息 · 大纲、链接与属性"
           disabled={!note}
-          aria-pressed={!focusMode && workbench.state.context === "expanded"}
-          onClick={() => {
-            setFocusMode(false);
-            workbench.setState((current) =>
-              setContext(
-                current,
-                !focusMode && current.context === "expanded" ? "hidden" : "expanded",
-              ),
-            );
-          }}
+          aria-pressed={controller.contextOpen}
+          onClick={controller.toggleContext}
         >
-          {!focusMode && workbench.state.context === "expanded" ? (
-            <PanelRightClose size={17} />
-          ) : (
-            <PanelRightOpen size={17} />
-          )}
+          {controller.contextOpen ? <PanelRightClose size={17} /> : <PanelRightOpen size={17} />}
         </IconButton>
         <IconButton
           className="knowledge-focus-action"

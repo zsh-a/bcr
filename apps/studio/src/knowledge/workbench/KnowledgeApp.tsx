@@ -1,8 +1,9 @@
 import { importSharedNote } from "../notes/actions";
 import { Button, Dialog, IconButton, SharedContentInbox } from "@bcr/react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { type CSSProperties } from "react";
 import { KNOWLEDGE_PATH } from "../../shell/host-manifests";
+import { KnowledgeHome } from "../home/KnowledgeHome";
 import { NoteSources } from "./NoteSources";
 import { NoteEditor } from "../editor/NoteEditor";
 import { KnowledgeSyncPanel } from "../sync/KnowledgeSyncPanel";
@@ -11,11 +12,11 @@ import { ConflictList, resolveKnowledgeConflict } from "../sync/conflicts";
 import "../editor/fonts.css";
 import "../knowledge.css";
 import "./workbench.css";
-import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
+
 import { KnowledgeRestorePanel } from "../storage/KnowledgeRestorePanel";
-import { setContext, setContextWidth } from "./workbench";
+import { setContextWidth } from "./workbench";
 import { KnowledgeBootError, KnowledgeBootShell } from "./KnowledgeBoot";
-import { NoteSwitcher } from "./NoteSwitcher";
+import { NoteSwitcher } from "../discovery/NoteSwitcher";
 import { KnowledgeDialog } from "./KnowledgeDialog";
 import { TreeMenu } from "./TreeMenu";
 import { notePath, pathKey } from "@bcr/knowledge-core/paths";
@@ -48,7 +49,6 @@ export function KnowledgeApp() {
     drawer,
     setDrawer,
     focusMode,
-    setFocusMode,
     collectionName,
     setCollectionName,
     addingCollection,
@@ -75,7 +75,7 @@ export function KnowledgeApp() {
     note,
     workbench,
     sidebar,
-    backlinks,
+    relations,
     run,
     select,
     flushEditor,
@@ -107,7 +107,7 @@ export function KnowledgeApp() {
     <div
       className={`knowledge-app ${drawer ? "show-sidebar" : ""}`}
       data-sidebar={sidebar}
-      data-context={workbench.state.context}
+      data-context={controller.contextOpen ? "expanded" : "hidden"}
       data-focus-mode={focusMode ? "on" : undefined}
       style={
         {
@@ -132,13 +132,12 @@ export function KnowledgeApp() {
           notes={notes}
           initialQuery={switcher?.query ?? ""}
           onClose={() => setSwitcher(null)}
-          onSelect={async (id) => {
+          onSelect={async (id, offset) => {
             await select(id, true);
-            const hit = noteSearchHit(store.getSnapshot().notes[id]!, switcher?.query ?? "");
             setTarget((old) => ({
               id,
               heading: switcher?.heading ?? "",
-              offset: hit.match?.start ?? 0,
+              offset,
               sequence: (old?.sequence ?? 0) + 1,
             }));
           }}
@@ -473,17 +472,13 @@ export function KnowledgeApp() {
                   editorRef={editor}
                   sessions={sessions}
                   notes={notes}
-                  backlinks={backlinks}
-                  onOpenLink={(value) => void run(() => openLink(value))}
+                  relations={relations}
+                  onOpenLink={(value, offset) => void run(() => openLink(value, offset))}
                   target={target}
                   focusMode={focusMode}
-                  contextOpen={workbench.state.context === "expanded"}
-                  onContextOpenChange={(open) => {
-                    if (open) setFocusMode(false);
-                    workbench.setState((current) =>
-                      setContext(current, open ? "expanded" : "hidden"),
-                    );
-                  }}
+                  contextOpen={controller.contextOpen}
+                  contextDrawer={controller.contextDrawer}
+                  onContextOpenChange={controller.setContextOpen}
                   contextWidth={workbench.state.contextWidth}
                   onContextWidthChange={(width) =>
                     workbench.setState((current) => setContextWidth(current, width))
@@ -498,72 +493,48 @@ export function KnowledgeApp() {
                   saveStatus={mobile ? <KnowledgeSaveStatus controller={controller} /> : undefined}
                 />
               </>
+            ) : notes.length ? (
+              <KnowledgeHome controller={controller} />
             ) : (
               <section className="knowledge-empty">
-                {notes.length ? (
-                  <>
-                    <h2>没有打开的笔记。</h2>
-                    <p>
-                      {mobile
-                        ? "从笔记库选择一篇继续，也可以搜索或新建笔记。"
-                        : "在左侧列表选择一篇开始，或按 ⌘/Ctrl K 搜索、新建。"}
-                    </p>
-                    <Button variant="ghost" onClick={() => setSwitcher({ query: "" })}>
-                      <Search size={15} />
-                      打开命令面板
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <svg
-                      className="knowledge-empty-art"
-                      aria-hidden="true"
-                      viewBox="0 0 112 86"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                    >
-                      <path d="M14 20L66 9L79 70L27 80Z" fill="var(--color-accent-dim)" />
-                      <path d="M29 9L80 13L75 76L24 72Z" fill="var(--color-surface)" />
-                      <path
-                        d="M36 24L63 26M35 32L69 35M34 40L55 42M33 59Q40 49 42 58T52 56"
-                        strokeOpacity=".65"
-                      />
-                      <path d="M61 54L91 15L98 20L68 59L58 64Z" fill="var(--color-accent-dim)" />
-                      <path
-                        d="M91 15L94 11Q96 9 99 12L101 14Q103 16 98 20M61 54L68 59M58 64L61 59L63 61Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    <h2>记下此刻的想法</h2>
-                    <p>从空白页开始，或导入已有的 Markdown。笔记自动保存在本机。</p>
-                    <div className="knowledge-empty-actions">
-                      <Button variant="primary" disabled={busy} onClick={() => void run(create)}>
-                        <Plus size={16} />
-                        写第一篇笔记
-                      </Button>
-                      <Button variant="ghost" onClick={() => input.current?.click()}>
-                        导入 Markdown
-                      </Button>
-                    </div>
-                  </>
-                )}
+                <svg
+                  className="knowledge-empty-art"
+                  aria-hidden="true"
+                  viewBox="0 0 112 86"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                >
+                  <path d="M14 20L66 9L79 70L27 80Z" fill="var(--color-accent-dim)" />
+                  <path d="M29 9L80 13L75 76L24 72Z" fill="var(--color-surface)" />
+                  <path
+                    d="M36 24L63 26M35 32L69 35M34 40L55 42M33 59Q40 49 42 58T52 56"
+                    strokeOpacity=".65"
+                  />
+                  <path d="M61 54L91 15L98 20L68 59L58 64Z" fill="var(--color-accent-dim)" />
+                  <path
+                    d="M91 15L94 11Q96 9 99 12L101 14Q103 16 98 20M61 54L68 59M58 64L61 59L63 61Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <h2>记下此刻的想法</h2>
+                <p>从空白页开始，或导入已有的 Markdown。笔记自动保存在本机。</p>
+                <div className="knowledge-empty-actions">
+                  <Button variant="primary" disabled={busy} onClick={() => void run(create)}>
+                    <Plus size={16} />
+                    写第一篇笔记
+                  </Button>
+                  <Button variant="ghost" onClick={() => input.current?.click()}>
+                    导入 Markdown
+                  </Button>
+                </div>
               </section>
             )}
           </div>
         </main>
       </div>
-      {mobile && !note && notes.length > 0 && (
-        <footer className="knowledge-mobile-actions" aria-label="笔记快捷操作">
-          <KnowledgeSaveStatus controller={controller} />
-          <Button variant="ghost" disabled={busy} onClick={() => void run(create)}>
-            <Plus size={18} />
-            新建笔记
-          </Button>
-        </footer>
-      )}
     </div>
   );
 }

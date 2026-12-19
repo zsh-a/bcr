@@ -5,6 +5,7 @@ import { mergeAttachments } from "../attachments/attachmentModel";
 import { mergeContent } from "../sync/merge";
 import { resolveConflictState } from "./conflictResolution";
 import { withKnowledgeHistory, integrateSyncState } from "./stateTransitions";
+import { firstMention, markdownFacts, noteWikiLink } from "../notes/markdownAnalysis";
 import { noteRevision } from "../notes/noteRevision";
 import { preserveRenamedLinks } from "../notes/renameLinks";
 import {
@@ -178,6 +179,40 @@ export class KnowledgeStore {
     if (this.value.conflicts.some((c) => c.kind === "note" && c.key === id))
       throw new Error("请先解决笔记的同步冲突");
   }
+  async linkMention(source: KnowledgeNote, target: KnowledgeNote, offset: number) {
+    await this.update((state) => {
+      this.assertNoteWritable(source.id);
+      const current = state.notes[source.id];
+      if (
+        !current ||
+        current.body !== source.body ||
+        state.notes[target.id]?.title !== target.title ||
+        source.id === target.id
+      )
+        throw new Error("笔记已更改，请重新确认提及");
+      if (
+        offset < 0 ||
+        offset !==
+          firstMention(current.body, target.title, markdownFacts(current.body).mentionRanges)
+      )
+        throw new Error("这处文本无法建立链接");
+      const body =
+        current.body.slice(0, offset) +
+        noteWikiLink(target) +
+        current.body.slice(offset + target.title.length);
+      const updated = decodeNote({ ...current, body, updatedAt: Date.now() });
+      return withKnowledgeHistory(
+        state,
+        {
+          notes: { ...state.notes, [current.id]: updated },
+          collections: state.collections,
+          folders: state.folders,
+        },
+        "关联提及前版本",
+      );
+    });
+  }
+
   /** Strict compare-and-set inside the save queue; unlike editor saves, never auto-merge. */
   async saveAgentNote(
     note: KnowledgeNote,
