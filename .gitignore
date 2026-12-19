@@ -18,9 +18,6 @@ __pycache__/
 # Exact-byte gzip archive is versioned; keep the expanded research report local.
 /research/trend/search/results.json
 
-# Shared Work audio environment and tool caches.
+# Local Python environments and tool caches.
 .venv/
-.venv-legacy/
-.venv-models/
 .ruff_cache/
-.preview-*.tsx

@@ -12,9 +12,9 @@
     "bridge": "bun apps/agent-bridge/src/cli.ts",
     "build:wasm": "wasm-pack build crates/kernels --target web && bun run build:wasm:quant && bun run build:wasm:agent",
     "build:wasm:agent": "wasm-pack build crates/agent-runtime/crates/agent-wasm --target web --out-dir ../../../agent-wasm/pkg",
-    "check": "vp check && bun run typecheck && bun run --cwd packages/work-engine lint && bun run test:animation && bun run test:work && bun run --cwd packages/work-engine test:audio",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/agent-bridge/tsconfig.json --noEmit && bun run --cwd packages/work-engine typecheck && bun run --cwd packages/animation-core typecheck",
-    "test": "bun run --cwd packages/animation-core build && vp test run",
+    "check": "vp check && bun run typecheck",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/agent-bridge/tsconfig.json --noEmit",
+    "test": "vp test run",
     "test:ci": "node --test scripts/tests/browser-suites.test.mjs",
     "test:browser": "node scripts/verify-ci.mjs",
     "test:browser:full": "node scripts/verify-ci.mjs --suite=full",
@@ -73,15 +73,7 @@
     "test:browser:jsg:layout": "node scripts/verify-jsg-layout.mjs",
     "test:browser:jsg:storage": "node scripts/verify-jsg-storage.mjs",
     "test:browser:jsg:fixture": "node scripts/verify-jsg-clickhouse-fixture.mjs",
-    "test:browser:jsg:clickhouse": "node scripts/verify-jsg-clickhouse.mjs",
-    "work": "bun packages/work-engine/src/cli.ts",
-    "format:work": "bun run --cwd packages/work-engine format",
-    "check:work": "vp run work:check",
-    "test:work": "bun run --cwd packages/work-engine test",
-    "setup:work": "bun install --frozen-lockfile --ignore-scripts && uv sync --project packages/work-engine/audio --locked",
-    "test:animation": "bun packages/work-engine/node_modules/@biomejs/biome/bin/biome check packages/animation-core --config-path packages/work-engine/biome-project.json && bun run --cwd packages/animation-core check",
-    "build:work": "bun packages/work-engine/build.ts",
-    "test:work:release": "bun packages/work-engine/tests/package.mjs"
+    "test:browser:jsg:clickhouse": "node scripts/verify-jsg-clickhouse.mjs"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.53.0-build1"

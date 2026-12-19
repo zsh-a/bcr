@@ -167,34 +167,6 @@ function boundaryOverrides(apps: ReadonlyArray<string>) {
 }
 
 export default defineConfig({
-  run: {
-    tasks: {
-      "work:types": {
-        command: "bun run --cwd packages/work-engine typecheck",
-        cache: true,
-        input: [
-          { auto: true },
-          "bun.lock",
-          "packages/work-engine/src/**",
-          "packages/work-engine/tests/**",
-          "packages/work-engine/build.ts",
-          "packages/work-engine/tsconfig.json",
-        ],
-        output: [],
-      },
-      "work:test": {
-        command: "bun run --cwd packages/work-engine test",
-        dependsOn: ["work:types"],
-        cache: false,
-      },
-      "work:audio": { command: "bun run --cwd packages/work-engine test:audio", cache: false },
-      "work:check": {
-        command: "bun run --cwd packages/work-engine lint",
-        dependsOn: ["work:types", "work:test", "work:audio"],
-        cache: false,
-      },
-    },
-  },
   fmt: {
     ignorePatterns: [
       // Generated, losslessly packed data resource; the sync script owns its serialization.
@@ -202,9 +174,6 @@ export default defineConfig({
       "packages/market-data/src/cycle/*-snapshot.json",
       "packages/market-data/src/debt/*-snapshot.json",
       "**/dist/**",
-      // Work execution and animation packages own Biome and Bun tests.
-      "packages/work-engine/**",
-      "packages/animation-core/**",
       "**/node_modules/**",
       "crates/kernels/pkg/**",
       "crates/quant/pkg/**",
@@ -216,13 +185,7 @@ export default defineConfig({
   },
   lint: {
     // agent-runtime is a separate repository with its own linter.
-    ignorePatterns: [
-      "crates/agent-runtime/**",
-      "crates/agent-wasm/pkg/**",
-      "crates/quant/pkg/**",
-      "packages/work-engine/**",
-      "packages/animation-core/**",
-    ],
+    ignorePatterns: ["crates/agent-runtime/**", "crates/agent-wasm/pkg/**", "crates/quant/pkg/**"],
     options: {
       // Type-aware rules only. `typeCheck` is deliberately NOT enabled: the
       // tsgolint type checker reports false positives on `vite.config.ts`
@@ -249,6 +212,5 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["{packages,apps}/*/tests/**/*.test.ts"],
-    exclude: ["packages/work-engine/**", "packages/animation-core/**"],
   },
 });
