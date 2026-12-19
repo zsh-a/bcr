@@ -63,7 +63,7 @@ import "./navigation/mobile-reading-bar.css";
 import "./reading/pdf-reading.css";
 import "./editorial.css";
 import "./studio.css";
-import { useReadingActivity } from "./insights/activity";
+import { useReadingActivity } from "./insights/useReadingActivity";
 import { connectReaderBrowserHistory } from "./navigation/browserHistory";
 import { ReaderShortcutHelp } from "./workbench/ReaderShortcutHelp";
 
