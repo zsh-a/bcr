@@ -65,9 +65,11 @@ export function ReaderSelectionCapture(props: {
       if (live?.rangeCount && !live.isCollapsed) {
         const box = live.getRangeAt(0).getBoundingClientRect();
         const left = Math.max(174, Math.min(innerWidth - 174, box.left + box.width / 2));
+        // A restored or extended selection can begin or end outside the viewport.
+        const top = box.top > 127 ? box.top - 63 : box.bottom + 8;
         setPoint({
           left: innerWidth < 360 ? innerWidth / 2 : left,
-          top: box.top > 127 ? box.top - 63 : Math.min(innerHeight - 122, box.bottom + 8),
+          top: Math.max(64, Math.min(innerHeight - 122, top)),
         });
       }
       setSelection(null);

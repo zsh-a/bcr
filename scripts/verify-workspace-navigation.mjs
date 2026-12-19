@@ -110,10 +110,9 @@ try {
   await page.locator(".research-run-result").waitFor();
   const runId = await page.locator(".research-run-result").getAttribute("data-run-id");
   await openTopBar(page);
-  await page
-    .getByRole("navigation", { name: "切换应用", exact: true })
-    .getByRole("link", { name: "媒体字幕", exact: true })
-    .click();
+  const switcher = page.getByRole("navigation", { name: "切换应用", exact: true });
+  await switcher.getByText("更多工具", { exact: true }).click();
+  await switcher.getByRole("link", { name: "媒体字幕", exact: true }).click();
   await page.locator(".media-header").waitFor();
   assert.equal((await page.locator(".media-header").boundingBox()).y, 0);
   assert.equal(await surface().isVisible(), false);

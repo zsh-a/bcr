@@ -344,7 +344,7 @@ try {
   );
   await setAsOf("quarter");
   await assertReading("CHN", "socialFinancingGrowth", month(current));
-  assert((await readout("CHN").innerText()).includes("2026-03"));
+  assert((await readout("CHN").innerText()).includes(month(current)));
   await setMetric("corporateBondFlow");
   await setAsOf("latest");
   await assertReading("CHN", "corporateBondFlow");
