@@ -1,10 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   WorkspaceTrigger,
   Button,
-  Dialog,
   EmptyState,
-  Input,
   Spinner,
   useLocationSearch,
   useNavigation,
@@ -14,149 +12,148 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import type { MarketInstrument, MarketRankingItem, MarketSectorPulse } from "@bcr/market-data";
-import { ChevronRight, Info, Plus, RefreshCw } from "lucide-react";
-import { QuoteCard } from "./overview/QuoteCard";
-import { Session } from "./overview/Session";
+import { ChevronRight, Info, RefreshCw } from "lucide-react";
+import { Focus } from "./overview/Focus";
+import { createDemoSnapshot, createDemoMarketLandscape } from "@bcr/market-data";
+import { useFeed } from "./data/useFeed";
+import { atlasService, landscapeService } from "./data/marketServices";
+import { SourceSettings } from "./components/SourceSettings";
 import { BreadthSummary } from "./overview/BreadthSummary";
 import { DataStamp } from "./components/DataStamp";
 import { RankingList } from "./overview/RankingList";
 import { SectorDetail } from "./sectors/SectorDetail";
 import { SectorMap } from "./sectors/SectorMap";
 import { SectorView } from "./sectors/SectorView";
-import { WatchRows } from "./watchlists/WatchRows";
+import { WatchView } from "./watchlists/WatchView";
 import { MarketSearch } from "./search/MarketSearch";
 import { StockDetail } from "./instrument/StockDetail";
-import { useMarketAtlas } from "./overview/useMarketAtlas";
-import { useQuoteTrends } from "./overview/useQuoteTrends";
-import { useMarketLandscape } from "./sectors/useMarketLandscape";
 import { useMarketDiscovery } from "./search/useMarketDiscovery";
 import { useMarketWatchlists } from "./watchlists/useMarketWatchlists";
 import "./styles.css";
 
 const BreadthView = lazy(() => import("./breadth/BreadthView"));
 const MacroView = lazy(() => import("./macro/MacroWorkspace"));
+const Pulse = lazy(() => import("./overview/EconomicPulse"));
+const Rotation = lazy(() => import("./sectors/Rotation"));
 const VIEWS = [
-  { id: "overview", label: "概览" },
-  { id: "macro", label: "宏观" },
-  { id: "sectors", label: "行业" },
-  { id: "breadth", label: "宽度" },
+  { id: "overview", label: "市场概览" },
+  { id: "sectors", label: "行业洞察" },
+  { id: "macro", label: "宏观研究" },
   { id: "watchlist", label: "自选" },
 ] as const;
-type MarketView = (typeof VIEWS)[number]["id"];
+type MarketView = (typeof VIEWS)[number]["id"] | "breadth";
+const empty = [] as const;
 export function App() {
+  const [demo, setDemo] = useState(false);
+  return <Workspace key={String(demo)} demo={demo} onDemo={() => setDemo(!demo)} />;
+}
+function Workspace({ demo, onDemo }: { demo: boolean; onDemo: () => void }) {
   const active = useRuntimeActivity();
   const navigation = useNavigation(),
     params = new URLSearchParams(useLocationSearch());
-  const view: MarketView = VIEWS.find((item) => item.id === params.get("view"))?.id ?? "overview";
-  const {
-    snapshot,
-    refreshing: atlasRefreshing,
-    refresh: refreshAtlas,
-  } = useMarketAtlas(view === "overview" || view === "watchlist");
-  const {
-    snapshot: landscape,
-    refreshing: landscapeRefreshing,
-    refresh: refreshLandscape,
-  } = useMarketLandscape(view === "overview" || view === "sectors");
-  const refreshing =
-    view === "overview"
-      ? atlasRefreshing || landscapeRefreshing
-      : view === "sectors"
-        ? landscapeRefreshing
-        : atlasRefreshing;
-  const refresh = () =>
-    view === "sectors"
-      ? refreshLandscape()
-      : view === "watchlist"
-        ? refreshAtlas()
-        : Promise.all([refreshAtlas(), refreshLandscape()]);
-  const discovery = useMarketDiscovery(snapshot.quotes, snapshot.futures, view !== "macro");
+  const view: MarketView =
+    params.get("view") === "breadth"
+      ? "breadth"
+      : (VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview");
+  const layer =
+    view === "breadth" ? "breadth" : view === "sectors" ? (params.get("layer") ?? "map") : "map";
+  const needAtlas = view === "overview" || view === "watchlist";
+  const needLand = view === "overview" || (view === "sectors" && layer !== "rotation");
+  const atlas = useFeed(atlasService, needAtlas && !demo, 60000);
+  const land = useFeed(landscapeService, needLand && !demo, 120000);
+  const samples = useMemo(
+    () => (demo ? { atlas: createDemoSnapshot(), land: createDemoMarketLandscape() } : null),
+    [demo],
+  );
+  const snapshot = samples?.atlas ?? atlas.snapshot;
+  const landscape = samples?.land ?? land.snapshot;
+  const refreshing = atlas.refreshing || land.refreshing;
+  const missing = [
+    needAtlas && !snapshot ? "资产行情" : "",
+    needLand && !landscape ? "行业数据" : "",
+  ]
+    .filter(Boolean)
+    .join("、");
+  const refresh = () => Promise.all([atlas.refresh(), land.refresh()]);
+  const discovery = useMarketDiscovery(
+    snapshot?.quotes ?? empty,
+    snapshot?.futures ?? empty,
+    active && view !== "macro",
+    demo,
+  );
   const {
     allQuotes,
-    selected,
     region,
     searchingQuote,
     quoteError,
     searchRef,
-    setSelectedId,
     setRegion,
     setSearchOpen,
     selectSearchResult,
   } = discovery;
-  const {
-    watchlists,
-    activeGroup,
-    newGroupName,
-    creatingGroup,
-    setNewGroupName,
-    setCreatingGroup,
-    toggleWatch,
-    selectGroup,
-    createGroup,
-  } = useMarketWatchlists();
-  const [detailId, setDetailId] = useState<string | null>(null),
-    [sector, setSector] = useState<MarketSectorPulse | null>(null),
+  const lists = useMarketWatchlists();
+  const { activeGroup, toggleWatch } = lists;
+  const [sector, setSector] = useState<MarketSectorPulse | null>(null),
     [sourceOpen, setSourceOpen] = useState(false);
   useEffect(() => {
     if (!active) {
-      setDetailId(null);
       setSector(null);
       setSourceOpen(false);
     }
   }, [active]);
-  const stockId = view === "macro" ? null : (params.get("instrument") ?? detailId),
+  const stockId = view === "macro" ? null : params.get("instrument"),
     stockOpen = stockId !== null;
-  const stockQuote =
-    selected?.instrument.id === stockId
-      ? selected
-      : allQuotes.find((q) => q.instrument.id === stockId);
+  const stockQuote = allQuotes.find((q) => q.instrument.id === stockId);
+
   const openInstrument = async (instrument: MarketInstrument, ranking?: MarketRankingItem) => {
-    setDetailId(instrument.id);
     setSector(null);
-    navigation.navigate(`/markets?view=${view}&instrument=${encodeURIComponent(instrument.id)}`);
+    const current = new URLSearchParams(params);
+    current.set("instrument", instrument.id);
+    navigation.navigate("/markets?" + current.toString());
     const existing = allQuotes.find((q) => q.instrument.id === instrument.id);
     if (existing) {
-      setSelectedId(existing.instrument.id);
+      setSearchOpen(false);
+      discovery.setQuoteError(null);
       return;
     }
-    const fallback = ranking
-      ? {
-          instrument,
-          price: ranking.price,
-          change: 0,
-          changePercent: ranking.changePercent,
-          previousClose: null,
-          high: null,
-          low: null,
-          volume: null,
-          amount: ranking.amount,
-          receivedAt: landscape.receivedAt,
-          sourceTimestamp: null,
-          quality: landscape.quality === "partial" ? ("delayed" as const) : landscape.quality,
-          source: landscape.provider,
-          sparkline: [],
-        }
-      : undefined;
+    const fallback =
+      ranking && landscape
+        ? {
+            instrument,
+            price: ranking.price,
+            change: 0,
+            changePercent: ranking.changePercent,
+            previousClose: null,
+            high: null,
+            low: null,
+            volume: null,
+            amount: ranking.amount,
+            receivedAt: landscape.receivedAt,
+            sourceTimestamp: null,
+            quality: landscape.quality === "partial" ? ("delayed" as const) : landscape.quality,
+            source: landscape.provider,
+            sparkline: [],
+          }
+        : undefined;
     await selectSearchResult({ instrument, providerType: "stock" }, fallback);
   };
   const closeStock = () => {
-    setDetailId(null);
-    navigation.navigate(`/markets?view=${view}`, true);
+    const current = new URLSearchParams(params);
+    current.delete("instrument");
+    navigation.navigate("/markets?" + current.toString(), true);
   };
-  const moveView = (next: MarketView) => {
-    setDetailId(null);
+  const moveView = (next: MarketView, sub = "") => {
     setSector(null);
     setSearchOpen(false);
-    navigation.navigate(`/markets?view=${next}`);
+    navigation.navigate(`/markets?view=${next}${sub}`);
   };
-  const watched = activeGroup.instrumentIds.flatMap((id) => {
-    const quote = allQuotes.find((q) => q.instrument.id === id);
-    return quote ? [quote] : [];
-  });
-  const visibleQuotes = snapshot.quotes.filter(
-    (quote) => region === "ALL" || quote.instrument.market === region,
+  const visibleQuotes = [...(snapshot?.quotes ?? []), ...(snapshot?.futures ?? [])].filter(
+    (q) => region === "ALL" || q.instrument.market === region,
   );
-  const quoteTrends = useQuoteTrends(visibleQuotes, view === "overview");
+  const switchMode = () => {
+    if (stockOpen) closeStock();
+    onDemo();
+  };
   return (
     <div className="market-atlas" data-view={view}>
       <header className="ma-header">
@@ -169,18 +166,23 @@ export function App() {
             <Button
               key={item.id}
               variant="ghost"
-              aria-current={view === item.id ? "page" : undefined}
+              aria-current={
+                (view === "breadth" ? "sectors" : view) === item.id ? "page" : undefined
+              }
               onClick={() => moveView(item.id)}
             >
               {item.label}
             </Button>
           ))}
         </nav>
-        {view === "macro" ? (
-          <span className="ma-macro-header-note">GLOBAL ECONOMY, IN CONTEXT</span>
-        ) : (
-          <MarketSearch discovery={discovery} onOpen={openInstrument} />
-        )}
+        <MarketSearch
+          macro={view === "macro"}
+          discovery={discovery}
+          onOpen={openInstrument}
+          sectors={landscape?.sectors ?? empty}
+          onSector={setSector}
+          demo={demo}
+        />
         <div className="ma-header-actions" hidden={view === "macro"}>
           <Button
             variant="ghost"
@@ -190,7 +192,7 @@ export function App() {
           >
             <Info size={16} />
           </Button>
-          {view !== "breadth" && (
+          {(needLand || needAtlas) && !demo && (
             <Button
               variant="ghost"
               className="ma-refresh ui-icon-btn"
@@ -203,7 +205,10 @@ export function App() {
           )}
         </div>
       </header>
-      <main className={`ma-content${view === "macro" ? " ma-content-macro" : ""}`}>
+      <main
+        key={view + layer}
+        className={`ma-content${view === "macro" ? " ma-content-macro" : ""}`}
+      >
         {view === "macro" && (
           <Suspense
             fallback={
@@ -216,58 +221,86 @@ export function App() {
             <MacroView />
           </Suspense>
         )}
-        {view === "overview" && (
-          <>
-            <div className="ma-view-heading">
-              <div>
-                <h1>市场概览</h1>
-                <p>市场状态、主要资产与行业动向</p>
-              </div>
-              <span className="ma-caption">
-                {snapshot.sessions
-                  .filter((s) => s.state === "open")
-                  .map((s) => s.city)
-                  .join(" · ") || "主要市场休市"}
-              </span>
+        {(view === "sectors" || view === "breadth") && (
+          <nav className="ma-tabs ma-subnav" aria-label="行业分析">
+            {(
+              [
+                ["map", "行业全景"],
+                ["flow", "资金流向"],
+                ["rotation", "行业轮动"],
+                ["breadth", "历史宽度"],
+              ] as const
+            ).map(([id, title]) => (
+              <Button
+                variant="ghost"
+                key={id}
+                aria-pressed={layer === id}
+                onClick={() =>
+                  moveView(
+                    id === "breadth" ? "breadth" : "sectors",
+                    id === "map" || id === "breadth" ? "" : "&layer=" + id,
+                  )
+                }
+              >
+                {title}
+              </Button>
+            ))}
+          </nav>
+        )}
+        {demo && (needLand || needAtlas || view === "sectors") ? (
+          <div className="ma-notice">
+            示例行情 · 仅供体验
+            <Button size="sm" variant="ghost" onClick={switchMode}>
+              退出演示
+            </Button>
+          </div>
+        ) : (
+          missing && (
+            <div className="ma-notice" role="status">
+              {refreshing ? (
+                <>
+                  <Spinner size="sm" />
+                  正在获取{missing}…
+                </>
+              ) : (
+                <>{missing}暂不可用</>
+              )}
+              <Button size="sm" variant="ghost" onClick={switchMode}>
+                查看演示
+              </Button>
             </div>
+          )
+        )}
+        {view === "overview" && snapshot && (
+          <Focus
+            quotes={visibleQuotes}
+            region={region}
+            setRegion={setRegion}
+            watched={activeGroup.instrumentIds}
+            toggle={toggleWatch}
+            open={openInstrument}
+          />
+        )}
+        {view === "sectors" && needLand && !landscape && !refreshing && (
+          <EmptyState
+            title="尚未取得行业快照"
+            description="可刷新行情，或在历史宽度中打开本机冻结快照。"
+            action={<Button onClick={() => moveView("breadth")}>选择快照</Button>}
+          />
+        )}
+        {view === "overview" && !snapshot && !atlas.error && (
+          <div className="ma-skeleton" aria-label="正在加载主要资产">
+            <Spinner />
+          </div>
+        )}
+        {view === "overview" && !snapshot && atlas.error && (
+          <Suspense fallback={<Spinner />}>
+            <Pulse onOpen={() => moveView("macro")} />
+          </Suspense>
+        )}
+        {view === "overview" && landscape && (
+          <>
             <BreadthSummary snapshot={landscape} />
-            <section>
-              <div className="ma-section-heading">
-                <h2>主要资产</h2>
-                <nav aria-label="市场区域">
-                  {(["ALL", "CN", "HK", "US", "GLOBAL"] as const).map((item) => (
-                    <Button
-                      key={item}
-                      size="sm"
-                      variant="ghost"
-                      aria-pressed={region === item}
-                      onClick={() => setRegion(item)}
-                    >
-                      {item === "ALL" ? "全部" : item}
-                    </Button>
-                  ))}
-                </nav>
-              </div>
-              <div className="ma-quote-grid">
-                {visibleQuotes.map((quote, index) => (
-                  <QuoteCard
-                    key={quote.instrument.id}
-                    quote={quote}
-                    trend={quoteTrends.get(quote.instrument.id)}
-                    index={index + 1}
-                    selected={false}
-                    watched={activeGroup.instrumentIds.includes(quote.instrument.id)}
-                    onSelect={() => void openInstrument(quote.instrument)}
-                    onWatch={() => toggleWatch(quote.instrument.id)}
-                  />
-                ))}
-              </div>
-              <DataStamp
-                source={snapshot.provider}
-                quality={snapshot.quality}
-                at={snapshot.receivedAt}
-              />
-            </section>
             <div className="ma-overview-grid">
               <section>
                 <div className="ma-section-heading">
@@ -276,7 +309,11 @@ export function App() {
                     全部行业 <ChevronRight size={14} />
                   </Button>
                 </div>
-                <SectorMap sectors={landscape.sectors.slice(0, 12)} onSelect={setSector} />
+                <SectorMap
+                  compactView
+                  sectors={landscape.sectors.slice(0, 12)}
+                  onSelect={setSector}
+                />
                 <DataStamp
                   source={landscape.provider}
                   quality={landscape.quality}
@@ -290,7 +327,14 @@ export function App() {
             </div>
           </>
         )}
-        {view === "sectors" && <SectorView snapshot={landscape} onSelect={setSector} />}
+        {view === "sectors" && layer === "rotation" && (
+          <Suspense fallback={<Spinner />}>
+            <Rotation demo={demo} />
+          </Suspense>
+        )}
+        {view === "sectors" && layer !== "rotation" && landscape && (
+          <SectorView flow={layer === "flow"} snapshot={landscape} onSelect={setSector} />
+        )}
         {view === "breadth" && (
           <Suspense
             fallback={
@@ -307,129 +351,43 @@ export function App() {
           </Suspense>
         )}
         {view === "watchlist" && (
-          <section>
-            <div className="ma-view-heading">
-              <div>
-                <h1>我的自选</h1>
-                <p>按研究主题组织证券 · 点击名称查看详情</p>
-              </div>
-            </div>
-            <div className="ma-watchlist-groups">
-              <nav aria-label="自选分组">
-                {watchlists.groups.map((group) => (
-                  <Button
-                    key={group.id}
-                    variant="ghost"
-                    aria-pressed={activeGroup.id === group.id}
-                    onClick={() => selectGroup(group.id)}
-                  >
-                    {group.name}
-                    <small>{group.instrumentIds.length}</small>
-                  </Button>
-                ))}
-              </nav>
-              <Button size="sm" variant="ghost" onClick={() => setCreatingGroup((v) => !v)}>
-                <Plus size={16} />
-                新建分组
-              </Button>
-            </div>
-            {creatingGroup && (
-              <form
-                className="ma-new-group"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  createGroup();
-                }}
-              >
-                <Input
-                  autoFocus
-                  aria-label="分组名称"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="分组名称"
-                />
-                <Button type="submit" variant="primary" disabled={!newGroupName.trim()}>
-                  创建
-                </Button>
-                <Button onClick={() => setCreatingGroup(false)}>取消</Button>
-              </form>
-            )}
-            <WatchRows
-              quotes={watched}
-              watched={activeGroup.instrumentIds}
-              onOpen={(quote) => void openInstrument(quote.instrument)}
-              onWatch={toggleWatch}
-            />
-            {!activeGroup.instrumentIds.length && (
-              <EmptyState
-                title="开始整理你的研究标的"
-                description="搜索证券，打开详情后加入当前自选分组。"
-                action={<Button onClick={() => searchRef.current?.focus()}>搜索证券</Button>}
-              />
-            )}
-            {activeGroup.instrumentIds.length > watched.length && (
-              <p className="ma-caption">
-                {activeGroup.instrumentIds.length - watched.length}{" "}
-                只证券尚未取得行情，可通过顶部搜索加载。
-              </p>
-            )}
-            <DataStamp
-              source={snapshot.provider}
-              quality={snapshot.quality}
-              at={snapshot.receivedAt}
-            />
-          </section>
+          <WatchView
+            model={lists}
+            allQuotes={allQuotes}
+            snapshot={snapshot}
+            openInstrument={openInstrument}
+            onSearch={() => searchRef.current?.focus()}
+          />
         )}
       </main>
       <SectorDetail
+        demo={demo}
         sector={active ? sector : null}
         onClose={() => setSector(null)}
         onOpen={(instrument, ranking) => void openInstrument(instrument, ranking)}
       />
       <StockDetail
+        key={stockId}
         open={active && stockOpen}
         quote={stockQuote}
-        loading={searchingQuote !== null || (!stockQuote && !quoteError)}
-        error={quoteError}
+        loading={searchingQuote !== null || (!demo && !stockQuote && !quoteError)}
+        error={stockQuote ? null : demo ? "此证券不在演示行情中" : quoteError}
         onClose={closeStock}
         watched={stockQuote ? activeGroup.instrumentIds.includes(stockQuote.instrument.id) : false}
         onWatch={() => {
           if (stockQuote) toggleWatch(stockQuote.instrument.id);
         }}
       />
-      <Dialog
+      <SourceSettings
         open={active && sourceOpen}
         onClose={() => setSourceOpen(false)}
-        title="数据来源与市场时段"
-        className="ma-source-dialog"
-      >
-        <div className="ma-sessions">
-          {snapshot.sessions.map((session, index) => (
-            <Session key={session.city} session={session} index={index + 1} />
-          ))}
-        </div>
-        <h3>主要资产行情</h3>
-        <DataStamp source={snapshot.provider} quality={snapshot.quality} at={snapshot.receivedAt} />
-        {snapshot.errors.map((error, index) => (
-          <p className="ma-caption" key={index}>
-            {error}
-          </p>
-        ))}
-        <h3>行业与市场分布</h3>
-        <DataStamp
-          source={landscape.provider}
-          quality={landscape.quality}
-          at={landscape.receivedAt}
-        />
-        {landscape.errors.map((error, index) => (
-          <p className="ma-caption" key={index}>
-            {error}
-          </p>
-        ))}
-        <p className="ma-caption">
-          宽度使用独立的 ClickHouse 冻结快照。各模块显示自己的来源与数据时间。
-        </p>
-      </Dialog>
+        demo={demo}
+        onSwitch={switchMode}
+        snapshot={snapshot}
+        landscape={landscape}
+        atlasError={atlas.error}
+        landError={land.error}
+      />
     </div>
   );
 }

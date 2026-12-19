@@ -1,4 +1,4 @@
-import { Expand, Pin, PinOff } from "lucide-react";
+import { Crosshair, Expand, Pin, PinOff } from "lucide-react";
 import { IconButton } from "@bcr/react";
 import type { EconomicMetric, EconomicRepository, EconomicTrack } from "@bcr/market-data/economy";
 import type { MacroEvent } from "@bcr/market-data/macro/events";
@@ -6,6 +6,10 @@ import { ResearchChart } from "./ResearchChart";
 import { FREQUENCY_NAMES, pointLabel, trackReading } from "./presentation";
 
 export function MetricPanel({
+  primary,
+  onPrimary,
+  onRange,
+  baselineDate,
   repository,
   metric,
   tracks,
@@ -23,6 +27,10 @@ export function MetricPanel({
   lockedDate,
   onLock,
 }: {
+  primary: boolean;
+  onPrimary: () => void;
+  onRange: (r: [string, string]) => void;
+  baselineDate: string | null;
   repository: EconomicRepository;
   metric: EconomicMetric;
   tracks: EconomicTrack[];
@@ -42,6 +50,7 @@ export function MetricPanel({
 }) {
   const track = tracks.find((item) => item.series.country === focus) ?? tracks[0];
   const point = track ? trackReading(track, cursor) : null;
+  const base = track && baselineDate ? trackReading(track, baselineDate) : null;
   const countries = tracks.filter((item) =>
     item.points.some((point) => point.value !== null),
   ).length;
@@ -52,6 +61,9 @@ export function MetricPanel({
           {metric.name}
         </button>
         <span className="research-panel-actions">
+          <IconButton label={"主图 " + metric.name} aria-pressed={primary} onClick={onPrimary}>
+            <Crosshair size={14} />
+          </IconButton>
           <IconButton
             label={pinned ? `取消钉选 ${metric.name}` : `钉选 ${metric.name}`}
             onClick={onPin}
@@ -77,6 +89,12 @@ export function MetricPanel({
           </small>
         </span>
       </div>
+      {baselineDate && track && (
+        <p className="research-delta">
+          {base?.period ?? "—"} · {pointLabel(track, baselineDate)} → {point?.period ?? "—"} ·{" "}
+          {pointLabel(track, cursor)}
+        </p>
+      )}
       <ResearchChart
         tracks={tracks}
         range={range}
@@ -88,7 +106,8 @@ export function MetricPanel({
         colors={colors}
         event={event}
         events={events}
-        height={138}
+        height={primary ? 346 : 138}
+        {...(primary ? { onRangeChange: onRange } : {})}
         label={`${metric.name}联动趋势`}
       />
       <footer>

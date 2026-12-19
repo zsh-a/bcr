@@ -117,7 +117,7 @@ Reader 按 `library/`、`reading/`、`pagination/`、`content/`、`adapters/`、
 
 Manga 按 `project/`、`models/`、`execution/`、`documents/` 和 `workbench/` 组织，根 Runtime 只负责会话组装与关闭。项目保存、源文件读取和 Document 交接独立于执行；模型清单、设备选择、产物解码与注册服务分开维护。每个 Runtime 创建自己的 Pipeline 和 Adapter 工厂，任务句柄、执行版本和取消状态由工厂实例持有。执行上下文显式借用状态、模型服务与 ArtifactStore，不读取 Runtime 全局指针；关闭会话先取消自身队列再排空调度并保存项目。
 
-Market 按 `overview/`、`sectors/`、`breadth/`、`watchlists/`、`instrument/`、`search/` 和 `data/` 组织。行业地图、行业详情、榜单、自选行与资产卡片独立维护；跨视图的图表和数据来源提示位于 `components/`。这些 App 的样式由入口集中载入，具体规则跟随功能目录，响应式规则集中维护。
+Market 按 `overview/`、`sectors/`、`breadth/`、`watchlists/`、`instrument/`、`search/` 和 `data/` 组织。行情轮询共用 `useFeed`，主图、资产列表、行业地图、轮动计算和自选对比按功能独立维护；跨视图的图表和数据来源提示位于 `components/`。这些 App 的样式由入口集中载入，具体规则跟随功能目录，响应式规则集中维护。
 
 所有领域 Store 与 React 订阅 Hook 分开维护；工作区架构检查覆盖公开导出目标、包含包入口的静态运行时循环以及已整理领域的 React 依赖边界。
 

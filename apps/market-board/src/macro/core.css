@@ -1,17 +1,3 @@
-.ma-content-macro {
-  padding: 0;
-  gap: 0;
-  display: block;
-}
-.ma-macro-header-note {
-  margin-left: auto;
-  font: var(--text-xs) var(--font-mono);
-  color: var(--color-faint);
-  letter-spacing: 0.08em;
-}
-.ma-header-actions[hidden] {
-  display: none;
-}
 .macro-atlas {
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);

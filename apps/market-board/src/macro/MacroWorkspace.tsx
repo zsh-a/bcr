@@ -27,10 +27,7 @@ export default function MacroWorkspace() {
     navigation.navigate(legacyWorkspaceUrl(next, search));
   return (
     <div className="macro-workspace">
-      <nav
-        className={`macro-layer-nav${layer === "research" ? " macro-unified-nav" : ""}`}
-        aria-label="宏观研究视图"
-      >
+      <nav className="macro-layer-nav" aria-label="宏观研究视图">
         <Button
           variant="ghost"
           aria-pressed={layer === "research"}
@@ -39,53 +36,18 @@ export default function MacroWorkspace() {
           <PanelsTopLeft size={15} />
           研究总览
         </Button>
-        {layer === "research" ? (
-          <details className="macro-specialized-menu">
-            <summary>专用图表</summary>
-            <div>
-              <Button variant="ghost" onClick={() => move("history")}>
-                <Globe2 size={15} />
-                长期比较
-              </Button>
-              <Button variant="ghost" onClick={() => move("cycle")}>
-                <Activity size={15} />
-                周期监测
-              </Button>
-              <Button variant="ghost" onClick={() => move("debt")}>
-                <Landmark size={15} />
-                债务信用
-              </Button>
-            </div>
-          </details>
-        ) : (
-          <>
-            <Button
-              variant="ghost"
-              aria-pressed={layer === "history"}
-              onClick={() => move("history")}
-            >
-              <Globe2 size={15} />
-              长期比较
-            </Button>
-            <Button variant="ghost" aria-pressed={layer === "cycle"} onClick={() => move("cycle")}>
-              <Activity size={15} />
-              周期监测
-            </Button>
-            <Button variant="ghost" aria-pressed={layer === "debt"} onClick={() => move("debt")}>
-              <Landmark size={15} />
-              债务信用
-            </Button>
-          </>
-        )}
-        <span>
-          {layer === "research"
-            ? "统一国家与时间 · 多指标联动"
-            : layer === "debt"
-              ? "部门杠杆 · 偿债负担 · 信用周期"
-              : layer === "cycle"
-                ? "月度景气 · 实体活动 · 周期轨迹"
-                : "年度宏观 · 全球比较 · 历史事件"}
-        </span>
+        <Button variant="ghost" aria-pressed={layer === "history"} onClick={() => move("history")}>
+          <Globe2 size={15} />
+          长期比较
+        </Button>
+        <Button variant="ghost" aria-pressed={layer === "cycle"} onClick={() => move("cycle")}>
+          <Activity size={15} />
+          周期监测
+        </Button>
+        <Button variant="ghost" aria-pressed={layer === "debt"} onClick={() => move("debt")}>
+          <Landmark size={15} />
+          债务信用
+        </Button>
       </nav>
       <Suspense
         fallback={

@@ -1,13 +1,13 @@
 import { marketInstrumentName } from "@bcr/market-data";
 import { useState } from "react";
-import { Button, Dialog, EmptyState, Spinner } from "@bcr/react";
+import { Button, Drawer, EmptyState, Spinner } from "@bcr/react";
 import { Star } from "lucide-react";
 import type { HistoryRange, QuoteSnapshot } from "@bcr/market-data";
 import { CandlestickChart } from "../components/CandlestickChart";
 import { DataStamp } from "../components/DataStamp";
 import { useMarketHistory } from "./useMarketHistory";
 import { useDividends } from "./useDividends";
-import { compact, price, signed } from "../data/marketFormat";
+import { compact, price, signed, tone } from "../data/marketFormat";
 
 export function StockDetail({
   open,
@@ -26,6 +26,7 @@ export function StockDetail({
   watched: boolean;
   onWatch: () => void;
 }) {
+  const [wide, setWide] = useState(false);
   const [range, setRange] = useState<HistoryRange>("1Y"),
     [tab, setTab] = useState<"history" | "dividends">("history");
   const history = useMarketHistory(
@@ -33,7 +34,9 @@ export function StockDetail({
     range,
   );
   const dividend = useDividends(
-    open && !loading && tab === "dividends" ? quote?.instrument : undefined,
+    open && !loading && tab === "dividends" && quote?.quality !== "demo"
+      ? quote?.instrument
+      : undefined,
   );
   const series =
     history.series?.instrument.id === quote?.instrument.id && history.series?.range === range
@@ -41,11 +44,11 @@ export function StockDetail({
       : null;
   const actions = dividend.series;
   return (
-    <Dialog
+    <Drawer
       open={open}
       onClose={onClose}
       title={loading ? "加载证券…" : quote ? marketInstrumentName(quote.instrument) : "证券详情"}
-      className="ma-stock-detail"
+      className={"ma-stock-detail" + (wide ? " wide" : "")}
     >
       {loading ? (
         <p className="ma-operation" role="status">
@@ -61,14 +64,17 @@ export function StockDetail({
                   {quote.instrument.symbol} · {quote.instrument.venue} · {quote.instrument.currency}
                 </p>
                 <strong>{price(quote.price)}</strong>
-                <em className={quote.changePercent >= 0 ? "positive" : "negative"}>
-                  {signed(quote.changePercent)}
-                </em>
+                <em className={tone(quote.changePercent)}>{signed(quote.changePercent)}</em>
               </div>
-              <Button variant="ghost" aria-pressed={watched} onClick={onWatch}>
-                <Star size={16} />
-                {watched ? "已自选" : "加入自选"}
-              </Button>
+              <div className="ma-tabs">
+                <Button variant="ghost" onClick={() => setWide(!wide)}>
+                  {wide ? "收起" : "全屏"}
+                </Button>
+                <Button variant="ghost" aria-pressed={watched} onClick={onWatch}>
+                  <Star size={16} />
+                  {watched ? "已自选" : "加入自选"}
+                </Button>
+              </div>
             </div>
             <DataStamp
               source={quote.source}
@@ -98,6 +104,7 @@ export function StockDetail({
                 </Button>
                 <Button
                   variant="ghost"
+                  disabled={quote.quality === "demo"}
                   aria-pressed={tab === "dividends"}
                   onClick={() => setTab("dividends")}
                 >
@@ -123,6 +130,7 @@ export function StockDetail({
             {tab === "history" ? (
               <>
                 <CandlestickChart
+                  key={range}
                   bars={series?.bars ?? []}
                   loading={history.loading}
                   onRetry={() => void history.refresh()}
@@ -190,6 +198,6 @@ export function StockDetail({
           {error}
         </p>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

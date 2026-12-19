@@ -58,6 +58,7 @@ export function ResearchDetail({
   lockedDate: string | null;
   onLock: (date: string | null) => void;
 }) {
+  const [full, setFull] = useState(false);
   const [tab, setTab] = useState<"chart" | "table" | "sources">("chart"),
     [space, setSpace] = useState(false);
   return (
@@ -65,7 +66,7 @@ export function ResearchDetail({
       open={!!metric && active}
       onClose={onClose}
       title={metric?.name ?? "指标详情"}
-      className="research-detail"
+      className={full ? "research-detail full" : "research-detail"}
     >
       {metric && (
         <>
@@ -73,6 +74,9 @@ export function ResearchDetail({
             <p>{metric.description}</p>
             <small>统一观察截止 {cutoff} · 原始频率保留 · 仅比较已收录序列</small>
             <div className="research-detail-actions">
+              <Button size="sm" onClick={() => setFull(!full)}>
+                {full ? "收起" : "全屏分析"}
+              </Button>
               <Button size="sm" onClick={onPin} aria-pressed={pinned}>
                 <Pin size={13} />
                 {pinned ? "取消钉选" : "钉选到工作台"}
@@ -147,7 +151,7 @@ export function ResearchDetail({
                   colors={colors}
                   event={event}
                   events={events}
-                  height={300}
+                  height={full ? Math.max(300, Math.round(window.innerHeight * 0.48)) : 300}
                   label={`${metric.name}详细联动趋势`}
                 />
               )}

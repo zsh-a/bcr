@@ -1,3 +1,4 @@
+import { createDemoHistory } from "@bcr/market-data";
 import type { HistoryRange, MarketHistorySeries, QuoteSnapshot } from "@bcr/market-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { historyService } from "../data/marketServices";
@@ -31,17 +32,25 @@ export function useMarketHistory(
     const current = ++request.current;
     setLoading(true);
     try {
-      const next = await historyService.load(
-        { instrument: quote.instrument, range, referencePrice: quote.price },
-        abort.signal,
-      );
-      if (request.current === current && !abort.signal.aborted) setSeries(next);
+      const next =
+        quote.quality === "demo"
+          ? createDemoHistory(
+              { instrument: quote.instrument, range, referencePrice: quote.price },
+              [],
+              quote.receivedAt,
+            )
+          : await historyService.load(
+              { instrument: quote.instrument, range, referencePrice: quote.price },
+              abort.signal,
+            );
+      if (request.current === current && !abort.signal.aborted)
+        setSeries(next.quality === "demo" && quote.quality !== "demo" ? null : next);
     } catch (error) {
       if (!abort.signal.aborted) console.error(error);
     } finally {
       if (request.current === current) setLoading(false);
     }
-  }, [quote?.instrument.id, range]);
+  }, [quote?.instrument.id, quote?.quality, range]);
 
   useEffect(() => {
     setSeries(null);
@@ -52,5 +61,10 @@ export function useMarketHistory(
     };
   }, [refresh]);
 
-  return { series, loading, refresh };
+  return {
+    series:
+      series?.instrument.id === quote?.instrument.id && series?.range === range ? series : null,
+    loading,
+    refresh,
+  };
 }

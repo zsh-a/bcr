@@ -24,6 +24,7 @@ export function ResearchToolbar({
   onShare: () => void;
   copied: boolean;
 }) {
+  const [filters, setFilters] = useState(false);
   const [choosing, setChoosing] = useState(false),
     [query, setQuery] = useState("");
   const visible = useMemo(
@@ -44,12 +45,13 @@ export function ResearchToolbar({
   return (
     <>
       <header className="research-heading">
-        <div>
-          <span className="research-eyebrow">ECONOMIC OBSERVATORY</span>
-          <h1>
-            宏观研究工作台<span>One shared perspective</span>
-          </h1>
-        </div>
+        <Button
+          className="research-filter-toggle"
+          aria-expanded={filters}
+          onClick={() => setFilters(!filters)}
+        >
+          研究条件
+        </Button>
         <div className="research-heading-actions">
           <Button onClick={onLibrary}>
             <ListFilter size={14} />
@@ -63,8 +65,17 @@ export function ResearchToolbar({
             导出面板 CSV
           </Button>
         </div>
+        <div className="research-status">
+          <span>
+            <i />
+            内置官方资源
+          </span>
+          <span>共同截止 {cutoff}</span>
+
+          <span>抓取 {repository.fetchedAt.slice(0, 10)}</span>
+        </div>
       </header>
-      <div className="research-controls" aria-label="统一研究条件">
+      <div data-expanded={filters} className="research-controls" aria-label="统一研究条件">
         <Button onClick={() => setChoosing(true)} aria-label="选择研究经济体">
           经济体 {state.countries.length}
           <span className="research-selection-summary">
@@ -137,15 +148,6 @@ export function ResearchToolbar({
             }}
           />
         )}
-      </div>
-      <div className="research-status">
-        <span>
-          <i />
-          内置官方资源
-        </span>
-        <span>共同截止 {cutoff}</span>
-        <span>频率与实际期次分别保留</span>
-        <span>抓取 {repository.fetchedAt.slice(0, 10)}</span>
       </div>
       <nav className="research-presets" aria-label="宏观研究主题">
         {RESEARCH_PRESETS.map((preset) => (

@@ -122,3 +122,18 @@
 .ma-search-state {
   padding: var(--space-3);
 }
+@media (max-width: 820px) {
+  .ma-header {
+    position: relative;
+    z-index: var(--layer-menu);
+  }
+  .ma-search-shell {
+    position: static;
+  }
+  .ma-search-results {
+    right: 12px;
+    left: 12px;
+    top: calc(100% - 4px);
+    width: auto;
+  }
+}

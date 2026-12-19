@@ -10,19 +10,19 @@ Browser Compute Runtime（BCR）把面向日常使用的 Studio 工作区，与�
 
 首页常驻市场、量化、阅读、知识库和绘图，按 Alt+1 至 Alt+5 打开。字幕、数据、漫画、文档、计算工作台和 DocGen 票据生成在「更多工具」中，也可用 Ctrl/⌘ K 直接搜索。Alt+0 返回首页。
 
-| 应用       | 可以做什么                                             | 路由         |
-| ---------- | ------------------------------------------------------ | ------------ |
-| Reader     | 阅读 EPUB、PDF、TXT 等格式，搜索原文、管理书签与笔记   | `/reader`    |
-| 个人知识库 | Markdown 写作、双向链接、附件、版本历史与 GitHub 同步  | `/knowledge` |
-| 绘图       | 自由画布、Mermaid、AI 局部编辑与 SVG/PNG 导出          | `/diagram`   |
-| Media      | 音视频转字幕、校对、翻译与导出                         | `/media`     |
-| Documents  | 文档提取、图片 OCR 与跨应用交接                        | `/documents` |
-| Manga      | 漫画 OCR、翻译、清理与排版审校                         | `/manga`     |
-| Data       | CSV、JSON、NDJSON 导入、搜索、排序与导出               | `/data`      |
-| Market     | 统一宏观工作台、多指标联动、历史事件、周期与债务及行情 | `/markets`   |
-| Quant      | 策略回测、参数实验与冻结数据研究                       | `/quant`     |
-| DocGen     | 生成用于识别与阅读验证的虚构账单                       | `/docgen`    |
-| 计算工作台 | 查看文件、任务、缓存与本地存储                         | `/studio`    |
+| 应用       | 可以做什么                                               | 路由         |
+| ---------- | -------------------------------------------------------- | ------------ |
+| Reader     | 阅读 EPUB、PDF、TXT 等格式，搜索原文、管理书签与笔记     | `/reader`    |
+| 个人知识库 | Markdown 写作、双向链接、附件、版本历史与 GitHub 同步    | `/knowledge` |
+| 绘图       | 自由画布、Mermaid、AI 局部编辑与 SVG/PNG 导出            | `/diagram`   |
+| Media      | 音视频转字幕、校对、翻译与导出                           | `/media`     |
+| Documents  | 文档提取、图片 OCR 与跨应用交接                          | `/documents` |
+| Manga      | 漫画 OCR、翻译、清理与排版审校                           | `/manga`     |
+| Data       | CSV、JSON、NDJSON 导入、搜索、排序与导出                 | `/data`      |
+| Market     | [市场概览、行业洞察、宏观研究与自选对比](docs/MARKET.md) | `/markets`   |
+| Quant      | 策略回测、参数实验与冻结数据研究                         | `/quant`     |
+| DocGen     | 生成用于识别与阅读验证的虚构账单                         | `/docgen`    |
+| 计算工作台 | 查看文件、任务、缓存与本地存储                           | `/studio`    |
 
 应用共享导航、搜索、主题与 AI 助手，也可[分别安装为 PWA](docs/INDEPENDENT-PWAS.md)。在完整工作区里，市场研究指标、回测结果和图表都可直接「保存到知识库」。在 Reader 中选中文字，点击「摘录」可新建读书笔记、连续追加到同一篇笔记，或加入资料集合。点击笔记标题下方的来源可查看摘录，点击「回到原文」可返回对应位置；文档与漫画处理结果可交给 Reader 继续阅读。
 

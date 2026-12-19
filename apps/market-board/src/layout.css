@@ -1,3 +1,11 @@
+:root {
+  --ma-positive: var(--color-success);
+  --ma-negative: var(--color-danger);
+}
+:root[data-market-rise="red"] {
+  --ma-positive: var(--color-danger);
+  --ma-negative: var(--color-success);
+}
 .market-atlas {
   height: 100%;
   min-height: 0;
@@ -9,8 +17,6 @@
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.5;
-  --ma-positive: var(--color-success);
-  --ma-negative: var(--color-danger);
 }
 
 .market-atlas h1,
@@ -135,11 +141,11 @@
 }
 
 .positive {
-  color: var(--color-success);
+  color: var(--ma-positive);
 }
 
 .negative {
-  color: var(--color-danger);
+  color: var(--ma-negative);
 }
 
 .ma-data-stamp {
@@ -177,12 +183,6 @@
 .ma-data-stamp.cached i,
 .ma-data-stamp.partial i {
   background: var(--color-amber);
-}
-
-.ma-card-star {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
 }
 
 .ma-card-star svg {
@@ -264,4 +264,113 @@
 .ma-detail-metrics dd {
   margin: var(--space-1) 0 0;
   font-family: var(--font-mono);
+}
+
+.ma-header-actions[hidden] {
+  display: none;
+}
+.ma-between,
+.ma-tabs,
+.ma-legend,
+.ma-legend span,
+.ma-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ma-notice,
+.ma-between {
+  justify-content: space-between;
+}
+.ma-notice {
+  padding: 4px 12px;
+  background: color-mix(in srgb, var(--color-amber) 9%, transparent);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+}
+.ma-tabs {
+  gap: 3px;
+}
+.ma-tabs .ui-btn[aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--color-accent-dim);
+}
+.ma-tabs select {
+  font: inherit;
+  font-size: var(--text-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 6px;
+  padding: 6px;
+  max-width: 140px;
+}
+.ma-legend {
+  font-size: var(--text-sm);
+  column-gap: 16px;
+}
+.ma-legend i {
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+}
+.ma-legend b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ma-timeseries {
+  height: clamp(245px, 32vh, 440px);
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.ma-centered {
+  display: grid;
+  place-content: center;
+  color: var(--color-muted);
+}
+.ma-matrix {
+  overflow: auto;
+}
+.ma-matrix table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ma-matrix td,
+.ma-matrix th {
+  text-align: right;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ma-matrix th {
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.ma-matrix th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--color-bg);
+}
+.ma-matrix small {
+  display: block;
+  color: var(--color-muted);
+}
+.ma-matrix .current {
+  background: var(--color-accent-dim);
+}
+.ma-subnav {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 10px;
+}
+.ma-content:not(.ma-content-macro) {
+  padding: clamp(16px, 2.2vw, 38px) max(3vw, calc((100% - 1560px) /2));
+  gap: 20px;
+}
+.ma-view-nav .ui-btn {
+  white-space: nowrap;
 }

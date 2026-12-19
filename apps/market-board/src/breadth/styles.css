@@ -73,3 +73,7 @@
   font-size: var(--text-sm);
   margin: var(--space-3) 0;
 }
+
+.ma-breadth-trace .ma-timeseries {
+  height: 162px;
+}

@@ -11,13 +11,7 @@ function macroYear(value: unknown): number | undefined {
     : undefined;
 }
 
-/**
- * Market Atlas — multi-market board.
- *
- * Reads live quotes through `@bcr/market-data` and degrades to cached and demo
- * snapshots when the network is unavailable, so it is the one slice that is not
- * purely on-device.
- */
+/** Live providers fall back to local caches; sample data requires explicit opt-in. */
 export const manifest = {
   ...definition,
   icon: Globe2,
@@ -47,7 +41,10 @@ export const manifest = {
     year: macroYear(search["year"]),
     category: typeof search["category"] === "string" ? search["category"].slice(0, 20) : undefined,
     event: typeof search["event"] === "string" ? search["event"].slice(0, 100) : undefined,
-    layer: ["research", "history", "cycle", "debt"].includes(String(search["layer"]))
+    layer: (search["view"] === "sectors"
+      ? ["flow", "rotation"]
+      : ["research", "history", "cycle", "debt"]
+    ).includes(String(search["layer"]))
       ? String(search["layer"])
       : undefined,
     rMetric: typeof search["rMetric"] === "string" ? search["rMetric"].slice(0, 128) : undefined,

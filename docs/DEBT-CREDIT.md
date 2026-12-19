@@ -1,6 +1,6 @@
 # 债务与信用周期
 
-入口：Market → 宏观 → 债务信用，或 `/markets?view=macro&layer=debt`。这个视图补充[月度周期监测](CYCLE-MONITOR.md)，分别观察部门杠杆、融资变化和偿债压力。现有年度全球比较及 Three.js 周期轨迹继续保留。
+入口：Market → 宏观研究 → 债务信用，或 `/markets?view=macro&layer=debt`。这个视图补充[月度周期监测](CYCLE-MONITOR.md)，分别观察部门杠杆、融资变化和偿债压力。现有年度全球比较及 Three.js 周期轨迹继续保留。
 
 ## 数据覆盖
 

@@ -18,6 +18,9 @@ await context.route("**/*", async (route) => {
 });
 try {
   await page.goto(url.toString(), { waitUntil: "networkidle" });
+  await page.locator(".ma-pulse .ma-timeseries svg").waitFor();
+  assert.equal(await page.locator(".ma-quote-card").count(), 0);
+  await page.getByRole("button", { name: "查看演示", exact: true }).click();
   await page.locator(".ma-overview-summary").waitFor();
   assert.equal(await page.locator(".ma-view-nav button").count(), 4);
   assert((await page.locator(".ma-header").boundingBox()).height <= 64);
@@ -28,7 +31,7 @@ try {
   );
   assert.equal(await page.locator("[data-dividend-ledger]").count(), 0);
   assert((await page.locator(".ma-data-stamp.demo").count()) > 0, "Demo source must be explicit");
-  await page.getByRole("button", { name: "行业", exact: true }).click();
+  await page.getByRole("button", { name: "行业洞察", exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get("view"), "sectors");
   assert.equal(
     await page.locator(".ma-sector-map button:disabled").count(),
@@ -38,7 +41,7 @@ try {
   await page.locator(".ma-sector-map button").first().click();
   await page.locator(".ma-sector-detail[open]").waitFor();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "宽度", exact: true }).click();
+  await page.getByRole("button", { name: "历史宽度", exact: true }).click();
   await page.getByRole("heading", { name: "历史行业宽度", exact: true }).waitFor();
   assert((await page.locator(".ma-content").innerText()).includes("无需先运行回测"));
   await page.getByRole("heading", { name: "尚未选择数据", exact: true }).waitFor();
@@ -113,19 +116,28 @@ try {
   await page.getByLabel("分组名称", { exact: true }).fill("行业研究");
   await page.getByRole("button", { name: "创建", exact: true }).click();
   await page.getByRole("heading", { name: "开始整理你的研究标的", exact: true }).waitFor();
-  await page.getByRole("button", { name: "概览", exact: true }).click();
+  await page.getByRole("button", { name: "市场概览", exact: true }).click();
   await page.locator(".ma-quote-card .ma-card-star").first().click();
-  await page.locator(".ma-quote-main").first().click();
+  await page.locator(".ma-quote-main").nth(1).click();
+  assert.equal(await page.locator(".ma-quote-main").nth(1).getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "查看详情" }).click();
   await page.locator(".ma-stock-detail[open]").waitFor();
   await page.locator(".ma-candle-chart").waitFor();
+  await page.locator(".ma-stock-detail").evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
   const dialogBox = await page.locator(".ma-stock-detail").boundingBox();
-  assert(dialogBox.x > 100 && dialogBox.y > 0, "Stock detail must use centered shared dialog");
+  assert(
+    dialogBox.x > 100 && Math.abs(dialogBox.x + dialogBox.width - 1440) < 2,
+    "Stock detail must use right drawer",
+  );
   assert.equal(await page.getByRole("button", { name: /SMA|Quant/ }).count(), 0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "自选", exact: true }).click();
   assert.equal(await page.locator(".ma-watch-rows > div").count(), 1);
   assert.equal(await page.getByRole("button", { name: /在 Quant 分析组合/ }).count(), 0);
   await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "查看演示", exact: true }).click();
   await page.locator(".ma-watch-rows > div").waitFor();
   assert.equal(await page.locator(".ma-watch-rows > div").count(), 1, "Watchlists still persist");
   await page.goto(new URL("/quant", url).toString(), { waitUntil: "networkidle" });
@@ -163,7 +175,7 @@ try {
     );
     const bounds = await page.locator(".ma-header").boundingBox();
     assert(bounds.height <= 110);
-    await page.getByRole("button", { name: "行业", exact: true }).click();
+    await page.getByRole("button", { name: "行业洞察", exact: true }).click();
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,
@@ -176,7 +188,8 @@ try {
   }
   await page.screenshot({ path: `${shots}/market-mobile.png`, fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("button", { name: "宽度", exact: true }).click();
+  await page.getByRole("button", { name: "行业洞察" }).click();
+  await page.getByRole("button", { name: "历史宽度", exact: true }).click();
   await page.getByLabel("选择冻结数据快照", { exact: true }).selectOption(reference);
   await page
     .locator(".ma-breadth-view .ui-heatmap-table button")
@@ -189,11 +202,9 @@ try {
     null,
     { timeout: 60000 },
   );
-  assert.equal(
-    await page.locator(".ql-research-shell").getAttribute("data-strategy"),
-    "jsg",
-    "Kept-alive app must accept a Market snapshot",
-  );
+  await page
+    .locator(".ql-research-shell .jsg-workspace .research-run-button:not(:disabled)")
+    .waitFor();
   assert.equal(
     new URL(page.url()).searchParams.get("snapshot"),
     null,

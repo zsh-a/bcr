@@ -138,7 +138,7 @@ try {
   assert(new Set([...curve.matchAll(/,([\d.]+)/gu)].map((match) => match[1])).size > 3);
   assert.equal(
     await card("上证指数").locator(".ma-quote-trend path").getAttribute("stroke"),
-    "var(--color-danger)",
+    "var(--ma-negative)",
   );
   assert((await card("上证指数").innerText()).includes("近20日"));
   assert(
@@ -166,7 +166,7 @@ try {
     6,
     "Quote refresh must reuse the history cache and failure backoff",
   );
-  await page.getByRole("button", { name: "HK", exact: true }).click();
+  await page.getByRole("button", { name: "港股", exact: true }).click();
   await card("腾讯控股").waitFor();
   await page.waitForFunction(() => document.querySelectorAll(".ma-quote-trend").length === 1);
   assert.equal(historyRequests, 6, "Region switching must reuse loaded history");
@@ -183,7 +183,10 @@ try {
     const change = await card("上证指数").locator(".ma-quote-main em").boundingBox();
     const label = await card("上证指数").locator(".ma-quote-trend > span").boundingBox();
     const bounds = await card("上证指数").boundingBox();
-    assert(graph.y >= change.y + change.height, "Mobile graph must not overlap price/change");
+    assert(
+      graph.x + graph.width <= change.x || graph.y >= change.y + change.height,
+      "Mobile graph must not overlap price/change",
+    );
     assert(label.height <= 16, "Period label must remain on one line");
     assert(label.x + label.width <= bounds.x + bounds.width, "Period label must fit the card");
   }

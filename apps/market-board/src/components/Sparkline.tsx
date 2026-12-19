@@ -25,7 +25,12 @@ export function Sparkline(props: {
   const line = pathFor(props.values, width, height);
   const area = `${line} L${width},${height} L0,${height} Z`;
   const id = useId().replaceAll(":", "");
-  const tone = props.positive ? "var(--color-success)" : "var(--color-danger)";
+  const tone =
+    props.values.at(-1) === props.values[0]
+      ? "var(--color-muted)"
+      : props.positive
+        ? "var(--ma-positive)"
+        : "var(--ma-negative)";
 
   return (
     <svg

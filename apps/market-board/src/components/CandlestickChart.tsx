@@ -55,7 +55,14 @@ export function CandlestickChart(props: {
   loading: boolean;
   onRetry?: () => void;
 }) {
-  const bars = useMemo(() => displayBars(props.bars), [props.bars]);
+  const [size, setSize] = useState<number | null>(null);
+  const [offset, setOffset] = useState(0);
+  const count = Math.min(size ?? props.bars.length, props.bars.length);
+  const start = Math.max(0, props.bars.length - count - offset);
+  const bars = useMemo(
+    () => displayBars(props.bars.slice(start, start + count)),
+    [props.bars, start, count],
+  );
   const [hovered, setHovered] = useState<number | null>(null);
   const active = bars[hovered ?? bars.length - 1];
   const low = Math.min(...bars.map((bar) => bar.low));
@@ -107,6 +114,41 @@ export function CandlestickChart(props: {
 
   return (
     <div className="ma-candle-wrap">
+      {props.bars.length > 20 && (
+        <div className="ma-tabs">
+          <label>
+            窗口 · {count} 日{" "}
+            <input
+              aria-label="K 线缩放"
+              type="range"
+              min={20}
+              max={props.bars.length}
+              value={count}
+              onChange={(e) => {
+                setSize(Number(e.target.value));
+                setOffset(0);
+                setHovered(null);
+              }}
+            />
+          </label>
+          {count < props.bars.length && (
+            <label>
+              平移{" "}
+              <input
+                aria-label="K 线平移"
+                type="range"
+                min={0}
+                max={props.bars.length - count}
+                value={start}
+                onChange={(e) => {
+                  setOffset(props.bars.length - count - Number(e.target.value));
+                  setHovered(null);
+                }}
+              />
+            </label>
+          )}
+        </div>
+      )}
       <div className="ma-candle-readout">
         <b>
           {active.firstDate === active.date ? active.date : `${active.firstDate} → ${active.date}`}
@@ -134,10 +176,10 @@ export function CandlestickChart(props: {
           const center = index * step + step / 2;
           const open = y(bar.open);
           const close = y(bar.close);
-          const positive = bar.close >= bar.open;
+          const direction = bar.close === bar.open ? "flat" : bar.close > bar.open ? "up" : "down";
           const volumeHeight = (bar.volume / maxVolume) * (VOLUME_BOTTOM - VOLUME_TOP);
           return (
-            <g key={`${bar.date}:${index}`} className={positive ? "up" : "down"}>
+            <g key={`${bar.date}:${index}`} className={direction}>
               <line x1={center} x2={center} y1={y(bar.high)} y2={y(bar.low)} className="wick" />
               <rect
                 x={center - candleWidth / 2}

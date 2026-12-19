@@ -16,9 +16,9 @@ export function DataStamp({
         <i />
         {qualityLabel(quality)}
       </span>
-      <span>{source}</span>
+      {quality !== "demo" && <span>{source}</span>}
       <time dateTime={new Date(at).toISOString()}>
-        {new Date(at).toLocaleDateString()} {receivedTime(at)}
+        {new Date(at).toLocaleDateString("zh-CN")} {receivedTime(at)}
       </time>
     </div>
   );

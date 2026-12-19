@@ -3,15 +3,17 @@ import { useEffect, useState } from "react";
 import type { MarketRankingItem, MarketSectorPulse, MarketInstrument } from "@bcr/market-data";
 import { Button, Drawer, EmptyState, Spinner } from "@bcr/react";
 import { ChevronRight } from "lucide-react";
-import { compact, price, signed } from "../data/marketFormat";
+import { compact, price, signed, tone } from "../data/marketFormat";
 import { marketProvider } from "../data/marketServices";
 import { DataStamp } from "../components/DataStamp";
 
 export function SectorDetail({
   sector,
+  demo,
   onClose,
   onOpen,
 }: {
+  demo: boolean;
   sector: MarketSectorPulse | null;
   onClose: () => void;
   onOpen: (instrument: MarketInstrument, ranking?: MarketRankingItem) => void;
@@ -22,7 +24,7 @@ export function SectorDetail({
     [page, setPage] = useState(0),
     [receivedAt, setReceivedAt] = useState<number | null>(null);
   useEffect(() => {
-    if (!sector) return;
+    if (!sector || demo) return;
     let disposed = false;
     const abort = new AbortController();
     setMembers([]);
@@ -48,7 +50,7 @@ export function SectorDetail({
       disposed = true;
       abort.abort();
     };
-  }, [sector?.code]);
+  }, [sector?.code, demo]);
   return (
     <Drawer
       open={sector !== null}
@@ -58,13 +60,13 @@ export function SectorDetail({
     >
       {sector && (
         <>
-          <p className="ma-caption">{sector.code} · 东方财富行业分类 · 当日成分股</p>
+          <p className="ma-caption">
+            {sector.code} · {demo ? "示例行业" : "东方财富行业分类 · 当日成分股"}
+          </p>
           <dl className="ma-detail-metrics">
             <div>
               <dt>涨跌幅</dt>
-              <dd className={sector.changePercent >= 0 ? "positive" : "negative"}>
-                {signed(sector.changePercent)}
-              </dd>
+              <dd className={tone(sector.changePercent)}>{signed(sector.changePercent)}</dd>
             </div>
             <div>
               <dt>涨 / 跌</dt>
@@ -77,6 +79,7 @@ export function SectorDetail({
               <dd>{compact(sector.mainNetInflow)}</dd>
             </div>
           </dl>
+          {demo && <p className="ma-caption">演示模式不加载实时成分股。</p>}
           {loading && (
             <p className="ma-operation" role="status">
               <Spinner size="sm" />
@@ -103,14 +106,12 @@ export function SectorDetail({
                   <small>{item.instrument.symbol}</small>
                 </span>
                 <strong>{price(item.price)}</strong>
-                <em className={item.changePercent >= 0 ? "positive" : "negative"}>
-                  {signed(item.changePercent)}
-                </em>
+                <em className={tone(item.changePercent)}>{signed(item.changePercent)}</em>
                 <ChevronRight size={14} />
               </button>
             ))}
           </div>
-          {!loading && !error && !members.length && (
+          {!demo && !loading && !error && !members.length && (
             <EmptyState title="暂无成分股数据" description="该行业暂未返回可用行情。" />
           )}
           {members.length > 50 && (

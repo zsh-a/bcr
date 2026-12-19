@@ -7,7 +7,7 @@ import type {
 } from "@bcr/market-data";
 import { Button, EmptyState } from "@bcr/react";
 import { ChevronRight } from "lucide-react";
-import { compact, price, signed } from "../data/marketFormat";
+import { compact, price, signed, tone } from "../data/marketFormat";
 import { DataStamp } from "../components/DataStamp";
 
 export function RankingList({
@@ -55,7 +55,7 @@ export function RankingList({
               <small>{item.instrument.symbol}</small>
             </span>
             <strong>{price(item.price)}</strong>
-            <em className={item.changePercent >= 0 ? "positive" : "negative"}>
+            <em className={tone(item.changePercent)}>
               {mode === "turnover" ? `¥${compact(item.amount)}` : signed(item.changePercent)}
             </em>
             <ChevronRight size={14} />

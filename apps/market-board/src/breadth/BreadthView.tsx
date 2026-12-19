@@ -1,3 +1,4 @@
+import { SeriesChart } from "../components/SeriesChart";
 import { breadthGrid } from "@bcr/market-data/research/breadth-grid";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -45,7 +46,9 @@ export default function BreadthView({
     [dataset, setDataset] = useState<ResearchDataset | null>(null);
   const [industryNames, setIndustryNames] = useState<Record<string, string>>({});
   const [days, setDays] = useState<BreadthDay[]>([]),
-    [page, setPage] = useState(0);
+    [end, setEnd] = useState(0),
+    [size, setSize] = useState(63),
+    [sort, setSort] = useState("latest");
   const [selection, setSelection] = useState<{ industry: string; date: string } | null>(null);
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
@@ -94,17 +97,7 @@ export default function BreadthView({
       requestedDate && calculated.some((d) => d.date === requestedDate)
         ? requestedDate
         : calculated.at(-1)?.date;
-    setPage(
-      Math.max(
-        0,
-        Math.floor(
-          Math.max(
-            0,
-            calculated.findIndex((d) => d.date === date),
-          ) / 63,
-        ),
-      ),
-    );
+    setEnd(calculated.findIndex((d) => d.date === date) + 1);
     setStatus(
       `冻结快照 · ${next.manifest.instruments.length.toLocaleString()} 只证券 · ${calculated.length} 个交易日`,
     );
@@ -197,8 +190,25 @@ export default function BreadthView({
       setError(String(e));
     }
   };
-  const current = days.slice(page * 63, (page + 1) * 63),
+  const last = Math.min(days.length, Math.max(size, end)),
+    current = days.slice(Math.max(0, last - size), last),
     names = industryNames;
+  const grid = breadthGrid(current, names);
+  const at = (offset: number) =>
+    new Map(days[last - 1 - offset]?.breadth.map((b) => [b.industry, b.ratio]));
+  const latest = at(0),
+    previous = at(5);
+  function score(id: string) {
+    const v = latest.get(id),
+      base = previous.get(id);
+    if (v === undefined || (sort === "change" && base === undefined)) return -Infinity;
+    return sort === "change" ? v - base! : v;
+  }
+  if (sort !== "industry") grid.rows.sort((a, b) => score(b.id) - score(a.id));
+  const values = current.map((d) => {
+    const total = d.breadth.reduce((s, b) => s + b.total, 0);
+    return total ? (100 * d.breadth.reduce((s, b) => s + b.above, 0)) / total : null;
+  });
   const selectedBreadth = selection
     ? days
         .find((d) => d.date === selection.date)
@@ -294,30 +304,50 @@ export default function BreadthView({
             <b>
               {current[0]?.date} — {current.at(-1)?.date}
             </b>
-            <div>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={page === 0 || busy}
-                onClick={() => setPage((p) => p - 1)}
+            <div className="ma-tabs">
+              <select
+                aria-label="宽度时间窗"
+                value={size}
+                onChange={(e) => setSize(Number(e.target.value))}
               >
-                更早
-              </Button>
-              <span>
-                {page + 1} / {Math.max(1, Math.ceil(days.length / 63))}
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={(page + 1) * 63 >= days.length || busy}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                更晚
-              </Button>
+                {[21, 63, 126, 252].map((n) => (
+                  <option key={n} value={n}>
+                    {n} 日
+                  </option>
+                ))}
+              </select>
+              <select aria-label="行业排序" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="latest">最新宽度</option>
+                <option value="change">5 日变化</option>
+                <option value="industry">行业代码</option>
+              </select>
             </div>
           </div>
+          <div className="ma-breadth-trace">
+            <SeriesChart
+              label="全部可计算成员站上 MA20 的比例"
+              dates={current.map((d) => d.date)}
+              lines={[{ name: "市场宽度", values }]}
+              unit="%"
+            />
+          </div>
+          <div className="ma-between">
+            <span>市场宽度 · 高于 MA20</span>
+            <input
+              style={{ flex: 1, minWidth: 100 }}
+              type="range"
+              aria-label="平移交易日窗口"
+              min={Math.min(size, days.length)}
+              max={days.length}
+              value={last}
+              onChange={(e) => setEnd(Number(e.target.value))}
+            />
+            <Button size="sm" onClick={() => setEnd(days.length)}>
+              最新
+            </Button>
+          </div>
           <Heatmap
-            {...breadthGrid(current, names)}
+            {...grid}
             selectedColumn={selection?.date ?? requestedDate ?? undefined}
             onSelect={(industry, date) => {
               setSelection({ industry, date });

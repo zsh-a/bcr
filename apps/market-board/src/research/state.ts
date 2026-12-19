@@ -40,7 +40,7 @@ const presets: ResearchPreset[] = [
   "confidence",
   "history",
 ];
-const defaults = ["CHN", "USA", "JPN", "DEU"];
+export const DEFAULT_ECONOMIES = ["CHN", "USA", "JPN", "DEU"];
 const unique = (values: string[]) => [...new Set(values)];
 export function parseResearchState(search: string, context: ResearchContext): ResearchState {
   const minimum = calendarDate(context.minDate) ?? "0001-01-01";
@@ -51,9 +51,9 @@ export function parseResearchState(search: string, context: ResearchContext): Re
   const params = migrateLegacyResearchParams(search, max);
   const known = new Set(context.countryIds),
     metrics = new Set(context.metricIds);
-  const fallback = defaults.filter((id) => known.has(id));
+  const fallback = DEFAULT_ECONOMIES.filter((id) => known.has(id));
   const requested = params.get("countries");
-  const selection = unique((requested ?? defaults.join(",")).split(","))
+  const selection = unique((requested ?? DEFAULT_ECONOMIES.join(",")).split(","))
     .filter((id) => known.has(id))
     .slice(0, 6);
   const countries = selection.length || requested === "" ? selection : fallback;

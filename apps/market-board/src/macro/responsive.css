@@ -70,25 +70,6 @@
   .macro-country-trigger.ui-btn {
     display: inline-flex;
   }
-  .ma-macro-header-note {
-    display: none;
-  }
-  .market-atlas[data-view="macro"] .ma-header {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .market-atlas[data-view="macro"] .ma-view-nav {
-    flex: 1;
-    justify-content: flex-end;
-  }
-  .market-atlas[data-view="macro"] .ma-view-nav .ui-btn {
-    flex: 0;
-    font-size: var(--text-xs);
-    padding-inline: var(--space-2);
-  }
-  .market-atlas[data-view="macro"] .ma-wordmark b {
-    display: block;
-  }
 }
 @container macro-main (width < 300px) {
   .macro-country-cards {

@@ -439,9 +439,13 @@ try {
         await page.getByRole("button", { name: "指标与钉选", exact: true }).click();
         await assertViewport(page);
         await closeDialog();
+        const filters = page.getByRole("button", { name: "研究条件", exact: true });
+        await filters.click();
+        await assertViewport(page);
         await page.getByRole("button", { name: "选择研究经济体", exact: true }).click();
         await assertViewport(page);
         await closeDialog();
+        await filters.click();
         await inspect("cycle:inflation", "原始期次数据");
         await assertViewport(page);
         assert.equal(

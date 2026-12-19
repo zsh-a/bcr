@@ -1,6 +1,5 @@
 import type { MarketLandscapeSnapshot } from "@bcr/market-data";
-import { compact } from "../data/marketFormat";
-import { DataStamp } from "../components/DataStamp";
+import { compact, qualityLabel, receivedTime } from "../data/marketFormat";
 
 export function BreadthSummary({ snapshot }: { snapshot: MarketLandscapeSnapshot }) {
   const b = snapshot.breadth;
@@ -8,7 +7,9 @@ export function BreadthSummary({ snapshot }: { snapshot: MarketLandscapeSnapshot
     <section className="ma-overview-summary" aria-label="A 股市场概况">
       <div className="ma-section-heading">
         <h2>A 股市场</h2>
-        <span>当日涨跌分布</span>
+        <span>
+          {qualityLabel(snapshot.quality)} · {receivedTime(snapshot.receivedAt)}
+        </span>
       </div>
       <dl className="ma-market-breadth-strip">
         {[
@@ -34,7 +35,6 @@ export function BreadthSummary({ snapshot }: { snapshot: MarketLandscapeSnapshot
         <i style={{ flex: b.declining }} />
         <i style={{ flex: b.unchanged }} />
       </div>
-      <DataStamp source={snapshot.provider} quality={snapshot.quality} at={snapshot.receivedAt} />
     </section>
   );
 }

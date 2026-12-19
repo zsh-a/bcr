@@ -144,7 +144,22 @@ export function useMarketWatchlists() {
     setCreatingGroup(false);
   };
 
+  const moveWatch = (from: string, to: string) => {
+    const ids = [...activeGroup.instrumentIds];
+    const i = ids.indexOf(from),
+      j = ids.indexOf(to);
+    if (i < 0 || j < 0 || i === j) return;
+    ids.splice(i, 1);
+    ids.splice(j, 0, from);
+    setWatchlists({
+      ...watchlists,
+      groups: watchlists.groups.map((g) =>
+        g === activeGroup ? { ...g, instrumentIds: ids, updatedAt: Date.now() } : g,
+      ),
+    });
+  };
   return {
+    moveWatch,
     watchlists,
     activeGroup,
     newGroupName,

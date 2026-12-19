@@ -1,10 +1,14 @@
-import type { MarketPriceTrend, QuoteSnapshot } from "@bcr/market-data";
+import { createDemoHistory, type DataQuality, type QuoteSnapshot } from "@bcr/market-data";
 import { useRuntimeActivity } from "@bcr/react";
 import { useEffect, useRef, useState } from "react";
 import { trendService } from "../data/marketServices";
 
 export interface QuoteTrendResource {
-  readonly series: MarketPriceTrend | null;
+  readonly series: {
+    points: readonly { date: string; close: number }[];
+    source: string;
+    quality: DataQuality;
+  } | null;
   readonly loading: boolean;
 }
 
@@ -22,7 +26,19 @@ export function useQuoteTrends(quotes: ReadonlyArray<QuoteSnapshot>, enabled: bo
     const pending = currentQuotes.current.filter((quote) => quote.quality !== "demo");
     setTrends((previous) => {
       const next = new Map<string, QuoteTrendResource>();
-      for (const quote of pending) {
+      for (const quote of currentQuotes.current) {
+        if (quote.quality === "demo") {
+          const { bars, source, quality } = createDemoHistory(
+            { instrument: quote.instrument, range: "1M", referencePrice: quote.price },
+            [],
+            quote.receivedAt,
+          );
+          next.set(quote.instrument.id, {
+            series: { points: bars.slice(-20), quality, source },
+            loading: false,
+          });
+          continue;
+        }
         next.set(quote.instrument.id, {
           series: previous.get(quote.instrument.id)?.series ?? null,
           loading: true,
@@ -44,7 +60,12 @@ export function useQuoteTrends(quotes: ReadonlyArray<QuoteSnapshot>, enabled: bo
             return next;
           });
         } catch (error) {
-          if (!abort.signal.aborted) console.error(error);
+          if (!abort.signal.aborted) {
+            console.error(error);
+            setTrends((previous) =>
+              new Map(previous).set(quote.instrument.id, { series: null, loading: false }),
+            );
+          }
         }
       }
     };

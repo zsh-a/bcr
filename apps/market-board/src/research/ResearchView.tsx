@@ -9,7 +9,7 @@ import {
 } from "@bcr/market-data/economy";
 import { MACRO_EVENTS, type MacroEvent } from "@bcr/market-data/macro/events";
 import { parseResearchState, researchCutoff, researchStateUrl, type ResearchState } from "./state";
-import { RESEARCH_PRESETS, researchMetrics } from "./presets";
+import { researchMetrics } from "./presets";
 import { countryColorSlot, downloadResearchCsv, eventWindow } from "./presentation";
 import { useResearchPalette } from "./useResearchPalette";
 import { useSavedResearch } from "./useSavedResearch";
@@ -20,7 +20,6 @@ import { MetricPanel } from "./MetricPanel";
 import { MetricLibrary } from "./MetricLibrary";
 import { ResearchDetail } from "./ResearchDetail";
 import { EventRail } from "./EventRail";
-import "@fontsource-variable/newsreader";
 import "./styles.css";
 import "./panels.css";
 import "./drawers.css";
@@ -62,6 +61,13 @@ export default function ResearchView() {
   );
   const cursor = locked ?? hover;
   const metrics = useMemo(() => researchMetrics(repository, state), [state]);
+  const [mode, setMode] = useState<"focus" | "grid">("focus"),
+    [main, setMain] = useState(""),
+    [baseline, setBaseline] = useState<string | null>(null),
+    [playing, setPlaying] = useState(false);
+  const primary = metrics.find((m) => m.id === main) ?? metrics[0];
+  const panels =
+    mode === "focus" && primary ? [primary, ...metrics.filter((m) => m !== primary)] : metrics;
   const metricKey = metrics.map((metric) => metric.id).join(",");
   const colors = useMemo(
     () =>
@@ -94,6 +100,27 @@ export default function ResearchView() {
       ),
     [metricKey, countryKey, range, cutoff, state.focus],
   );
+  const timeline = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [...tracks.values()].flatMap((list) =>
+            list.flatMap((t) => t.points.filter((p) => p.value !== null).map((p) => p.date)),
+          ),
+        ),
+      ).sort(),
+    [tracks],
+  );
+  useEffect(() => {
+    if (!playing || !active) return;
+    const next = timeline.find((d) => !locked || d > locked);
+    if (!next) {
+      setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setLocked(next), 550);
+    return () => clearTimeout(timer);
+  }, [timeline, playing, locked, active]);
   const detailMetric = repository.metrics.find((metric) => metric.id === inspected) ?? null;
   const detailTracks = useMemo(
     () =>
@@ -127,8 +154,10 @@ export default function ResearchView() {
         new URL(researchStateUrl(next, search), location.origin).search,
         context,
       );
+      setBaseline(null);
       startTransition(() => navigation.navigate(researchStateUrl(normalized, search), replace));
       setHover(null);
+      setPlaying(false);
       setLocked(null);
     },
     [state, search, navigation],
@@ -177,6 +206,7 @@ export default function ResearchView() {
       setLibrary(false);
       setInspected(null);
       setHover(null);
+      setPlaying(false);
       setLocked(null);
     }
   }, [active]);
@@ -188,6 +218,7 @@ export default function ResearchView() {
     if (!active) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        setPlaying(false);
         setLocked(null);
         setHover(null);
       }
@@ -221,15 +252,23 @@ export default function ResearchView() {
       {state.countries.length ? (
         <>
           <div className="research-section-head">
-            <div>
-              <h2>
-                {RESEARCH_PRESETS.find((preset) => preset.id === state.preset)?.name}
-                <small>
-                  {metrics.length} 个联动面板
-                  {state.pins.length ? ` · ${state.pins.length} 项跨主题钉选` : ""}
-                </small>
-              </h2>
-              <p>{RESEARCH_PRESETS.find((preset) => preset.id === state.preset)?.hint}</p>
+            <div className="ma-tabs">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={mode === "focus"}
+                onClick={() => setMode("focus")}
+              >
+                聚焦
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={mode === "grid"}
+                onClick={() => setMode("grid")}
+              >
+                矩阵
+              </Button>
             </div>
             <div className="research-layout-actions">
               <Button
@@ -289,7 +328,10 @@ export default function ResearchView() {
                 min={range[0]}
                 max={range[1]}
                 value={locked ?? ""}
-                onChange={(event) => setLocked(event.target.value || null)}
+                onChange={(event) => {
+                  setPlaying(false);
+                  setLocked(event.target.value || null);
+                }}
               />
             </label>
             {cursor && (
@@ -297,6 +339,7 @@ export default function ResearchView() {
                 size="sm"
                 variant="ghost"
                 onClick={() => {
+                  setPlaying(false);
                   setLocked(null);
                   setHover(null);
                 }}
@@ -305,12 +348,50 @@ export default function ResearchView() {
                 读取最新
               </Button>
             )}
-            <small>悬停或键盘联动 · 保留各序列实际期次</small>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={timeline.length < 2}
+              onClick={() => {
+                if (!playing && (!locked || locked >= timeline.at(-1)!)) setLocked(timeline[0]!);
+                setPlaying(!playing);
+              }}
+            >
+              {playing ? "暂停" : "回放"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={!!baseline}
+              onClick={() => setBaseline(baseline ? null : (timeline[0] ?? range[0]))}
+            >
+              双日对比
+            </Button>
+            {baseline && (
+              <label>
+                对照日
+                <input
+                  aria-label="对照日"
+                  type="date"
+                  min={range[0]}
+                  max={range[1]}
+                  value={baseline}
+                  onChange={(e) => setBaseline(e.target.value || null)}
+                />
+              </label>
+            )}
           </div>
-          <div className="research-panel-grid">
-            {metrics.map((metric) => (
+          <div className="research-panel-grid" data-mode={mode}>
+            {panels.map((metric) => (
               <MetricPanel
                 key={metric.id}
+                primary={mode === "focus" && primary === metric}
+                baselineDate={baseline}
+                onPrimary={() => {
+                  setMode("focus");
+                  setMain(metric.id);
+                }}
+                onRange={([from, to]) => update({ from, to }, true)}
                 repository={repository}
                 metric={metric}
                 tracks={tracks.get(metric.id) ?? []}
@@ -389,7 +470,14 @@ export default function ResearchView() {
         onPin={() => {
           if (inspected) pin(inspected);
         }}
-        onClose={() => setInspected(null)}
+        onClose={() => {
+          setInspected(null);
+          if (incomingMetric) {
+            const query = new URLSearchParams(search);
+            query.delete("rMetric");
+            navigation.navigate("/markets?" + query.toString(), true);
+          }
+        }}
         event={selectedEvent}
         events={events}
         active={active}

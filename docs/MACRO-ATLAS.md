@@ -1,6 +1,6 @@
 # 全球宏观看板
 
-入口：Market → 宏观，或 `/markets?view=macro&layer=history`。独立开发入口运行 `bun run markets`，打开 `http://localhost:5202/markets?view=macro&layer=history`。
+入口：Market → 宏观研究 → 长期比较，或 `/markets?view=macro&layer=history`。独立开发入口运行 `bun run markets`，打开 `http://localhost:5202/markets?view=macro&layer=history`。
 
 看板提供年度宏观指标比较、历史事件轨道、增长与通胀相位图。国家、指标、时间范围、事件分类及选中事件保存在 URL 中，可复制链接恢复。
 

@@ -1,5 +1,6 @@
-.ma-stock-detail {
-  width: min(960px, calc(100vw - var(--space-7)));
+.ui-dialog.ui-dialog-drawer.ma-stock-detail {
+  width: min(760px, 100vw);
+  max-width: 100vw;
 }
 
 .ma-stock-heading {
@@ -67,11 +68,11 @@
 }
 
 .ma-candle-chart .up {
-  color: var(--color-success);
+  color: var(--ma-positive);
 }
 
 .ma-candle-chart .down {
-  color: var(--color-danger);
+  color: var(--ma-negative);
 }
 
 .ma-candle-chart .crosshair {
@@ -136,4 +137,27 @@
   white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 400;
+}
+.ui-dialog.ui-dialog-drawer.ma-stock-detail.wide {
+  width: 100vw;
+  max-width: 100vw;
+}
+.ma-candle-wrap label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.ui-dialog-drawer:is(.ma-stock-detail, .ma-sector-detail) .ui-dialog-body {
+  padding: 16px clamp(14px, 2vw, 28px) 32px;
+}
+.ma-stock-detail .ma-section-heading {
+  flex-wrap: wrap;
+}
+.ma-stock-detail.wide .ma-candle-chart {
+  height: clamp(300px, 46vh, 700px);
+}
+.ma-candle-chart .flat {
+  color: var(--color-muted);
 }
