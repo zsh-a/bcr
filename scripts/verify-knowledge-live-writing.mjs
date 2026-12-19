@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { launchEphemeralBrowser, collectPageErrors, ensureShots } from "./lib/browser.mjs";
 
@@ -127,7 +128,7 @@ try {
     );
     await cdp.send("Input.insertText", { text: "中文" });
     if (label === "普通") {
-      await page.getByRole("button", { name: "源码", exact: true }).click();
+      await setSource(page);
       assert.equal(
         await body().locator(".knowledge-inline-link, .knowledge-live-code").count(),
         0,
@@ -157,7 +158,7 @@ try {
     "preview resumes after composition",
   );
 
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await setSource(page);
   assert.equal(
     await body()
       .locator(".knowledge-live-quote, .knowledge-inline-link, .knowledge-live-code")
@@ -231,7 +232,7 @@ try {
   await caret(1);
   await cdp.send("Input.imeSetComposition", { text: "zhong", selectionStart: 5, selectionEnd: 5 });
   await cdp.send("Input.insertText", { text: "中" });
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await setSource(page);
   assert.equal(
     await body().locator(".knowledge-image-preview img").count(),
     0,

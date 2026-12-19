@@ -1,5 +1,7 @@
 .reader-studio
   :is(
+    .reader-welcome,
+    .reader-receipt,
     .reader-mobile-nav,
     .reader-progress-layer,
     .reader-comic-footer,
@@ -28,6 +30,8 @@
 }
 .reader-studio[data-read-theme="night"]
   :is(
+    .reader-welcome,
+    .reader-receipt,
     .reader-mobile-nav,
     .reader-progress-layer,
     .reader-comic-footer,

@@ -1,9 +1,9 @@
 import { importSharedNote } from "../notes/actions";
-import { Button, Dialog, IconButton, SharedContentInbox, useNavigation } from "@bcr/react";
+import { Button, Dialog, IconButton, SharedContentInbox } from "@bcr/react";
 import { Plus, Search, X } from "lucide-react";
 import { type CSSProperties } from "react";
 import { KNOWLEDGE_PATH } from "../../shell/host-manifests";
-import { assessExcerpt } from "@bcr/research-core";
+import { NoteSources } from "./NoteSources";
 import { NoteEditor } from "../editor/NoteEditor";
 import { KnowledgeSyncPanel } from "../sync/KnowledgeSyncPanel";
 import { KnowledgeHistory } from "../storage/KnowledgeHistory";
@@ -28,7 +28,6 @@ import { KnowledgeToolbar, KnowledgeSaveStatus } from "./KnowledgeToolbar";
 import { KnowledgeSidebar } from "./KnowledgeSidebar";
 export function KnowledgeApp() {
   const controller = useKnowledgeWorkbench();
-  const navigation = useNavigation();
   const {
     services,
     mobile,
@@ -307,7 +306,7 @@ export function KnowledgeApp() {
             className="knowledge-content"
             ref={content}
             onScroll={(event) => {
-              if (!note) return;
+              if (!active || !note) return;
               scrollPositions.current.set(note.id, event.currentTarget.scrollTop);
               if (scrollPositions.current.size > 100)
                 scrollPositions.current.delete(scrollPositions.current.keys().next().value!);
@@ -473,46 +472,15 @@ export function KnowledgeApp() {
                   onContextWidthChange={(width) =>
                     workbench.setState((current) => setContextWidth(current, width))
                   }
+                  citations={
+                    note.citations.length ? (
+                      <NoteSources citations={note.citations} search={services.search} />
+                    ) : null
+                  }
                   toolbarSlot={toolbarSlot}
                   onSaveStatusChange={controller.setDraftStatus}
                   saveStatus={mobile ? <KnowledgeSaveStatus controller={controller} /> : undefined}
                 />
-                {note.citations.length > 0 && (
-                  <section className="knowledge-citations">
-                    <h2>
-                      来源与引用 <span>{note.citations.length}</span>
-                    </h2>
-                    <p>引用快照随笔记同步。回到原文需要当前设备已有对应资料。</p>
-                    {note.citations.map((citation, index) => {
-                      const status = assessExcerpt(citation, services.search);
-                      return (
-                        <details key={`${citation.id}:${index}`}>
-                          <summary>
-                            {citation.title} <span>{status.label}</span>
-                          </summary>
-                          <blockquote>{citation.text}</blockquote>
-                          <a
-                            href={status.route}
-                            onClick={(event) => {
-                              if (
-                                event.button !== 0 ||
-                                event.metaKey ||
-                                event.ctrlKey ||
-                                event.shiftKey ||
-                                event.altKey
-                              )
-                                return;
-                              event.preventDefault();
-                              navigation.navigate(status.route);
-                            }}
-                          >
-                            打开来源 ↗
-                          </a>
-                        </details>
-                      );
-                    })}
-                  </section>
-                )}
               </>
             ) : (
               <section className="knowledge-empty">
@@ -531,12 +499,30 @@ export function KnowledgeApp() {
                   </>
                 ) : (
                   <>
-                    <h2>
-                      把想法写下来，
-                      <br />
-                      让知识慢慢生长。
-                    </h2>
-                    <p>内容保存在本机，连接私有仓库后在设备间同步。</p>
+                    <svg
+                      className="knowledge-empty-art"
+                      aria-hidden="true"
+                      viewBox="0 0 112 86"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    >
+                      <path d="M14 20L66 9L79 70L27 80Z" fill="var(--color-accent-dim)" />
+                      <path d="M29 9L80 13L75 76L24 72Z" fill="var(--color-surface)" />
+                      <path
+                        d="M36 24L63 26M35 32L69 35M34 40L55 42M33 59Q40 49 42 58T52 56"
+                        strokeOpacity=".65"
+                      />
+                      <path d="M61 54L91 15L98 20L68 59L58 64Z" fill="var(--color-accent-dim)" />
+                      <path
+                        d="M91 15L94 11Q96 9 99 12L101 14Q103 16 98 20M61 54L68 59M58 64L61 59L63 61Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    <h2>记下此刻的想法</h2>
+                    <p>从空白页开始，或导入已有的 Markdown。笔记自动保存在本机。</p>
                     <div className="knowledge-empty-actions">
                       <Button variant="primary" disabled={busy} onClick={() => void run(create)}>
                         <Plus size={16} />

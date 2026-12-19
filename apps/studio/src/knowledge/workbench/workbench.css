@@ -160,7 +160,7 @@
 
 /* ---------- 文档与写作工具 ---------- */
 
-/* 文档列是具名容器（kb-doc）：标题与 meta 行随容器而非视口降级。
+/* 文档列是具名容器（kb-doc）：属性和统计信息随容器宽度收窄。
    --context-width 是右栏宽度链条：用户拖出来的 --w-context-override（PanelResizer
    与 NoteEditor 都写在本容器上）优先，否则回到 --w-context 流体默认；50% 封顶，
    正文与右栏各占一半写作面。 */
@@ -183,7 +183,7 @@
   align-self: stretch;
 }
 
-/* ⋯ 溢出菜单：写作工具全部收进这一层浮出。 */
+/* 写作工具与阅读设置 */
 .knowledge-tools {
   position: relative;
 }
@@ -621,18 +621,10 @@
 /* ---------- 容器降级 ---------- */
 
 @container kb-doc (width < 560px) {
-  /* meta 行按内容换行，避免空标签也独占一整行。 */
+  /* 属性和统计信息不能撑宽文档。 */
   .knowledge-editor-meta > * {
     min-width: 0;
     max-width: 100%;
-  }
-
-  .knowledge-editor-meta .knowledge-tags {
-    flex: 1 1 auto;
-  }
-
-  .knowledge-editor-meta .knowledge-collection-select {
-    flex: 0 1 auto;
   }
 }
 

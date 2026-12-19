@@ -2,11 +2,13 @@ import { Check, Ellipsis, Star } from "lucide-react";
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { ReaderBook } from "@bcr/reader-core";
 import { readingStatus } from "../state/model";
-import { formatBadge, formatBytes, percent, sourceIcon } from "../reading/readerPresentation";
+import { BookCover } from "./BookCover";
+import { formatBadge, percent, sourceIcon } from "../reading/readerPresentation";
 
 export function ReaderLibraryBook(props: {
   book: ReaderBook;
   full: boolean;
+  lastRead?: number | undefined;
   active: boolean;
   progress: number;
   managing: boolean;
@@ -108,16 +110,7 @@ export function ReaderLibraryBook(props: {
                 {props.selected && <Check className="reader-icon" />}
               </span>
             )}
-            <div className={`reader-book-cover reader-cover-${props.book.source.format}`}>
-              {props.book.coverUrl ? (
-                <img src={props.book.coverUrl} alt="" />
-              ) : (
-                <>
-                  {sourceIcon(props.book.source.format)}
-                  <span>{formatBadge(props.book.source.format)}</span>
-                </>
-              )}
-            </div>
+            <BookCover book={props.book} />
             <div className="reader-book-card-copy">
               {title}
               {props.book.author && <span>{props.book.author}</span>}
@@ -126,10 +119,15 @@ export function ReaderLibraryBook(props: {
               )}
               {props.missingSource && <small role="status">缺少源文件 · 请重新导入</small>}
               <div className="reader-book-meta">
-                <span>{formatBadge(props.book.source.format)}</span>
                 <span>
-                  {formatBytes(props.book.source.size)} · {label}
+                  {props.lastRead
+                    ? new Date(props.lastRead).toLocaleDateString("zh-CN", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : formatBadge(props.book.source.format)}
                 </span>
+                <span>{label}</span>
               </div>
               <div className="reader-book-progress" aria-hidden="true">
                 <span style={{ width: `${progress * 100}%` }} />

@@ -1,20 +1,19 @@
 import { WorkspaceTrigger } from "@bcr/react";
 import { currentTxtChapter } from "../content/txtChapters";
 import {
+  ALargeSmall,
   Bookmark,
   BookOpen,
   Maximize2,
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings2,
   X,
   Search,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { sameLocator, type ReaderBook, type ReaderLocator } from "@bcr/reader-core";
 import { readerUsesPagedText, type ReaderSettings } from "../state/model";
-import { percent } from "../reading/readerPresentation";
 import { getReaderState, reader } from "../state/store";
 import { useReader } from "../state/useReader";
 import type { ReaderFullscreenState } from "./useReaderPlatform";
@@ -22,28 +21,20 @@ import { ReaderSheet } from "./ReaderSheet";
 import { useReaderMobile } from "./useReaderMobile";
 import { ReaderSettingsSheet } from "./ReaderSettingsSheet";
 import { ReaderNavigationButton } from "../navigation/ReaderNavigation";
-import { readerSelectionLocator } from "../reading/readingPosition";
 
 export function ReaderToolbar(props: {
   book: ReaderBook;
   libraryControlsRef: (element: HTMLDivElement | null) => void;
   settings: ReaderSettings;
-  onAddAnnotation: (locator?: ReaderLocator) => void;
-  onOpenDocument: () => void;
-  documentHandoffBusy: boolean;
+  onShelf: () => void;
   fullscreen: ReaderFullscreenState;
-  onInstall: () => void;
-  showInstall: boolean;
   onFocusReading: () => void;
 }) {
   const mobile = useReaderMobile();
   const sidebarOpen = useReader((state) => state.sidebarOpen);
   const activeSectionId = useReader((state) => state.activeSectionId);
-  const progress = useReader((state) => state.progressByBook[props.book.id]?.percentage ?? 0);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const selectionBeforeSettings = useRef<ReaderLocator | undefined>(undefined);
   const openSettings = () => {
-    selectionBeforeSettings.current = readerSelectionLocator(props.book);
     if (props.settings.layout === "paged")
       window.dispatchEvent(new Event("bcr-reader-capture-progress"));
     setSettingsOpen(true);
@@ -67,7 +58,7 @@ export function ReaderToolbar(props: {
     );
   };
   return (
-    <div className="reader-toolbar" data-demo={props.book.tags.includes("DEMO")}>
+    <div className="reader-toolbar">
       <div className="reader-toolbar-title">
         <WorkspaceTrigger />
         {mobile ? (
@@ -81,7 +72,6 @@ export function ReaderToolbar(props: {
             <BookOpen className="reader-icon" />
             <span>
               <strong>{props.book.title}</strong>
-              <small>我的书库</small>
             </span>
           </button>
         ) : (
@@ -99,27 +89,17 @@ export function ReaderToolbar(props: {
                 <PanelLeftOpen className="reader-icon" />
               )}
             </button>
-            <div>
-              <span className="ui-section-label">READING SESSION</span>
-              <strong>
-                {props.book.source.format === "txt" && !props.book.toc?.length
-                  ? props.book.title
-                  : (current?.label ?? "正文")}
-              </strong>
-            </div>
+            <button
+              className="reader-title-link"
+              onClick={props.onShelf}
+              title="我的书库"
+              aria-label="我的书库"
+            >
+              <strong>{props.book.title}</strong>
+              {current?.label && current.label !== props.book.title && <span>{current.label}</span>}
+            </button>
           </>
         )}
-      </div>
-      <div
-        className="reader-mobile-progress"
-        role="progressbar"
-        aria-label="阅读进度"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
-        aria-valuetext={percent(progress)}
-      >
-        <span style={{ width: `${progress * 100}%` }} />
       </div>
       <div className="reader-toolbar-actions reader-toolbar-actions-desktop">
         {readerUsesPagedText(props.book, props.settings) && (
@@ -161,7 +141,7 @@ export function ReaderToolbar(props: {
           aria-controls="reader-mobile-settings"
           onClick={openSettings}
         >
-          <Settings2 className="reader-icon" />
+          <ALargeSmall className="reader-icon" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -203,31 +183,21 @@ export function ReaderToolbar(props: {
           aria-label="打开阅读设置"
           title="打开阅读设置"
         >
-          <Settings2 className="reader-icon" />
+          <ALargeSmall className="reader-icon" aria-hidden="true" />
         </button>
       </div>
       <div className="reader-library-actions" ref={props.libraryControlsRef} />
       <ReaderSettingsSheet
-        bookmarked={bookmarked}
         txt={props.book.source.format === "txt"}
         fixedLayout={props.book.source.format === "pdf"}
         comicMode={
           props.settings.books?.[props.book.id]?.comic ??
           (props.book.source.format === "cbz" || props.book.rendition?.layout === "pre-paginated")
         }
-        onAddAnnotation={() => {
-          setSettingsOpen(false);
-          props.onAddAnnotation(selectionBeforeSettings.current);
-        }}
-        onInstall={props.onInstall}
-        showInstall={props.showInstall}
         id="reader-mobile-settings"
         open={settingsOpen}
         settings={props.settings}
         onClose={() => setSettingsOpen(false)}
-        onOpenDocument={props.onOpenDocument}
-        documentHandoffBusy={props.documentHandoffBusy}
-        fullscreen={props.fullscreen}
       />
     </div>
   );
@@ -246,8 +216,7 @@ export function AnnotationComposer(props: {
       <form className="reader-annotation-composer reader-note-sheet" onSubmit={props.onSubmit}>
         <div className="reader-annotation-composer-heading">
           <div>
-            <span className="ui-section-label">NEW NOTE</span>
-            <strong id="reader-note-title">把这一刻留下来</strong>
+            <strong id="reader-note-title">添加批注</strong>
           </div>
           <button
             type="button"

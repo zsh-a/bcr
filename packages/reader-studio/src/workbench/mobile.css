@@ -155,14 +155,12 @@
 
   .reader-mobile-sheet :is(input:not([type="range"], [type="checkbox"]), select, textarea),
   .reader-navigation-sheet input,
-  .reader-library-filter input,
   .reader-search-panel input,
   .reader-note-sheet textarea {
     font-size: 16px;
   }
 
-  .reader-mobile-toc-search label,
-  .reader-library-filter {
+  .reader-mobile-toc-search label {
     border-radius: 12px;
   }
 

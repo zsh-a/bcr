@@ -18,7 +18,7 @@ export type {
   SearchHit,
 } from "@bcr/reader-core";
 
-export type ReaderTheme = "paper" | "night" | "sage";
+export type ReaderTheme = "day" | "paper" | "night" | "sage";
 export type ReaderLayout = "scroll" | "paged";
 export type ReaderPageAnimation = "slide" | "fade" | "paper" | "none";
 export type ReaderFontFamily = "sans" | "serif" | "kai";

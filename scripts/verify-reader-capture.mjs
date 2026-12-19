@@ -9,7 +9,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const quote = "重复选段 é😀";
-const selectSecond = async () => {
+const selectSecond = async (name = "加入资料集合") => {
   await page
     .locator(".reader-prose")
     .first()
@@ -30,7 +30,7 @@ const selectSecond = async () => {
       selection.removeAllRanges();
       selection.addRange(range);
     }, quote);
-  await page.getByRole("button", { name: "加入资料集合", exact: true }).click();
+  await page.getByRole("button", { name, exact: true }).click();
 };
 try {
   await page.goto(`${origin}/reader`);
@@ -91,8 +91,27 @@ try {
     await page.locator('[data-reader-search-match="true"]').first().textContent(),
     quote,
   );
+  await selectSecond("标记");
+  await page.getByRole("button", { name: "薄荷标记" }).click();
+  const marked = () =>
+    page.waitForFunction((text) => {
+      const ranges = Array.from(CSS.highlights.get("reader-mint") ?? []);
+      const last = Array.from(document.querySelectorAll(".reader-prose p")).find((p) =>
+        p.textContent.startsWith("第二处。"),
+      );
+      return (
+        ranges.length === 1 &&
+        ranges[0] instanceof Range &&
+        ranges[0].toString() === text &&
+        last &&
+        ranges[0].intersectsNode(last)
+      );
+    }, quote);
+  await marked();
+  await page.reload();
+  await marked();
   await page.setViewportSize({ width: 375, height: 812 });
-  await selectSecond();
+  await selectSecond("摘录到知识库");
   await mkdir("scripts/shots", { recursive: true });
   await page.screenshot({
     path: "scripts/shots/reader-capture-mobile.png",
@@ -103,22 +122,62 @@ try {
     sheet && sheet.width > 300 && sheet.x >= 0 && sheet.y >= 0 && sheet.y + sheet.height <= 812,
     "capture sheet escaped the mobile viewport",
   );
-  assert(await page.getByRole("button", { name: "保存到集合", exact: true }).isVisible());
+  assert(await page.getByRole("button", { name: "保存到知识库", exact: true }).isVisible());
   await page.getByLabel("摘录笔记", { exact: true }).fill("选中第二处，直接记录");
   await page.getByRole("button", { name: "保存到知识库", exact: true }).click();
-  await page.waitForURL(/knowledge\?note=/);
-  await page.locator(".knowledge-citations summary").first().click();
-  assert.equal(
-    await page.locator(".knowledge-citations blockquote").first().textContent(),
-    quote + "。",
+  const receipt = page.locator(".reader-receipt");
+  await receipt.waitFor();
+  assert.equal(new URL(page.url()).pathname, "/reader");
+  await selectSecond("摘录到知识库");
+  const destination = page.getByLabel("摘录目标笔记");
+  await page.waitForFunction(() => document.querySelector('[aria-label="摘录目标笔记"]')?.value);
+  const target = await destination.inputValue();
+  await page.getByLabel("摘录笔记", { exact: true }).fill("撤销这一条");
+  await page.getByRole("button", { name: "保存到知识库" }).click();
+  await receipt.getByText("撤销").click();
+  await page.getByText("已撤销摘录", { exact: true }).waitFor();
+  await selectSecond("摘录到知识库");
+  await page.waitForFunction(
+    (id) => document.querySelector('[aria-label="摘录目标笔记"]')?.value === id,
+    target,
   );
+  await page.getByLabel("摘录笔记", { exact: true }).fill("第二条记录");
+  await page.getByRole("button", { name: "保存到知识库" }).click();
+  await receipt.getByText("查看").click();
+  await page.waitForURL(/knowledge\?note=/);
+  assert.equal(new URL(page.url()).searchParams.get("note"), target);
+  await page.reload();
+  await page.locator(".knowledge-citations a").waitFor();
+  const body = await page.locator(".cm-content").first().innerText();
+  assert(
+    body.includes("第二条记录") &&
+      body.includes("选中第二处，直接记录") &&
+      !body.includes("撤销这一条"),
+  );
+  assert(!body.includes(quote + "。"), "body must contain only the selected text");
+  const link = await page.locator(".knowledge-citations a").boundingBox();
+  assert(link && link.y >= 0 && link.y + link.height < 812 && link.x + link.width <= 375);
+  await page.locator(".knowledge-citations summary").first().click();
+  assert.equal(await page.locator(".knowledge-citations blockquote").first().textContent(), quote);
   await page.locator(".knowledge-citations a").first().click();
   await page.waitForURL(/reader\?.*cite=/);
   await page.locator('[data-reader-search-match="true"]').first().waitFor();
   assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get("cite")), citation);
+  await selectSecond("摘录到知识库");
+  await page.waitForFunction(
+    (id) => document.querySelector('[aria-label="摘录目标笔记"]')?.value === id,
+    target,
+  );
+  await destination.selectOption("");
+  await page.getByRole("button", { name: "保存到知识库" }).click();
+  await receipt.getByText("查看").click();
+  await page.waitForURL(/knowledge\?note=/);
+  assert.notEqual(new URL(page.url()).searchParams.get("note"), target);
+  assert.equal(await page.locator(".knowledge-content").evaluate((el) => el.scrollTop), 0);
+  assert.equal(await page.locator(".knowledge-source").count(), 1);
   assert.deepEqual(errors, []);
   console.log(
-    "Reader capture PASSED: second occurrence, collection creation, note, deduplication, refresh, source return, mobile sheet",
+    "Reader capture PASSED: second occurrence, collection creation, highlight, append, undo, refresh, source return, independent note, mobile sheet",
   );
 } catch (error) {
   await mkdir("scripts/shots", { recursive: true });

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { IconButton, ResourceViews } from "@bcr/react";
 import { X } from "lucide-react";
 import type { KnowledgeNote } from "@bcr/knowledge-core/model";
@@ -42,6 +42,14 @@ export function NoteContext({
 }) {
   const host = useRef<HTMLElement>(null);
   const { headings } = analysis;
+  const mentions = useMemo(() => {
+    const title = note.title.trim();
+    if (view !== "links" || title.length < 2) return [];
+    const linked = new Set(backlinks.map((source) => source.id));
+    return notes
+      .filter((item) => item.id !== note.id && !linked.has(item.id) && item.body.includes(title))
+      .slice(0, 50);
+  }, [view, note.title, note.id, notes, backlinks]);
   const current = useOutlineFollow(host, headings, body, mode);
 
   return (
@@ -145,7 +153,19 @@ export function NoteContext({
                 })}
               </details>
             ) : null}
-            {!backlinks.length && !analysis.links.length && (
+            {mentions.length > 0 && (
+              <details className="knowledge-context-section" open>
+                <summary className="ui-section-label knowledge-context-heading">
+                  未链接的提及
+                </summary>
+                {mentions.map((item) => (
+                  <button type="button" key={item.id} onClick={() => onOpen(item.id)}>
+                    {item.title || "未命名笔记"}
+                  </button>
+                ))}
+              </details>
+            )}
+            {!mentions.length && !backlinks.length && !analysis.links.length && (
               <p
                 className="knowledge-context-empty"
                 title="输入 [[ 关联笔记，或 ⌘/Ctrl+点击链接打开。"

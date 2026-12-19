@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { BookmarkPlus, MessageSquarePlus, X } from "lucide-react";
-import { useResearchCapture, useRuntimeActivity, type ResearchCapture } from "@bcr/react";
+import { BookmarkPlus, Copy, Highlighter, X } from "lucide-react";
+import {
+  useResearchCapture,
+  useRuntimeActivity,
+  type ResearchCapture,
+  type CaptureReceipt,
+  type ResearchCaptureService,
+} from "@bcr/react";
 import type { ReaderBook, ReaderLocator } from "@bcr/reader-core";
 import type { ReaderRuntime } from "../runtime";
 import { loadReaderSelection } from "./readingPosition";
 import { captureReaderSelection } from "../navigation/readerCapture";
 import { ReaderSheet } from "../workbench/ReaderSheet";
 import { persistReaderSnapshot } from "../persistence/readerPersistenceQueue";
-import { getReaderState } from "../state/store";
+import { inks, useReaderMarks } from "./useReaderMarks";
+import { useReadingNavigation } from "../navigation/ReaderNavigation";
+import { loadSectionContent, subscribeSectionContent } from "../content/readerContent";
+import { getReaderState, reader } from "../state/store";
 import { decodeTextCitation } from "@bcr/core";
 
 const PENDING_CAPTURE_KEY = "bcr-reader-pending-capture";
+
+function selectedText({ citation }: ResearchCapture) {
+  return citation.exact.slice(citation.hit.start, citation.hit.end);
+}
 
 export function ReaderSelectionCapture(props: {
   workspaceCollections: boolean;
@@ -21,6 +34,16 @@ export function ReaderSelectionCapture(props: {
 }) {
   const service = useResearchCapture();
   const active = useRuntimeActivity();
+  useReaderMarks(props.book, active);
+  const { excerpt, setExcerpt } = useReadingNavigation();
+  const [toNote, setToNote] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [point, setPoint] = useState<{ left: number; top: number }>();
+  const [receipt, setReceipt] = useState<CaptureReceipt | null>(null);
+  const [targets, setTargets] =
+    useState<Awaited<ReturnType<ResearchCaptureService["destinations"]>>>();
+  const [target, setTarget] = useState("");
+  const [title, setTitle] = useState("");
   const [noteLocator, setNoteLocator] = useState<ReaderLocator | null>(null);
   const [selection, setSelection] = useState<ResearchCapture | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
@@ -37,6 +60,16 @@ export function ReaderSelectionCapture(props: {
     let sequence = 0;
     const update = () => {
       const request = ++sequence;
+      setPalette(false);
+      const live = window.getSelection();
+      if (live?.rangeCount && !live.isCollapsed) {
+        const box = live.getRangeAt(0).getBoundingClientRect();
+        const left = Math.max(174, Math.min(innerWidth - 174, box.left + box.width / 2));
+        setPoint({
+          left: innerWidth < 360 ? innerWidth / 2 : left,
+          top: box.top > 127 ? box.top - 63 : Math.min(innerHeight - 122, box.bottom + 8),
+        });
+      }
       setSelection(null);
       setNoteLocator(null);
       setSelectionError(null);
@@ -63,6 +96,7 @@ export function ReaderSelectionCapture(props: {
     setSelection(null);
     setNoteLocator(null);
     setCapture(null);
+    setReceipt(null);
     setSelectionError(null);
   }, [props.book.id, active]);
   useEffect(() => {
@@ -107,14 +141,74 @@ export function ReaderSelectionCapture(props: {
       }
     }
   }, [service, active, props.book.id]);
+  useEffect(() => {
+    if (!receipt) return;
+    const timer = setTimeout(() => setReceipt(null), 9000);
+    return () => clearTimeout(timer);
+  }, [receipt]);
+  useEffect(() => {
+    if (!excerpt || !active) return;
+    const section = props.book.sections.find((s) => s.id === excerpt.locator.sectionId);
+    if (!section) {
+      setExcerpt(null);
+      return;
+    }
+    const release = subscribeSectionContent(section, () => {});
+    let stale = false;
+    void loadSectionContent(section)
+      .then(() => {
+        if (stale) return;
+        const data = captureReaderSelection(props.book, excerpt.locator);
+        setNote(excerpt.note);
+        setError(null);
+        setReceipt(null);
+        setToNote(true);
+        setCapture(data);
+      })
+      .catch((reason) => {
+        if (!stale) props.onNotice(String(reason));
+      })
+      .finally(() => {
+        if (!stale) setExcerpt(null);
+      });
+    return () => {
+      stale = true;
+      release();
+    };
+  }, [active, excerpt, props.book, setExcerpt]);
+  useEffect(() => {
+    if (!capture || !service || !toNote) return;
+    let stale = false;
+    setTargets(undefined);
+    void service
+      .destinations(props.book.id)
+      .then((items) => {
+        if (stale) return;
+        setTargets(items);
+        setTarget(items[0]?.lastUsed ? items[0].id : "");
+        const defaultTitle = props.book.title + " · 读书笔记";
+        setTitle(
+          items.some((item) => item.title === defaultTitle)
+            ? props.book.title + " · " + selectedText(capture).slice(0, 18)
+            : defaultTitle,
+        );
+      })
+      .catch((reason) => {
+        if (!stale) setError(String(reason));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [capture, toNote, service, props.book.id, props.book.title]);
   if (!active) return null;
   const close = () => {
     if (!saving.current) {
       setCapture(null);
+      setNoteLocator(null);
       setSelection(null);
     }
   };
-  const save = async (toKnowledge = false) => {
+  const save = async () => {
     if (!capture || !service || saving.current) return;
     saving.current = true;
     setBusy(true);
@@ -123,15 +217,21 @@ export function ReaderSelectionCapture(props: {
       if (!getReaderState().library.some((book) => book.id === props.book.id))
         throw new Error("来源读物已移除，请重新打开后摘录。");
       await persistReaderSnapshot(props.runtime, { durableLibrary: true, strict: true });
-      if (toKnowledge) {
-        await service.createNote({
-          title: capture.document.title,
-          source: props.book.title,
-          route: capture.document.route!,
-          text: capture.citation.exact,
-          citation: capture.citation,
-          note,
-        });
+      if (toNote) {
+        const result = await service.record(
+          {
+            title: target ? capture.document.title : title.trim(),
+            sourceTitle: capture.document.title,
+            summary: selectedText(capture),
+            source: props.book.title,
+            route: capture.document.route!,
+            text: capture.citation.exact,
+            citation: capture.citation,
+            note,
+          },
+          target || undefined,
+        );
+        setReceipt(result);
       } else {
         const result = await service.save(
           collectionId ? { id: collectionId } : { id: newId.current, name: name.trim() },
@@ -142,6 +242,7 @@ export function ReaderSelectionCapture(props: {
         );
       }
       setCapture(null);
+      setNoteLocator(null);
       setSelection(null);
       window.getSelection()?.removeAllRanges();
     } catch (reason) {
@@ -151,10 +252,59 @@ export function ReaderSelectionCapture(props: {
       setBusy(false);
     }
   };
+  function open(toKnowledge: boolean) {
+    if (!selection) return;
+    setReceipt(null);
+    setToNote(toKnowledge);
+    if (!service) {
+      if (saving.current) return;
+      saving.current = true;
+      void persistReaderSnapshot(props.runtime, { durableLibrary: true, strict: true })
+        .then(() => {
+          sessionStorage.setItem(PENDING_CAPTURE_KEY, JSON.stringify(selection));
+          window.location.assign(
+            selection.document.route ?? `/reader?book=${encodeURIComponent(props.book.id)}`,
+          );
+        })
+        .catch((reason: unknown) => {
+          saving.current = false;
+          props.onNotice(`打开资料集合失败：${String(reason)}`);
+        });
+      return;
+    }
+    setCapture(selection);
+    setCollectionId(service.collections[0]?.id ?? "");
+    setNote("");
+    setName("");
+    setError(null);
+    newId.current = crypto.randomUUID();
+  }
+  const dismiss = () => {
+    setSelection(null);
+    setNoteLocator(null);
+    window.getSelection()?.removeAllRanges();
+  };
   return (
     <>
+      {receipt && (
+        <div className="reader-receipt" role="status">
+          <span>已保存至「{receipt.title}」</span>
+          <button onClick={receipt.open}>查看</button>
+          <button
+            onClick={() => {
+              setReceipt(null);
+              void receipt.undo().then(
+                () => props.onNotice("已撤销摘录"),
+                (reason) => props.onNotice(String(reason)),
+              );
+            }}
+          >
+            撤销
+          </button>
+        </div>
+      )}
       {selectionError && !capture && (
-        <span className="reader-selection-capture ui-btn ui-btn-lg ui-btn-default" role="status">
+        <span className="reader-selection-capture" role="status">
           {selectionError}
         </span>
       )}
@@ -163,54 +313,78 @@ export function ReaderSelectionCapture(props: {
           className="reader-selection-capture reader-selection-actions"
           role="group"
           aria-label="选段操作"
+          style={point ? { ...point, bottom: "auto" } : undefined}
+          onPointerDown={(event) => event.preventDefault()}
         >
-          <button
-            type="button"
-            className="ui-btn ui-btn-lg ui-btn-default"
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
-              props.onAddAnnotation(noteLocator);
-              setNoteLocator(null);
-              setSelection(null);
-            }}
-          >
-            <MessageSquarePlus className="reader-icon" />
-            写笔记
-          </button>
-          {selection && (
-            <button
-              type="button"
-              className="ui-btn ui-btn-lg ui-btn-primary"
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => {
-                if (!service) {
-                  if (saving.current) return;
-                  saving.current = true;
-                  void persistReaderSnapshot(props.runtime, { durableLibrary: true, strict: true })
-                    .then(() => {
-                      sessionStorage.setItem(PENDING_CAPTURE_KEY, JSON.stringify(selection));
-                      window.location.assign(
-                        selection.document.route ??
-                          `/reader?book=${encodeURIComponent(props.book.id)}`,
-                      );
-                    })
-                    .catch((reason: unknown) => {
-                      saving.current = false;
-                      props.onNotice(`打开资料集合失败：${String(reason)}`);
-                    });
-                  return;
+          {palette ? (
+            <>
+              {(Object.keys(inks) as Array<keyof typeof inks>).map((ink) => (
+                <button
+                  key={ink}
+                  data-ink={ink}
+                  aria-label={inks[ink] + "标记"}
+                  onClick={() => {
+                    reader.addAnnotation("", noteLocator, ink);
+                    dismiss();
+                    props.onNotice("已标记，可在目录的笔记中查看");
+                  }}
+                >
+                  <span />
+                  {inks[ink]}
+                </button>
+              ))}
+              <button aria-label="返回选段操作" onClick={() => setPalette(false)}>
+                <X size={16} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setPalette(true)}>
+                <Highlighter size={15} />
+                标记
+              </button>
+              <button
+                aria-label="写笔记"
+                onClick={() => {
+                  props.onAddAnnotation(noteLocator);
+                  dismiss();
+                }}
+              >
+                批注
+              </button>
+              {selection && service && (
+                <button
+                  className="reader-clip"
+                  aria-label="摘录到知识库"
+                  onClick={() => open(true)}
+                >
+                  摘录
+                </button>
+              )}
+              <button
+                aria-label="复制选段"
+                title="复制选段"
+                onClick={() =>
+                  void (
+                    navigator.clipboard?.writeText(noteLocator.textAnchor?.exact ?? "") ??
+                    Promise.reject(new Error("Clipboard unavailable"))
+                  ).then(
+                    () => {
+                      dismiss();
+                      props.onNotice("已复制选段");
+                    },
+                    () => props.onNotice("无法访问剪贴板，请使用系统复制"),
+                  )
                 }
-                setCapture(selection);
-                setCollectionId(service.collections[0]?.id ?? "");
-                setNote("");
-                setName("");
-                setError(null);
-                newId.current = crypto.randomUUID();
-              }}
-            >
-              <BookmarkPlus className="reader-icon" />
-              加入资料集合
-            </button>
+              >
+                <Copy size={16} />
+              </button>
+              {selection && (
+                <button aria-label="加入资料集合" title="加入资料集合" onClick={() => open(false)}>
+                  <BookmarkPlus size={16} />
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
@@ -229,7 +403,6 @@ export function ReaderSelectionCapture(props: {
           >
             <div className="reader-annotation-composer-heading">
               <div>
-                <span className="ui-section-label">COLLECT</span>
                 <strong id="reader-capture-title">保存选段</strong>
               </div>
               <button
@@ -243,36 +416,78 @@ export function ReaderSelectionCapture(props: {
               </button>
             </div>
             <small>
-              {capture.document.subtitle} · {capture.document.title}
+              {[...new Set([capture.document.subtitle, capture.document.title])]
+                .filter(Boolean)
+                .join(" · ")}
             </small>
-            <blockquote>{capture.citation.exact}</blockquote>
-            <label>
-              资料集合
-              <select
-                aria-label="摘录目标集合"
-                value={collectionId}
-                disabled={busy}
-                onChange={(event) => setCollectionId(event.target.value)}
-              >
-                {service.collections.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-                <option value="">新建资料集合</option>
-              </select>
-            </label>
-            {!collectionId && (
-              <label>
-                集合名称
-                <input
-                  autoFocus
-                  maxLength={100}
-                  value={name}
-                  disabled={busy}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </label>
+            <blockquote>{selectedText(capture)}</blockquote>
+            {toNote ? (
+              <>
+                <label>
+                  保存到
+                  <select
+                    aria-label="摘录目标笔记"
+                    value={target}
+                    disabled={busy || !targets}
+                    onChange={(event) => {
+                      setTarget(event.target.value);
+                      if (!event.target.value)
+                        setTitle(props.book.title + " · " + selectedText(capture).slice(0, 18));
+                    }}
+                  >
+                    {targets?.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.lastUsed ? "继续追加 · " : ""}
+                        {item.title}
+                      </option>
+                    ))}
+                    <option value="">新建独立笔记</option>
+                  </select>
+                </label>
+                {!target && (
+                  <label>
+                    笔记标题
+                    <input
+                      required
+                      maxLength={500}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      disabled={busy}
+                    />
+                  </label>
+                )}
+              </>
+            ) : (
+              <>
+                <label>
+                  资料集合
+                  <select
+                    aria-label="摘录目标集合"
+                    value={collectionId}
+                    disabled={busy}
+                    onChange={(event) => setCollectionId(event.target.value)}
+                  >
+                    {service.collections.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                    <option value="">新建资料集合</option>
+                  </select>
+                </label>
+                {!collectionId && (
+                  <label>
+                    集合名称
+                    <input
+                      autoFocus
+                      maxLength={100}
+                      value={name}
+                      disabled={busy}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </label>
+                )}
+              </>
             )}
             <label>
               摘录笔记
@@ -291,19 +506,16 @@ export function ReaderSelectionCapture(props: {
               </p>
             )}
             <button
-              type="button"
-              className="ui-btn ui-btn-lg ui-btn-default"
-              disabled={busy}
-              onClick={() => void save(true)}
-            >
-              保存到知识库
-            </button>
-            <button
               type="submit"
               className="ui-btn ui-btn-lg ui-btn-primary"
-              disabled={busy || !service.ready || (!collectionId && !name.trim())}
+              disabled={
+                busy ||
+                (toNote
+                  ? !targets || (!target && !title.trim())
+                  : !service.ready || (!collectionId && !name.trim()))
+              }
             >
-              {busy ? "正在保存…" : "保存到集合"}
+              {busy ? "正在保存…" : toNote ? "保存到知识库" : "保存到集合"}
             </button>
           </form>
         ) : null}

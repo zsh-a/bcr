@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import { closeTopBar, openTopBar } from "./lib/topbar.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -238,9 +239,8 @@ async function body(page, text) {
 // 模式（live 关闭）下读到的才是完整 Markdown（含 #、[[…]] 等标记）。
 async function rawBody(page) {
   await page.getByLabel("笔记正文", { exact: true }).waitFor();
-  const source = page.getByRole("button", { name: "源码", exact: true });
-  const raw = (await source.getAttribute("aria-pressed")) !== "true";
-  if (raw) await source.click();
+  const raw = (await page.locator(".knowledge-editor").getAttribute("data-source")) !== "on";
+  if (raw) await setSource(page);
   try {
     return await page.evaluate(() =>
       [...document.querySelectorAll('[aria-label="笔记正文"] .cm-line')]
@@ -257,9 +257,8 @@ async function matchesBody(page, text) {
   // wraps each visual line in its own element, so joining `.cm-line` is the
   // faithful read of the document text (in source mode, see rawBody).
   await page.getByLabel("笔记正文", { exact: true }).waitFor();
-  const source = page.getByRole("button", { name: "源码", exact: true });
-  const raw = (await source.getAttribute("aria-pressed")) !== "true";
-  if (raw) await source.click();
+  const raw = (await page.locator(".knowledge-editor").getAttribute("data-source")) !== "on";
+  if (raw) await setSource(page);
   try {
     await page
       .waitForFunction(

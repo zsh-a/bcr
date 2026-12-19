@@ -1,24 +1,7 @@
 /*
- * 笔记路径栏与文件夹树，以及移动表单。
+ * 文件夹树与移动表单。
  * 输入控件走 ui-input，行级触控高度用 --h-control-lg。
  */
-
-.knowledge-pathbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-6);
-  color: var(--color-muted);
-  border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-sm);
-  min-width: 0;
-}
-
-.knowledge-pathbar > span {
-  flex: 1;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
 
 /* 目录树行：紧凑单行（标题 + 尾随相对时间），缩进导轨分层；
    文件夹的 chevron 走全站统一的 disclosure 标记（knowledge.css）。 */

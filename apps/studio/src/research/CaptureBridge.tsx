@@ -6,9 +6,8 @@ import {
   useUpdateParticipant,
   type ResearchCaptureService,
 } from "@bcr/react";
-import { newNote } from "@bcr/knowledge-core/model";
-import { citationRoute } from "@bcr/research-core";
-import { withTextCitation } from "@bcr/core";
+import { recordCapture, destinations } from "./noteCapture";
+
 import { saveResearchCapture } from "./capture";
 import { workspaceServices } from "../workspace";
 
@@ -56,37 +55,16 @@ function CaptureProvider(props: { children: ReactNode }) {
     () => ({
       ...state,
       collections: library.collections,
-      async createNote({ title, route, text, summary = text, source, note = "", citation }) {
-        const local = citationRoute(route);
-        if (!local) throw new Error("来源链接无效");
-        const target = citation ? withTextCitation(local, citation) : local;
-        const entry = newNote(title.slice(0, 500));
-        const excerpt = {
-          id: crypto.randomUUID(),
-          documentId: local,
-          title,
-          source,
-          text,
-          note,
-          route: target,
-          savedAt: entry.createdAt,
-          ...(citation ? { citation, owner: local.split("?")[0]!.slice(1) } : {}),
-        };
-        await workspaceServices(runtime).knowledge.saveNote(
-          {
-            ...entry,
-            citations: [excerpt],
-            body: [
-              summary
-                .split("\n")
-                .map((line) => "> " + line)
-                .join("\n"),
-              note,
-            ].join("\n\n"),
-          },
-          null,
+      destinations: (bookId) => destinations(workspaceServices(runtime).knowledge, bookId),
+      record: (capture, targetId) =>
+        recordCapture(workspaceServices(runtime).knowledge, navigation.navigate, capture, targetId),
+      async createNote(capture) {
+        const receipt = await recordCapture(
+          workspaceServices(runtime).knowledge,
+          navigation.navigate,
+          capture,
         );
-        navigation.navigate("/knowledge?note=" + entry.id);
+        receipt.open();
       },
       save: (collection, capture) => saveResearchCapture(store, collection, capture),
     }),

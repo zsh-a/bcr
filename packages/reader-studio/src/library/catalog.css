@@ -1,5 +1,4 @@
 /* eyebrow 已并入 ui-section-label：行内/栏内语境去掉面板内边距。 */
-.reader-header .ui-section-label,
 .reader-recovery-banner .ui-section-label,
 .reader-install-card .ui-section-label,
 .reader-toolbar .ui-section-label,
@@ -17,10 +16,6 @@
   min-width: var(--w-sidebar);
   flex-direction: column;
   padding: var(--space-5) var(--space-4) var(--space-3);
-}
-
-.reader-library-add {
-  width: 100%;
 }
 
 .reader-library-list {
@@ -45,17 +40,6 @@
 
 .reader-library-toolbar select {
   max-width: 150px;
-}
-
-.reader-library-filter {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-raised);
-  padding-inline: var(--space-3);
-  color: var(--color-text);
 }
 
 .reader-library-management,

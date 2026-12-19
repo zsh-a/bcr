@@ -176,8 +176,8 @@ export function ReaderHeader(props: {
   onCancelImport: () => void;
   onRetryFailed: () => void;
   onRecoverHandoff?: (() => void) | undefined;
-  showInstall: boolean;
-  installAvailable: boolean;
+  onOpenDocument: () => void;
+  documentHandoffBusy: boolean;
   onInstall: () => void;
   onShortcuts: () => void;
 }) {
@@ -224,6 +224,17 @@ export function ReaderHeader(props: {
           <button type="button" role="menuitem" onClick={() => fileInput.current?.click()}>
             <Upload className="reader-icon" />
             <span>导入读物</span>
+          </button>
+        )}
+        {!demo && (
+          <button
+            role="menuitem"
+            type="button"
+            disabled={props.documentHandoffBusy}
+            onClick={props.onOpenDocument}
+          >
+            <BookOpen className="reader-icon" />
+            交给 Document Studio
           </button>
         )}
         {props.book.source.format !== "pdf" && (
@@ -289,7 +300,7 @@ export function ReaderHeader(props: {
     </>
   );
   return (
-    <header className="reader-header">
+    <>
       {props.controlsHost && createPortal(controls, props.controlsHost)}
       {props.notice !== null && props.importJob === null && (
         <div className="reader-toast" role="status" aria-live="polite">
@@ -353,7 +364,7 @@ export function ReaderHeader(props: {
           )}
         </div>
       )}
-    </header>
+    </>
   );
 }
 

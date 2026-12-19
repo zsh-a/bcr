@@ -9,6 +9,7 @@ import {
   Folder,
   FolderPlus,
   History,
+  LocateFixed,
   Maximize2,
   Minimize2,
   PanelRightClose,
@@ -36,12 +37,14 @@ import {
   togglePinned,
 } from "./workbench";
 import { adjacentNoteTab, visibleNoteTabs } from "./noteTabsModel";
-import { KnowledgeDocumentBar } from "./KnowledgeDocumentBar";
+import { useLocateNote } from "./useLocateNote";
+import { notePath } from "@bcr/knowledge-core/paths";
 import { NoteTabs } from "./NoteTabs";
 import { NoteActionsMenu } from "./NoteActionsMenu";
 import type { KnowledgeWorkbench } from "./useKnowledgeWorkbench";
 
 export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbench }) {
+  const locate = useLocateNote(controller);
   const [installationOpen, setInstallationOpen] = useState(false);
   const {
     mobile,
@@ -49,7 +52,6 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
     navigate,
     state,
     busy,
-    setQuery,
     setPanel,
     drawer,
     setDrawer,
@@ -61,7 +63,6 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
     setTreeEdit,
     setMoveTarget,
     sessions,
-    setView,
     setSwitcher,
     input,
     setClosedAll,
@@ -159,6 +160,23 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
           }
         />
 
+        {note && (
+          <div className="knowledge-document-bar">
+            {!mobile && (
+              <div className="knowledge-document-location">
+                <button
+                  type="button"
+                  aria-label="定位当前笔记"
+                  title={"在目录中定位 · " + notePath(note)}
+                  onClick={locate}
+                >
+                  <LocateFixed size={15} />
+                </button>
+              </div>
+            )}
+            <div ref={controller.setToolbarSlot} className="knowledge-document-toolbar" />
+          </div>
+        )}
         {!mobile && <KnowledgeSaveStatus controller={controller} />}
         <IconButton
           className="knowledge-context-action"
@@ -230,8 +248,7 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
               icon: <FolderPlus size={15} />,
               run: () => {
                 setFocusMode(false);
-                setQuery("");
-                setView("all");
+                controller.clearFilters();
                 setDrawer(true);
                 workbench.setState((current) => setSidebar(current, "expanded"));
                 setTreeEdit({ kind: "create", parent: "", path: "" });
@@ -293,6 +310,12 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
             },
 
             {
+              label: "定位当前笔记",
+              icon: <LocateFixed size={15} />,
+              hidden: !mobile || !note,
+              run: locate,
+            },
+            {
               label: "移动笔记",
               icon: <Folder size={15} />,
               disabled: !note || locked,
@@ -300,6 +323,7 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
             },
             {
               label: "导出这篇笔记",
+              ...(mobile ? { group: "笔记库管理" as const } : {}),
               icon: <Download size={15} />,
               disabled: !note || busy,
               run: () => void run(exportNote),
@@ -317,6 +341,7 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
             },
             {
               label: "回收站",
+              hidden: mobile,
               icon: <Trash2 size={15} />,
               run: () => setPanel("trash"),
             },
@@ -345,7 +370,6 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
           ]}
         />
       </AppToolbar>
-      <KnowledgeDocumentBar controller={controller} />
     </>
   );
 }

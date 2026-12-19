@@ -60,6 +60,7 @@ import "./library/reader-library.css";
 import "./workbench/mobile.css";
 import "./navigation/mobile-reading-bar.css";
 import "./reading/pdf-reading.css";
+import "./editorial.css";
 import { connectReaderBrowserHistory } from "./navigation/browserHistory";
 import { ReaderShortcutHelp } from "./workbench/ReaderShortcutHelp";
 
@@ -105,7 +106,9 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
   useReaderPwaUpdate(runtime, documentHandoffBusy || (importJob !== null && !importJob.settled));
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  const touchY = useRef<number | null>(null);
   const [mobileChromeVisible, setMobileChromeVisible] = useState(true);
+  useEffect(() => setMobileChromeVisible(true), [active?.id, searchOpen, sidebarOpen]);
   const appliedRouteRef = useRef("");
   const citationNavigation = useLocationSnapshot().revision;
   const mobileSidebarInitializedRef = useRef(false);
@@ -570,6 +573,51 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
   }
   return (
     <div
+      onPointerMove={(e) => {
+        if (
+          e.pointerType === "mouse" &&
+          !mobileChromeVisible &&
+          (e.clientY < 42 || e.clientY > innerHeight - 42)
+        )
+          setMobileChromeVisible(true);
+      }}
+      onTouchStart={(e) => {
+        touchY.current =
+          e.touches.length === 1 &&
+          e.target instanceof Element &&
+          e.target.closest(".reader-reading-scroll")
+            ? e.touches[0]!.clientY
+            : null;
+      }}
+      onTouchMove={(e) => {
+        if (
+          touchY.current === null ||
+          e.touches.length !== 1 ||
+          sidebarOpen ||
+          searchOpen ||
+          window.getSelection()?.toString()
+        )
+          return;
+        const y = e.touches[0]!.clientY;
+        if (Math.abs(touchY.current - y) < 38) return;
+        setMobileChromeVisible(y > touchY.current);
+        touchY.current = y;
+      }}
+      onWheel={(e) => {
+        if (
+          e.deltaY > 12 &&
+          e.target instanceof Element &&
+          e.target.closest(".reader-reading-scroll") &&
+          !sidebarOpen &&
+          !searchOpen &&
+          !window.getSelection()?.toString()
+        )
+          setMobileChromeVisible(false);
+        if (e.deltaY < -12) setMobileChromeVisible(true);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.defaultPrevented) setMobileChromeVisible(true);
+      }}
       data-read-theme={settings.theme}
       className={`reader-studio ${readerUsesPagedText(active, settings) ? "reader-paged-session" : ""} ${mobileChromeVisible ? "mobile-chrome-visible" : "mobile-chrome-hidden"}`}
     >
@@ -587,8 +635,8 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
         onCancelImport={cancelImport}
         onRetryFailed={retryFailedImports}
         onRecoverHandoff={handoffRecovery ? () => window.location.assign("/documents") : undefined}
-        showInstall={!pwaInstall.isInstalled}
-        installAvailable={pwaInstall.canInstall}
+        onOpenDocument={handoffDocument}
+        documentHandoffBusy={documentHandoffBusy}
         onInstall={() => void installReader()}
         onShortcuts={() => setShortcutHelpOpen(true)}
       />
@@ -617,12 +665,8 @@ export function App(props: { workspaceCollections?: boolean } = {}) {
         onLibraryControlsMount={setLibraryControlsHost}
         searchRef={searchRef}
         workspaceCollections={props.workspaceCollections ?? false}
-        onInstall={() => void installReader()}
-        showInstall={!pwaInstall.isInstalled}
         runtime={runtime}
         onImport={(files) => void importFiles(files)}
-        onOpenDocument={handoffDocument}
-        documentHandoffBusy={documentHandoffBusy}
         onNotice={setNotice}
         onToggleMobileChrome={() => {
           setMobileChromeVisible((visible) => !visible);

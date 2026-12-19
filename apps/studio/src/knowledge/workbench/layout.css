@@ -34,13 +34,13 @@
   font-family: var(--font-sans);
 }
 
-/* 侧栏是具名容器（kb-side）：卡片随容器而非视口降级。
+/* 侧栏的标题与操作在同一行内伸缩。
    形态过渡：clamp 流体宽度以 --duration-slow 连续跟随，断点之间不跳变。
    宽度优先取用户拖出来的 --w-sidebar-override（SidebarResizer 写入），
    否则回到 --w-sidebar 流体默认；50% 封顶保住正文写作面。 */
 .knowledge-sidebar {
   position: relative;
-  container: kb-side / inline-size;
+  container-type: inline-size;
   width: min(var(--w-sidebar-override, var(--w-sidebar)), 50%);
   flex: 0 0 min(var(--w-sidebar-override, var(--w-sidebar)), 50%);
   display: flex;
@@ -113,15 +113,7 @@
   margin-top: auto;
 }
 
-.knowledge-sidebar-collapse {
-  display: none;
-}
-
 @media (width > theme(--bp-md)) {
-  .knowledge-sidebar-collapse {
-    display: inline-flex;
-  }
-
   .knowledge-app[data-sidebar="expanded"] .knowledge-sidebar > .knowledge-panel-resize {
     display: block;
   }
@@ -271,7 +263,7 @@
 
 /* ---------- 主区与工具栏 ---------- */
 
-/* 主区是具名容器（kb-main）：工具条、分段与标签行随容器而非视口降级。 */
+/* 元数据和属性控件跟随正文区宽度调整。 */
 .knowledge-main {
   container: kb-main / inline-size;
   flex: 1;
@@ -313,10 +305,6 @@
   flex: 1;
   overflow: auto;
   min-height: 0;
-  /* 右下「继续对话 ⌘J」浮标安全区：必须盖住浮标从内容底部起的完整占位，
-     即底部内缩 --space-5 加浮标本体高度（--h-control-lg 量级），再留 --space-2 余量。
-     只留 64px 会差约 2px，页脚贴到文档底时正好钻进浮标左下角。 */
-  padding-bottom: calc(var(--space-5) + var(--h-control-lg) + var(--space-2));
   /* 粘性条/浮标不遮挡落点（WCAG Focus Not Obscured）：大纲跳转、Tab 聚焦、
      搜索高亮落点统一带上下间隙。 */
   scroll-padding-block: var(--space-6) 64px;

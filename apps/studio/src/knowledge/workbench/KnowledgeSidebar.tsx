@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   Button,
   ResourceHeader,
@@ -7,6 +8,12 @@ import {
   Select,
 } from "@bcr/react";
 import {
+  CalendarDays,
+  Tags,
+  List,
+  ListTree,
+  Trash2,
+  RefreshCw,
   Clock,
   FileText,
   Files,
@@ -40,6 +47,12 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
     mobile,
     state,
     busy,
+    tag,
+    setTag,
+    listed,
+    summary,
+    setSummary,
+    setPanel,
     query,
     setQuery,
     collection,
@@ -70,6 +83,11 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
     openResult,
     clearFilters,
   } = controller;
+  const tags = useMemo(
+    () =>
+      Array.from(new Set(listed.flatMap((item) => item.tags))).sort((a, b) => a.localeCompare(b)),
+    [listed],
+  );
   return (
     <aside
       ref={sidebarElement}
@@ -203,13 +221,55 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
         value={view}
         onValueChange={setView}
       />
+      <div className="knowledge-scope">
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await select(await actions.daily(), true);
+            })
+          }
+        >
+          <CalendarDays size={15} />
+          今日日记
+        </Button>
+        {Boolean(tag || tags.length) && (
+          <label title={tag || "筛选标签"} data-active={!!tag}>
+            <Tags size={15} />
+            <span>{tag || "标签"}</span>
+            <select
+              aria-label="筛选标签"
+              value={tag}
+              onChange={(event) => setTag(event.target.value)}
+            >
+              <option value="">全部标签</option>
+              {[...new Set(tag ? [tag, ...tags] : tags)].map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!query.trim() && view === "all" && (
+          <IconButton
+            size="sm"
+            label={summary ? "目录视图" : "摘要视图"}
+            onClick={() => setSummary(!summary)}
+          >
+            {summary ? <ListTree size={16} /> : <List size={16} />}
+          </IconButton>
+        )}
+      </div>
       {query.trim() && (
         <div className="knowledge-result-count" role="status">
           {filtered.length} 篇匹配 · {collection ? state.collections[collection]?.name : "全部集合"}
         </div>
       )}
       <nav className="knowledge-note-list" aria-label="笔记列表">
-        {query.trim() || view !== "all" ? (
+        {summary || query.trim() || view !== "all" ? (
           filtered.length ? (
             <NoteResults
               notes={filtered}
@@ -260,15 +320,17 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
           <div className="knowledge-list-empty" role="status">
             <FileText size={25} aria-hidden="true" />
             <strong>
-              {query.trim()
-                ? `未找到与「${query.trim().slice(0, 30)}」匹配的笔记`
-                : view === "favorites"
-                  ? "还没有收藏笔记"
-                  : view === "recent"
-                    ? "还没有最近记录"
-                    : collection
-                      ? "这个集合还没有笔记"
-                      : "笔记会显示在这里"}
+              {tag
+                ? "没有符合当前筛选的笔记"
+                : query.trim()
+                  ? `未找到与「${query.trim().slice(0, 30)}」匹配的笔记`
+                  : view === "favorites"
+                    ? "还没有收藏笔记"
+                    : view === "recent"
+                      ? "还没有最近记录"
+                      : collection
+                        ? "这个集合还没有笔记"
+                        : "笔记会显示在这里"}
             </strong>
             {(query.trim() || view !== "all" || collection) && (
               <p>
@@ -294,7 +356,7 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
                   清除搜索
                 </Button>
               )}
-              {(collection || view !== "all") && (
+              {(tag || collection || view !== "all") && (
                 <Button size="sm" variant="ghost" onClick={clearFilters}>
                   重置全部筛选
                 </Button>
@@ -319,6 +381,16 @@ export function KnowledgeSidebar({ controller }: { controller: KnowledgeWorkbenc
           </div>
         )}
       </nav>
+      <footer className="knowledge-library-footer">
+        <Button size="sm" variant="ghost" onClick={() => setPanel("trash")}>
+          <Trash2 size={15} />
+          回收站
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setPanel("sync")}>
+          <RefreshCw size={14} />
+          同步设置
+        </Button>
+      </footer>
       <input
         ref={input}
         type="file"

@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Info, Paperclip, SlidersHorizontal, X } from "lucide-react";
+import { CodeXml, Info, Paperclip, SlidersHorizontal, X } from "lucide-react";
 import { type KnowledgeNote, type KnowledgeCollection } from "@bcr/knowledge-core/model";
 import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
 import type { EditorSessions } from "./editorSessions";
@@ -79,6 +79,7 @@ export function NoteEditor({
   toolbarSlot,
   onSaveStatusChange,
   saveStatus,
+  citations,
 }: {
   note: KnowledgeNote;
   store: KnowledgeStore;
@@ -100,6 +101,7 @@ export function NoteEditor({
   /** 编辑/阅读切换与写作设置挂到应用工具栏，正文区不再重复一条工具栏。 */
   toolbarSlot: HTMLElement | null;
   onSaveStatusChange?: (status: LocalSaveStatus) => void;
+  citations?: ReactNode;
   saveStatus?: ReactNode;
 }) {
   const navigation = useNavigation();
@@ -319,20 +321,13 @@ export function NoteEditor({
               <button
                 type="button"
                 aria-pressed={view === "edit"}
+                title={view === "source" ? "退出源码，返回实时预览" : undefined}
                 onClick={() => {
                   selectView("edit");
                   requestAnimationFrame(() => source.current?.focus());
                 }}
               >
                 编辑
-              </button>
-              <button
-                type="button"
-                data-mode="source"
-                aria-pressed={view === "source"}
-                onClick={() => selectView("source")}
-              >
-                源码
               </button>
               <button
                 type="button"
@@ -367,7 +362,11 @@ export function NoteEditor({
                 popoverTarget={menuId}
                 style={{ anchorName: menuAnchor }}
               >
-                <SlidersHorizontal size={15} aria-hidden="true" />
+                {view === "source" ? (
+                  <CodeXml size={17} aria-hidden="true" />
+                ) : (
+                  <SlidersHorizontal size={15} aria-hidden="true" />
+                )}
               </button>
               <div
                 ref={toolsMenu}
@@ -433,41 +432,16 @@ export function NoteEditor({
                   </div>
                 </details>
                 <div className="ui-menu-separator knowledge-editing-tool" />
-                {/* 视图分段在文档工具行已有同样的控件；外层可见时（容器 ≥640px）这里收起，避免同屏重复。 */}
-                <div className="knowledge-tools-modes">
-                  <div className="knowledge-tools-row">
-                    <span className="ui-section-label">视图模式</span>
-                    <div className="knowledge-chip-group">
-                      <button
-                        type="button"
-                        aria-pressed={view === "edit"}
-                        onClick={() => {
-                          selectView("edit");
-                          requestAnimationFrame(() => source.current?.focus());
-                        }}
-                      >
-                        编辑
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={view === "source"}
-                        onClick={() => {
-                          selectView("source");
-                          toolsMenu.current?.hidePopover();
-                        }}
-                      >
-                        源码
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={view === "read"}
-                        onClick={() => selectView("read")}
-                      >
-                        阅读
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  aria-pressed={view === "source"}
+                  onClick={() => {
+                    selectView(view === "source" ? "edit" : "source");
+                    toolsMenu.current?.hidePopover();
+                  }}
+                >
+                  源码
+                </button>
                 <button
                   className="knowledge-editing-tool"
                   type="button"
@@ -599,6 +573,7 @@ export function NoteEditor({
           />
           {saveStatus}
         </div>
+        {citations}
         {error && (
           <div role="alert" className="knowledge-alert">
             {error}
@@ -659,7 +634,7 @@ export function NoteEditor({
               setAttachmentStatus({ message, busy, error })
             }
             label="笔记正文"
-            placeholder={"从这里开始写。\n\n支持 Markdown，也可以把资料摘录带进来慢慢整理。"}
+            placeholder={"开始写作，输入 / 插入内容，[[ 链接笔记"}
             value={draft.body}
             readOnly={locked || !!initialError}
             maxLength={500_000}

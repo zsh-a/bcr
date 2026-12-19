@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -140,7 +141,7 @@ try {
   assert.equal(await page.locator(".knowledge-editor").getAttribute("data-reading-font"), "serif");
   assert.equal(await page.locator(".knowledge-editor").getAttribute("data-reading-size"), "large");
   assert.equal(await page.locator(".knowledge-editor").getAttribute("data-reading-line"), "loose");
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await setSource(page);
   assert.equal(
     await page
       .locator(".cm-content")

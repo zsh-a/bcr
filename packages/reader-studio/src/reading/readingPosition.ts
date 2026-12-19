@@ -376,6 +376,48 @@ function readerTextLocatorAtPoint(
       };
 }
 
+// Locate stored selections by their canonical offsets, not the first matching phrase.
+// Reconstruct the mapping once per rendered fragment, including PDF item spacing.
+export function markRanges(
+  prose: HTMLElement,
+  section: ReaderSection,
+  anchors: NonNullable<ReaderLocator["textAnchor"]>[],
+) {
+  const rendered = readerRenderedText(prose);
+  const offset = Number(prose.dataset.readerTextStart ?? 0);
+  const end = offset + rendered.value.length;
+  const direct = section.text.slice(offset, end) === rendered.value;
+  const offsets: number[] = [];
+  if (!direct) {
+    if (
+      prose.dataset.readerTextStart ||
+      section.text.replace(/\s/gu, "") !== rendered.value.replace(/\s/gu, "")
+    )
+      return [];
+    for (let i = 0; i < rendered.value.length; i++)
+      if (!/\s/u.test(rendered.value[i]!)) offsets.push(i);
+  }
+  return anchors.flatMap((anchor) => {
+    const { start: from, end: to, exact } = anchor;
+    if (from === undefined || to === undefined || section.text.slice(from, to) !== exact) return [];
+    let left = Math.max(from, offset) - offset,
+      right = Math.min(to, end) - offset;
+    if (!direct) {
+      const index = section.text.slice(0, from).replace(/\s/gu, "").length;
+      left = offsets[index] ?? -1;
+      right = (offsets[index + exact.replace(/\s/gu, "").length - 1] ?? -1) + 1;
+    }
+    if (left < 0 || right <= left) return [];
+    const a = readerDomPointAtOffset(rendered, left),
+      b = readerDomPointAtOffset(rendered, right);
+    if (!a || !b) return [];
+    const range = document.createRange();
+    range.setStart(a.node, a.offset);
+    range.setEnd(b.node, b.offset);
+    return [{ anchor, range }];
+  });
+}
+
 function readerTextAnchorRange(
   sectionElement: HTMLElement,
   locator: ReaderLocator,
@@ -617,34 +659,6 @@ export function scrollToReaderSection(
   const position = readerSectionScrollPosition(container, sectionId);
   if (position === undefined) return;
   container.scrollTo({ ...position, behavior });
-}
-
-export function scrollToReaderMatch(
-  sectionId: string,
-  behavior: ScrollBehavior = "smooth",
-): boolean {
-  const container = document.querySelector<HTMLElement>(".reader-reading-scroll");
-  const section = container?.querySelector<HTMLElement>(
-    `[data-reader-section="${CSS.escape(sectionId)}"]`,
-  );
-  const target = section?.querySelector<HTMLElement>('[data-reader-search-match="true"]');
-  if (container === null || container === undefined || target === null || target === undefined) {
-    return false;
-  }
-  const containerRect = container.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
-  const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
-  const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
-  const top =
-    container.scrollTop + targetRect.top - containerRect.top - container.clientHeight * 0.34;
-  const left =
-    container.scrollLeft + targetRect.left - containerRect.left - container.clientWidth * 0.34;
-  container.scrollTo({
-    top: Math.min(maxTop, Math.max(0, top)),
-    left: Math.min(maxLeft, Math.max(0, left)),
-    behavior,
-  });
-  return true;
 }
 
 const readerSectionIndexes = new WeakMap<ReaderBook, ReadonlyMap<string, number>>();

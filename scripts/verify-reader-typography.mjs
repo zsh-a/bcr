@@ -14,6 +14,7 @@ try {
   await page.goto(base);
   await page.locator(".reader-reading-scroll").waitFor();
   await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
+  await page.getByRole("button", { name: "排版", exact: true }).click();
   await page.getByText("字体已就绪", { exact: false }).waitFor();
   assert.equal(
     await page.getByRole("button", { name: "应用舒适屏幕排版" }).getAttribute("aria-pressed"),
@@ -51,6 +52,7 @@ try {
     path: new URL("./shots/reader-comfort-desktop.png", import.meta.url).pathname,
   });
   await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
+  await page.getByRole("button", { name: "排版", exact: true }).click();
   await page.getByRole("button", { name: "应用中文长文排版" }).click();
   await page.getByText("字体已就绪", { exact: false }).waitFor();
   assert(
@@ -83,6 +85,7 @@ try {
   await page.reload();
   await page.locator(".reader-reading-scroll").waitFor();
   await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
+  await page.getByRole("button", { name: "排版", exact: true }).click();
   await openAdvancedTypography();
   assert.equal(await page.getByLabel("正文字重", { exact: true }).inputValue(), "350");
   assert.equal(await lineHeight.inputValue(), "1.8");

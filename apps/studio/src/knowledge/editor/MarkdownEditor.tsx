@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
+import { EditorLinkDialog } from "./EditorLinkDialog";
+import { selectionTools } from "./selectionTools";
 import { EditorView, placeholder as placeholderExtension } from "@codemirror/view";
 import {
   externalDocumentChange,
@@ -97,6 +99,7 @@ export function MarkdownEditor({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const [contextTarget, setContextTarget] = useState<EditorTarget | null>(null);
+  const [selectionLink, setSelectionLink] = useState<EditorTarget | null>(null);
   const [inlineTarget, setInlineTarget] = useState<EditorTarget | null>(null);
   const closeInline = useCallback(() => setInlineTarget(null), []);
   // Read the latest callback without rebuilding the view on every render.
@@ -215,6 +218,7 @@ export function MarkdownEditor({
           (next) => change.current(next),
           (ranges) => selection.current?.(ranges),
         ),
+        selectionTools(setSelectionLink),
         editorContextMenu(setContextTarget, () => setContextTarget(null)),
         inlineLinkTools(
           () => latest.current.live,
@@ -323,6 +327,15 @@ export function MarkdownEditor({
   return (
     <>
       <div className="knowledge-body" ref={host} />
+      {selectionLink && (
+        <EditorLinkDialog
+          target={selectionLink}
+          onClose={() => {
+            setSelectionLink(null);
+            view.current?.focus();
+          }}
+        />
+      )}
       <InlineLinkPopover
         key={`inline-${sessionId}`}
         target={inlineTarget}

@@ -342,11 +342,14 @@ try {
     "font size requires scrolling past advanced settings",
   );
   await increment.click();
-  await button("工具").click();
+  await button("关闭阅读设置").click();
+  await button("目录").click();
+  await page.getByRole("tab", { name: /^书签/u }).click();
   await button("标记当前位置").click();
   await button("移除当前位置书签").waitFor();
+  await page.getByRole("tab", { name: /^笔记/u }).click();
   await button("添加阅读笔记").click();
-  const composer = page.getByRole("dialog", { name: "把这一刻留下来", exact: true });
+  const composer = page.getByRole("dialog", { name: "添加批注", exact: true });
   await composer.getByLabel("笔记内容", { exact: true }).fill("从移动端记录一段阅读想法。");
   await fitsKeyboard(composer.locator(".reader-note-sheet"), 420);
   await button("保存笔记").click();

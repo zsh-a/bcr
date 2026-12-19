@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { collectPageErrors, launchEphemeralBrowser } from "./lib/browser.mjs";
 
@@ -20,7 +21,7 @@ try {
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (await choose).setFiles({ name: "预览.png", mimeType: "image/png", buffer: png });
   await page.waitForFunction(() => !document.querySelector(".knowledge-attachment-status"));
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await setSource(page);
 
   const reference = await page.evaluate(async () => {
     const source = await fetch("/src/knowledge/editor/markdownEditor.ts").then((r) => r.text());

@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -34,14 +35,10 @@ async function tab(name) {
     name,
   );
 }
-const sourceToggle = () => page.getByRole("button", { name: "源码", exact: true });
-// Live-preview widgets hide raw Markdown in edit mode; read via 源码 mode.
 async function readBody() {
-  const toggle = sourceToggle();
-  if ((await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click();
+  await setSource(page);
   const text = (await body.locator(".cm-line").allInnerTexts()).join("\n");
-  if ((await toggle.getAttribute("aria-pressed")) === "true")
-    await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await setSource(page, false);
   return text;
 }
 const moveButton = () => page.getByRole("button", { name: "更多操作", exact: true });

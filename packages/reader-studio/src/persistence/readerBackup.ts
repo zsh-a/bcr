@@ -188,7 +188,7 @@ function backupToc(
 }
 
 const SETTINGS_ENUMS = {
-  theme: ["paper", "night", "sage"],
+  theme: ["day", "paper", "night", "sage"],
   layout: ["scroll", "paged"],
   fontFamily: ["sans", "serif", "kai"],
   latinFontFamily: ["sans", "serif", "mono", "literata", "atkinson"],

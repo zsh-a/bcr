@@ -246,9 +246,6 @@
     min-width: 44px;
     min-height: 44px;
   }
-  .reader-library-panel .reader-library-filter {
-    min-height: 44px;
-  }
   .reader-library-sheet {
     height: min(78dvh, 700px);
     border-radius: var(--radius-lg);

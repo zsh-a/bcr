@@ -3,6 +3,8 @@ import {
   BookOpen,
   Info,
   LibraryBig,
+  LayoutGrid,
+  List,
   Plus,
   Pencil,
   Star,
@@ -10,6 +12,9 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { shelfPreference, saveShelfPreference } from "./shelfPreferences";
+import { BookCover } from "./BookCover";
+
 import { lazy, Suspense, useRef, useState } from "react";
 import { ActionMenu, ContextMenu, ResourceSearch, type ContextMenuAction } from "@bcr/react";
 import { readerAcceptAttribute, type ReaderBook } from "@bcr/reader-core";
@@ -30,6 +35,7 @@ const ReaderBackupPanel = lazy(() =>
 export function LibraryPanel(props: {
   runtime: ReaderRuntime;
   onImport: (files: ReadonlyArray<File>) => void;
+  onShelf?: () => void;
   mode?: "quick" | "manage";
   onClose?: () => void;
 }) {
@@ -42,7 +48,8 @@ export function LibraryPanel(props: {
   const panelRef = useRef<HTMLDivElement>(null);
   const dialogSequence = useRef(0);
   const full = props.mode === "manage";
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [grid, setGrid] = useState(() => shelfPreference("layout") !== "list");
+  const [startHere, setStartHere] = useState(() => shelfPreference("start") === "shelf");
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [sortMode, setSortMode] = useState<LibrarySortMode>("recent");
@@ -123,6 +130,8 @@ export function LibraryPanel(props: {
           .includes(titleFilter.trim().toLocaleLowerCase()),
     )
     .sort((left, right) => {
+      if (left.tags.includes("DEMO") !== right.tags.includes("DEMO"))
+        return left.tags.includes("DEMO") ? 1 : -1;
       if (sortMode === "title") return left.title.localeCompare(right.title, "zh-CN");
       if (sortMode === "imported") return right.importedAt - left.importedAt;
       if (sortMode === "favorite") {
@@ -139,6 +148,10 @@ export function LibraryPanel(props: {
         (progressByBook[left.id]?.updatedAt ?? left.updatedAt)
       );
     });
+  const resume = library.find((book) => book.id === activeBookId && !book.tags.includes("DEMO"));
+  const current = resume && progressByBook[resume.id];
+  const section = resume?.sections.find((s) => s.id === current?.locator.sectionId)?.label;
+  const percent = Math.round((current?.percentage ?? 0) * 100);
   const selectedBooks = library.filter((book) => selected.has(book.id));
   const toggleSelection = (id: string) =>
     setSelected((current) => {
@@ -150,6 +163,7 @@ export function LibraryPanel(props: {
   return (
     <div
       ref={panelRef}
+      data-grid={(full && grid) || undefined}
       className={`reader-library-panel ${full ? "reader-library-full" : "reader-library-quick"}`}
       onDragEnter={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
@@ -168,7 +182,10 @@ export function LibraryPanel(props: {
         event.preventDefault();
         dragDepth.current = 0;
         setDragging(false);
-        if (event.dataTransfer.files.length) props.onImport([...event.dataTransfer.files]);
+        if (event.dataTransfer.files.length) {
+          props.onImport([...event.dataTransfer.files]);
+          props.onClose?.();
+        }
       }}
     >
       <div className="reader-sidebar-heading">
@@ -211,12 +228,18 @@ export function LibraryPanel(props: {
             <Info />
             管理当前读物
           </button>
-          {!full && (
-            <button type="button" role="menuitem" onClick={() => setManagerOpen(true)}>
-              <LibraryBig />
-              管理书库
-            </button>
-          )}
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={startHere}
+            onClick={() => {
+              saveShelfPreference("start", startHere ? "resume" : "shelf");
+              setStartHere(!startHere);
+            }}
+          >
+            <LibraryBig />
+            {startHere ? "启动时打开书库 ✓" : "启动时打开书库"}
+          </button>
           <button type="button" role="menuitem" onClick={() => setBackupOpen(true)}>
             <Archive />
             备份与恢复
@@ -239,53 +262,72 @@ export function LibraryPanel(props: {
         value={titleFilter}
         onValueChange={setTitleFilter}
       />
+      {!full && (
+        <button type="button" className="reader-shelf-open" onClick={props.onShelf}>
+          <LibraryBig size={16} />
+          管理书库
+        </button>
+      )}
       {full && (
         <>
-          <div className="reader-library-toolbar">
-            <select
-              aria-label="阅读状态筛选"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as ReaderReadingStatus | "all")}
-            >
-              <option value="all">全部读物</option>
-              <option value="unread">未读</option>
-              <option value="reading">在读</option>
-              <option value="finished">读完</option>
-            </select>
-            <span className="reader-library-sort-label">排序</span>
-            <select
-              aria-label="书库排序"
-              value={sortMode}
-              onChange={(event) => setSortMode(event.target.value as LibrarySortMode)}
-            >
-              <option value="recent">最近阅读</option>
-              <option value="title">标题</option>
-              <option value="progress">阅读进度</option>
-              <option value="imported">最近添加</option>
-              <option value="favorite">收藏优先</option>
-            </select>
-          </div>
-          <div className="reader-library-management">
-            <label>
-              <input
-                type="checkbox"
-                checked={favoritesOnly}
-                onChange={(event) => setFavoritesOnly(event.target.checked)}
-              />
-              仅收藏
-            </label>
-            <button
-              type="button"
-              className="ui-btn ui-btn-default"
-              aria-pressed={managing}
-              onClick={() => {
-                setManaging(!managing);
-                setSelected(new Set());
-                setContext(null);
-              }}
-            >
-              {managing ? "完成选择" : "批量管理"}
-            </button>
+          <div className="reader-shelf-options">
+            <div className="reader-library-toolbar">
+              <select
+                aria-label="阅读状态筛选"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value as ReaderReadingStatus | "all")}
+              >
+                <option value="all">全部读物</option>
+                <option value="unread">未读</option>
+                <option value="reading">在读</option>
+                <option value="finished">读完</option>
+              </select>
+              <span className="reader-library-sort-label">排序</span>
+              <select
+                aria-label="书库排序"
+                value={sortMode}
+                onChange={(event) => setSortMode(event.target.value as LibrarySortMode)}
+              >
+                <option value="recent">最近阅读</option>
+                <option value="title">标题</option>
+                <option value="progress">阅读进度</option>
+                <option value="imported">最近添加</option>
+                <option value="favorite">收藏优先</option>
+              </select>
+            </div>
+            <div className="reader-library-management">
+              <button
+                type="button"
+                className="ui-btn"
+                aria-label={grid ? "列表视图" : "网格视图"}
+                onClick={() => {
+                  saveShelfPreference("layout", grid ? "list" : "grid");
+                  setGrid(!grid);
+                }}
+              >
+                {grid ? <List size={18} /> : <LayoutGrid size={18} />}
+              </button>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={favoritesOnly}
+                  onChange={(event) => setFavoritesOnly(event.target.checked)}
+                />
+                仅收藏
+              </label>
+              <button
+                type="button"
+                className="ui-btn ui-btn-default"
+                aria-pressed={managing}
+                onClick={() => {
+                  setManaging(!managing);
+                  setSelected(new Set());
+                  setContext(null);
+                }}
+              >
+                {managing ? "完成选择" : "批量管理"}
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -308,6 +350,7 @@ export function LibraryPanel(props: {
           const files = [...(event.target.files ?? [])];
           event.target.value = "";
           props.onImport(files);
+          if (files.length) props.onClose?.();
         }}
       />
       <Suspense fallback={backupOpen ? <p role="status">正在打开备份工具…</p> : null}>
@@ -399,13 +442,36 @@ export function LibraryPanel(props: {
         </section>
       </ReaderSheet>
       <div className="reader-library-list">
+        {full && !managing && !titleFilter && filter === "all" && !favoritesOnly && resume && (
+          <button className="reader-resume" type="button" onClick={() => openBook(resume.id)}>
+            <BookCover book={resume} />
+            <span>
+              <small>继续阅读 · {percent}%</small>
+              <strong>{resume.title}</strong>
+              <span>
+                {section && section !== resume.title
+                  ? section
+                  : resume.author || resume.source.format.toUpperCase()}
+              </span>
+              <progress max={100} value={percent} />
+            </span>
+            <BookOpen size={21} />
+          </button>
+        )}
+        {full && (
+          <h3>
+            {titleFilter ? "搜索结果" : sortMode === "recent" ? "最近阅读" : "我的读物"} ·{" "}
+            {sortedLibrary.length}
+          </h3>
+        )}
         {sortedLibrary.map((book) => (
           <ReaderLibraryBook
             key={book.id}
             book={book}
             active={book.id === activeBookId}
             progress={progressByBook[book.id]?.percentage ?? 0}
-            full={full}
+            full={full && grid}
+            lastRead={progressByBook[book.id]?.updatedAt}
             managing={managing}
             selected={selected.has(book.id)}
             onSelect={() => toggleSelection(book.id)}
@@ -464,23 +530,6 @@ export function LibraryPanel(props: {
           void persistReaderSnapshot(props.runtime, { durableLibrary: true });
         }}
       />
-      {!full && (
-        <ReaderSheet
-          open={managerOpen}
-          onClose={() => setManagerOpen(false)}
-          labelId="reader-library-manager-title"
-          className="reader-library-manager-layer"
-        >
-          <section className="reader-library-manager">
-            <LibraryPanel
-              mode="manage"
-              runtime={props.runtime}
-              onImport={props.onImport}
-              onClose={() => setManagerOpen(false)}
-            />
-          </section>
-        </ReaderSheet>
-      )}
     </div>
   );
 }

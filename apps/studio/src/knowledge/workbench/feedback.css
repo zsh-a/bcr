@@ -114,8 +114,3 @@
 .knowledge-boot-shell .knowledge-sidebar {
   gap: var(--space-3);
 }
-
-.knowledge-mobile-close,
-.knowledge-backdrop {
-  display: none;
-}

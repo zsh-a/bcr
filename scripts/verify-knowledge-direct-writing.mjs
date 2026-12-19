@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { launchEphemeralBrowser, collectPageErrors, ensureShots } from "./lib/browser.mjs";
 import { verifyDirectMobile } from "./lib/knowledge-direct-mobile.mjs";
@@ -57,7 +58,8 @@ try {
   await page.getByRole("button", { name: "展开上下文栏", exact: true }).click();
   await outline().getByRole("button").nth(2).waitFor();
   for (const mode of ["编辑", "源码", "阅读"]) {
-    await page.getByRole("button", { name: mode, exact: true }).click();
+    if (mode === "源码") await setSource(page);
+    else await page.getByRole("button", { name: mode, exact: true }).click();
     for (const index of [0, 1, 2]) {
       await page.evaluate(
         ({ index, fixture, mode }) => {

@@ -1,21 +1,6 @@
 import { ResourceViews } from "@bcr/react";
 import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  Bookmark,
-  Check,
-  ChevronRight,
-  Columns2,
-  Download,
-  FileText,
-  List,
-  Maximize2,
-  MessageSquarePlus,
-  Minimize2,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react";
+import { Check, Columns2, List, Minus, Plus, X } from "lucide-react";
 import type { ReaderSettings, ReaderTheme } from "../state/model";
 import {
   READER_CJK_FONT_OPTIONS,
@@ -26,37 +11,28 @@ import { clamp, themeIcon, themeLabel } from "../reading/readerPresentation";
 import { getReaderState, reader } from "../state/store";
 import { useReader } from "../state/useReader";
 import { ReaderTypographySettings } from "../typography/ReaderTypographySettings";
-import type { ReaderFullscreenState } from "./useReaderPlatform";
+
 import { ReaderSheet } from "./ReaderSheet";
-import { useReaderMobile } from "./useReaderMobile";
 
 export function ReaderSettingsSheet(props: {
   txt: boolean;
   comicMode: boolean;
   fixedLayout: boolean;
-  onAddAnnotation: () => void;
-  bookmarked: boolean;
-  onInstall: () => void;
-  showInstall: boolean;
   id: string;
   open: boolean;
   settings: ReaderSettings;
   onClose: () => void;
-  onOpenDocument: () => void;
-  documentHandoffBusy: boolean;
-  fullscreen: ReaderFullscreenState;
 }) {
-  const mobile = useReaderMobile();
   const bookId = useReader((state) => state.activeBookId);
   const pdfColor = useReader((state) =>
     bookId ? state.settings.books?.[bookId]?.pdfColor : undefined,
   );
   const fixed = props.fixedLayout || props.comicMode;
-  const [tab, setTab] = useState<"reading" | "typography" | "tools">("reading");
+  const [tab, setTab] = useState<"reading" | "typography">("reading");
   useEffect(() => {
     if (props.open) setTab("reading");
   }, [props.open]);
-  const themes: ReadonlyArray<ReaderTheme> = ["paper", "sage", "night"];
+  const themes: ReadonlyArray<ReaderTheme> = ["day", "paper", "sage", "night"];
   const layouts: ReadonlyArray<ReaderSettings["layout"]> = ["scroll", "paged"];
   return (
     <ReaderSheet open={props.open} onClose={props.onClose} labelId="reader-mobile-settings-title">
@@ -68,7 +44,6 @@ export function ReaderSettingsSheet(props: {
       >
         <div className="reader-mobile-sheet-heading">
           <div>
-            <span className="ui-section-label">VIEW MENU</span>
             <strong id="reader-mobile-settings-title">阅读设置</strong>
           </div>
           <button
@@ -80,21 +55,20 @@ export function ReaderSettingsSheet(props: {
             <X className="reader-icon" />
           </button>
         </div>
-        {mobile && (
+        {!fixed && (
           <ResourceViews
             className="reader-settings-tabs"
             label="阅读设置分类"
             views={[
               { id: "reading", label: "阅读" },
               ...(!fixed ? [{ id: "typography" as const, label: "排版" }] : []),
-              { id: "tools", label: "工具" },
             ]}
             value={tab}
             onValueChange={setTab}
           />
         )}
-        <div key={mobile ? tab : "all"} className="reader-mobile-settings-scroll">
-          <div hidden={mobile && tab !== "reading"}>
+        <div key={tab} className="reader-mobile-settings-scroll">
+          <div hidden={tab !== "reading"}>
             <section className="reader-mobile-setting-group" aria-labelledby="reader-theme-label">
               <span id="reader-theme-label" className="reader-mobile-setting-label">
                 阅读主题
@@ -108,9 +82,8 @@ export function ReaderSettingsSheet(props: {
                     onClick={() => reader.setSettings({ theme })}
                     aria-pressed={props.settings.theme === theme}
                   >
-                    {themeIcon(theme)}
+                    <i data-paper={theme}>{themeIcon(theme)}</i>
                     <span>{themeLabel(theme)}</span>
-                    {props.settings.theme === theme && <Check className="reader-icon" />}
                   </button>
                 ))}
               </div>
@@ -197,6 +170,65 @@ export function ReaderSettingsSheet(props: {
                     </button>
                   </div>
                 </section>
+                <section className="reader-mobile-setting-group reader-quick-type">
+                  <label>
+                    正文字体
+                    <select
+                      value={props.settings.fontFamily}
+                      onChange={(event) =>
+                        reader.setSettings({
+                          fontFamily: event.target.value as ReaderSettings["fontFamily"],
+                        })
+                      }
+                    >
+                      {READER_CJK_FONT_OPTIONS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    行距
+                    <input
+                      type="range"
+                      min={1.3}
+                      max={2.4}
+                      step={0.05}
+                      value={props.settings.lineHeight}
+                      onChange={(e) => reader.setSettings({ lineHeight: Number(e.target.value) })}
+                    />
+                    <output>{props.settings.lineHeight.toFixed(2)}</output>
+                  </label>
+                </section>
+                <section
+                  className="reader-mobile-setting-group"
+                  aria-labelledby="reader-width-label"
+                >
+                  <span id="reader-width-label" className="reader-mobile-setting-label">
+                    正文宽度
+                  </span>
+                  <div
+                    className="reader-mobile-setting-options reader-mobile-setting-options-two"
+                    role="group"
+                    aria-label="正文宽度"
+                  >
+                    {(["narrow", "wide"] as const).map((contentWidth) => (
+                      <button
+                        type="button"
+                        key={contentWidth}
+                        className={`reader-mobile-setting-option ${props.settings.contentWidth === contentWidth ? "is-active" : ""}`}
+                        onClick={() => reader.setSettings({ contentWidth })}
+                        aria-pressed={props.settings.contentWidth === contentWidth}
+                      >
+                        <span>{contentWidth === "narrow" ? "舒适" : "宽屏"}</span>
+                        {props.settings.contentWidth === contentWidth && (
+                          <Check className="reader-icon" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </>
             )}
             {props.fixedLayout && (
@@ -243,40 +275,12 @@ export function ReaderSettingsSheet(props: {
             )}
           </div>
           {!fixed && (
-            <div hidden={mobile && tab !== "typography"}>
+            <div hidden={tab !== "typography"}>
               <ReaderTypographySettings
                 settings={props.settings}
                 txtPaged={props.txt && props.settings.layout === "paged"}
                 fixedLayout={props.fixedLayout || props.comicMode}
               />
-              <section
-                className="reader-mobile-setting-group"
-                aria-labelledby="reader-cjk-font-family-label"
-              >
-                <span id="reader-cjk-font-family-label" className="reader-mobile-setting-label">
-                  中文字体
-                </span>
-                <div
-                  className="reader-mobile-setting-options reader-mobile-font-options"
-                  role="group"
-                  aria-label="中文字体"
-                >
-                  {READER_CJK_FONT_OPTIONS.map((font) => (
-                    <button
-                      type="button"
-                      key={font.id}
-                      className={`reader-mobile-setting-option reader-mobile-font-option ${props.settings.fontFamily === font.id ? "is-active" : ""}`}
-                      onClick={() => reader.setSettings({ fontFamily: font.id })}
-                      aria-pressed={props.settings.fontFamily === font.id}
-                    >
-                      <strong style={{ fontFamily: font.stack }}>阅</strong>
-                      <span>{font.label}</span>
-                      <small>{font.description}</small>
-                      {props.settings.fontFamily === font.id && <Check className="reader-icon" />}
-                    </button>
-                  ))}
-                </div>
-              </section>
               <section
                 className="reader-mobile-setting-group"
                 aria-labelledby="reader-latin-font-family-label"
@@ -307,103 +311,8 @@ export function ReaderSettingsSheet(props: {
                   ))}
                 </div>
               </section>
-              <section className="reader-mobile-setting-group" aria-labelledby="reader-width-label">
-                <span id="reader-width-label" className="reader-mobile-setting-label">
-                  正文宽度
-                </span>
-                <div
-                  className="reader-mobile-setting-options reader-mobile-setting-options-two"
-                  role="group"
-                  aria-label="正文宽度"
-                >
-                  {(["narrow", "wide"] as const).map((contentWidth) => (
-                    <button
-                      type="button"
-                      key={contentWidth}
-                      className={`reader-mobile-setting-option ${props.settings.contentWidth === contentWidth ? "is-active" : ""}`}
-                      onClick={() => reader.setSettings({ contentWidth })}
-                      aria-pressed={props.settings.contentWidth === contentWidth}
-                    >
-                      <span>{contentWidth === "narrow" ? "舒适" : "宽屏"}</span>
-                      {props.settings.contentWidth === contentWidth && (
-                        <Check className="reader-icon" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </section>
             </div>
           )}
-          <div hidden={mobile && tab !== "tools"}>
-            <section className="reader-mobile-setting-group" aria-label="阅读操作">
-              <button
-                type="button"
-                className="ui-btn ui-btn-lg ui-btn-default"
-                onClick={props.onAddAnnotation}
-              >
-                <MessageSquarePlus className="reader-icon" />
-                添加阅读笔记
-              </button>
-              <button
-                type="button"
-                className="ui-btn ui-btn-lg ui-btn-default"
-                aria-pressed={props.bookmarked}
-                onClick={() => reader.toggleBookmark()}
-              >
-                <Bookmark className="reader-icon" />
-                {props.bookmarked ? "移除当前位置书签" : "标记当前位置"}
-              </button>
-              <button
-                type="button"
-                className="ui-btn ui-btn-lg ui-btn-default"
-                onClick={() => {
-                  props.onClose();
-                  props.onInstall();
-                }}
-              >
-                <Download className="reader-icon" />
-                安装与离线
-              </button>
-            </section>
-            <section
-              className="reader-mobile-setting-group reader-mobile-setting-group-actions"
-              aria-labelledby="reader-actions-label"
-            >
-              <span id="reader-actions-label" className="reader-mobile-setting-label">
-                更多操作
-              </span>
-              <div className="reader-mobile-action-list">
-                <button
-                  type="button"
-                  onClick={() => {
-                    props.onClose();
-                    props.onOpenDocument();
-                  }}
-                  disabled={props.documentHandoffBusy}
-                >
-                  <FileText className="reader-icon" />
-                  <span>{props.documentHandoffBusy ? "正在交接…" : "交给 Document Studio"}</span>
-                  <ArrowUpRight className="reader-icon" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    props.onClose();
-                    void props.fullscreen.toggle();
-                  }}
-                  disabled={!props.fullscreen.supported}
-                >
-                  {props.fullscreen.isFullscreen ? (
-                    <Minimize2 className="reader-icon" />
-                  ) : (
-                    <Maximize2 className="reader-icon" />
-                  )}
-                  <span>{props.fullscreen.isFullscreen ? "退出全屏" : "进入全屏"}</span>
-                  <ChevronRight className="reader-icon" />
-                </button>
-              </div>
-            </section>{" "}
-          </div>
         </div>
       </section>
     </ReaderSheet>

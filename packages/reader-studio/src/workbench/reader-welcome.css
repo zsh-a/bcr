@@ -8,15 +8,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px 24px;
   padding: 20px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--read-raised);
 }
-.reader-welcome-label {
-  color: var(--color-accent);
-  font-size: 12px;
+.reader-welcome-art {
+  width: 96px;
+  color: var(--read-accent);
 }
 .reader-welcome h2 {
   margin: 4px 0 8px;
@@ -42,12 +42,32 @@
     padding: 8px 16px;
     gap: 4px;
   }
-  .reader-welcome-label,
+  .reader-welcome-art,
   .reader-welcome p {
     display: none;
   }
   .reader-welcome h2 {
     font-size: 18px;
     margin: 0;
+  }
+}
+@media (width <= 860px) {
+  .reader-welcome {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .reader-welcome-art {
+    width: 64px;
+  }
+  .reader-welcome-art + div {
+    flex: 1;
+    min-width: 170px;
+  }
+  .reader-welcome h2 {
+    font-size: 19px;
+    margin: 0 0 4px;
+  }
+  .reader-welcome p {
+    font-size: 13px;
   }
 }

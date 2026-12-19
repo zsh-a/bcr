@@ -11,7 +11,7 @@
   flex-direction: column;
 }
 
-/* 标题行：只有标题，占满整行；视图与工具退到下方文档工具行，长标题不再被控件压成半截。 */
+/* 标题独占文档列，视图和工具由顶部工具栏承载。 */
 .knowledge-editor-head {
   display: flex;
   align-items: center;
@@ -113,7 +113,7 @@
   color: var(--color-accent);
 }
 
-/* 文档工具行：左列标签 chips / 集合 / 字符数，右列视图分段、写作工具与笔记操作。 */
+/* 标题下显示属性摘要与字数，移动端同时显示保存状态。 */
 .knowledge-editor-meta {
   display: flex;
   align-items: center;
@@ -133,10 +133,7 @@
 }
 
 .knowledge-collection-select {
-  max-width: 200px;
-  height: 26px;
-  padding: 0 var(--space-2);
-  border: 0;
+  padding-block: 0;
   background: transparent;
   color: var(--color-muted);
   font-family: var(--font-sans);
@@ -152,7 +149,7 @@
   background: var(--color-surface);
 }
 
-/* 标签：安静的 11px 弱化行，去掉等宽与强调色；无标签时只有「+ 标签」。 */
+/* 属性面板中的标签随可用宽度换行。 */
 .knowledge-tags {
   display: flex;
   align-items: center;
@@ -305,7 +302,7 @@
   border-left: 2px solid var(--color-accent);
   padding-left: var(--space-4);
   color: var(--color-muted);
-  font-style: italic;
+  font-style: normal;
 }
 
 .knowledge-body .cm-line.knowledge-live-code {
@@ -529,3 +526,59 @@
 }
 @import "./codeTools.css";
 @import "./tableEditing.css";
+
+.knowledge-editor:not([data-source]) .cm-line:not(.knowledge-live-code):has(> br:only-child) {
+  line-height: 1;
+}
+.knowledge-editor .knowledge-inline-link {
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 42%, transparent);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+.knowledge-editor .knowledge-selection-tools.cm-tooltip {
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+.knowledge-editor .cm-editor:not(:focus-within) .knowledge-selection-tools.cm-tooltip {
+  visibility: hidden;
+}
+.knowledge-selection-tools button {
+  font: 500 var(--text-sm) var(--font-sans);
+  color: var(--color-text);
+  cursor: pointer;
+  min-width: var(--h-control);
+  height: var(--h-control);
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.knowledge-selection-tools button:hover {
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+}
+.knowledge-selection-tools button:first-child {
+  font-weight: 800;
+}
+.knowledge-selection-tools button:nth-child(2) {
+  font-style: italic;
+}
+.knowledge-selection-tools button:nth-child(3) {
+  text-decoration: line-through;
+}
+.knowledge-selection-tools button:nth-child(4) {
+  font-family: var(--font-mono);
+}
+@media (pointer: coarse) {
+  .knowledge-selection-tools button {
+    min-width: var(--h-hit-target);
+    height: var(--h-hit-target);
+  }
+}

@@ -224,7 +224,7 @@ try {
       selection.addRange(range);
     });
   await page.getByRole("button", { name: "写笔记", exact: true }).click();
-  const note = page.getByRole("dialog", { name: "把这一刻留下来", exact: true });
+  const note = page.getByRole("dialog", { name: "添加批注", exact: true });
   await note.waitFor();
   assert.match(await note.innerText(), /Readable page 1/);
   await page.getByRole("button", { name: "取消添加笔记", exact: true }).click();

@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { launchEphemeralBrowser, collectPageErrors, ensureShots } from "./lib/browser.mjs";
 
@@ -193,7 +194,7 @@ try {
   await tools().getByRole("button", { name: "复制代码", exact: true }).click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "未闭合🙂\n");
   assert.equal(await tools().getByLabel("代码块语言", { exact: true }).inputValue(), "unknown");
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await setSource(page);
   assert.equal(await tools().count(), 0);
   await page.getByRole("button", { name: "编辑", exact: true }).click();
   await replaceBody(fixture);

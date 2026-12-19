@@ -29,6 +29,13 @@ export async function openBookMenu(page, title, { touch = false } = {}) {
   return menu;
 }
 
+export async function openShelf(page) {
+  await page
+    .locator(".reader-library-quick")
+    .getByRole("button", { name: "管理书库", exact: true })
+    .click();
+}
+
 export async function libraryTool(page, name) {
   const panel = page.locator(".reader-library-quick");
   await panel.getByRole("button", { name: "书库操作", exact: true }).click();

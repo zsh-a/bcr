@@ -1,4 +1,4 @@
-import { libraryTool, openBookMenu } from "./lib/reader-library.mjs";
+import { openLibrary, openShelf, openBookMenu } from "./lib/reader-library.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium, devices } from "playwright";
@@ -15,11 +15,6 @@ async function attachStore(page) {
       )
     );
   });
-}
-async function openLibrary(page) {
-  await page.getByLabel("阅读内容", { exact: true }).waitFor();
-  const button = page.getByRole("button", { name: "打开书库", exact: true });
-  if (await button.isVisible()) await button.click();
 }
 const files = ["First", "Second", "Third"].map((name) => ({
   name: `${name}.txt`,
@@ -66,7 +61,7 @@ try {
   await openLibrary(page);
   await page.getByLabel("筛选书名或作者", { exact: true }).waitFor();
   await attachStore(page);
-  await libraryTool(page, "管理书库");
+  await openShelf(page);
   const management = page.locator(".reader-library-full");
   await management.getByLabel("仅收藏", { exact: true }).check();
   await page.waitForFunction(
@@ -97,6 +92,7 @@ try {
   assert.deepEqual(counts, [27, 27, 26]);
   await page.getByText("已显示 80 个结果，可继续加载更多。", { exact: true }).waitFor();
   await page.getByRole("button", { name: "关闭搜索结果", exact: true }).click();
+  await openLibrary(page);
   await page.locator(".reader-book-row").filter({ hasText: "第一册（已改名）" }).click();
   await page.getByRole("button", { name: "调整阅读进度", exact: true }).click();
   await page.getByRole("button", { name: "从进度条前往 第二章 结束", exact: true }).click();
@@ -129,7 +125,7 @@ try {
     return { id: state.activeBookId, locator: state.progressByBook[state.activeBookId].locator };
   });
   await openLibrary(page);
-  await libraryTool(page, "管理书库");
+  await openShelf(page);
   await management.getByRole("button", { name: "批量管理", exact: true }).click();
   await page.getByRole("button", { name: "选择 Second", exact: true }).click();
   await page.getByRole("button", { name: "选择 Third", exact: true }).click();

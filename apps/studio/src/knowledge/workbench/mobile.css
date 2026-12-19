@@ -9,7 +9,7 @@
   .ui-app-toolbar.knowledge-toolbar {
     height: auto;
     min-height: 56px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0;
     padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px
       max(8px, env(safe-area-inset-left));
@@ -122,7 +122,7 @@
 
   .knowledge-document-toolbar .knowledge-segmented button {
     flex: 1;
-    min-width: 48px;
+    min-width: 44px;
     min-height: 48px;
     padding-inline: 8px;
     font-size: 13px;
@@ -133,39 +133,16 @@
     color: var(--color-accent);
   }
 
-  .knowledge-document-toolbar .knowledge-tools-modes {
-    display: block;
-  }
   .knowledge-tools-menu .knowledge-chip-group button {
     min-width: 44px;
     min-height: 44px;
     font-size: 13px;
   }
-  .knowledge-document-toolbar .knowledge-segmented [data-mode="source"] {
-    display: none;
-  }
-
-  .knowledge-toolbar:has(.knowledge-mode-controls) .knowledge-mobile-title {
-    display: none;
-  }
-
-  .knowledge-toolbar:has(.knowledge-mode-controls[data-view="read"]) .knowledge-document-toolbar {
-    order: 0;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .knowledge-document-toolbar .knowledge-mode-controls[data-view="read"] {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .knowledge-mode-controls[data-view="read"] :is([data-mode="source"], .knowledge-editing-tool) {
+  .knowledge-mode-controls[data-view="read"] .knowledge-editing-tool {
     display: none;
   }
 
   .knowledge-content {
-    padding-bottom: 8px;
     scroll-padding-block: 20px;
   }
 
@@ -234,7 +211,7 @@
   }
 
   .knowledge-library-sheet .knowledge-sidebar-heading .ui-icon-btn {
-    min-width: 48px;
+    min-width: 44px;
     min-height: 48px;
   }
 
@@ -357,7 +334,7 @@
   }
 
   .knowledge-library-sheet .knowledge-folder-move {
-    width: 48px;
+    width: 44px;
     height: 52px;
   }
 
@@ -384,5 +361,19 @@
   .knowledge-context-drawer .knowledge-property-controls .knowledge-tag-chip {
     padding-inline: 12px;
     font-size: 14px;
+  }
+}
+
+@media (width <= 360px) {
+  .knowledge-toolbar > .ui-icon-btn,
+  .knowledge-toolbar .knowledge-tools > button {
+    width: 44px;
+    min-width: 44px;
+  }
+  .knowledge-toolbar .knowledge-document-toolbar .knowledge-mode-controls {
+    gap: 0;
+  }
+  .knowledge-toolbar .knowledge-segmented button {
+    padding-inline: var(--space-1);
   }
 }

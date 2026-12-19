@@ -1,61 +1,96 @@
-/* ---------- 引用 ---------- */
-
 .knowledge-citations {
-  max-width: var(--content-max);
-  margin: var(--space-5) auto;
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.knowledge-citations h2 {
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-}
-
-.knowledge-citations h2 span {
-  color: var(--color-accent);
-  margin-left: var(--space-2);
-}
-
-.knowledge-citations p {
-  color: var(--color-faint);
-  font-size: var(--text-xs);
-  margin: var(--space-2) 0 0;
-}
-
-.knowledge-citations details {
-  border-top: 1px solid var(--color-border);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
+  width: 100%;
+  margin: 0 0 var(--space-5);
   font-size: var(--text-sm);
+  color: var(--color-muted);
 }
-
-.knowledge-citations summary {
+.knowledge-source {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+.knowledge-source details {
+  min-width: 0;
+  flex: 1;
+}
+.knowledge-source summary,
+.knowledge-source a,
+.knowledge-citations > button {
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--h-control-lg);
 }
-
-.knowledge-citations summary span {
-  color: var(--color-faint);
-  margin-left: var(--space-2);
+.knowledge-source summary::-webkit-details-marker {
+  display: none;
+}
+.knowledge-source summary span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.knowledge-source summary svg {
+  flex: none;
+}
+.knowledge-source summary::after {
+  content: "⌄";
   font-size: var(--text-xs);
 }
-
-.knowledge-citations blockquote {
+.knowledge-source details[open] summary::after {
+  transform: rotate(180deg);
+}
+.knowledge-source blockquote {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin: 0;
+}
+.knowledge-source summary small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-muted);
-  margin: var(--space-4) 0;
+  font-size: var(--text-xs);
+  margin-top: var(--space-1);
 }
-
-.knowledge-citations a {
+.knowledge-source details[open] summary small {
+  display: none;
+}
+.knowledge-source summary:has(small) {
+  padding-block: var(--space-2);
+}
+.knowledge-source details > small {
+  display: block;
+  margin: var(--space-2) 0 var(--space-4);
+}
+.knowledge-source a,
+.knowledge-citations > button {
   color: var(--color-accent);
+  flex: none;
+  text-decoration: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  padding: 0;
 }
-
+.knowledge-source :is(summary, a):hover,
+.knowledge-citations > button:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .knowledge-source :is(summary, a),
+  .knowledge-citations > button {
+    min-height: var(--h-hit-target);
+  }
+}
 /* ---------- 空状态 ---------- */
 
 .knowledge-empty {
-  max-width: var(--content-max);
+  max-width: var(--prose-width);
   margin: 0 auto;
   padding: clamp(calc(1.5 * var(--space-8)), 10vh, calc(3 * var(--space-8))) var(--space-8);
 }
@@ -64,9 +99,9 @@
   font-family: var(--font-sans);
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  margin: var(--space-6) 0;
+  margin: var(--space-5) 0 var(--space-3);
 }
 
 .knowledge-empty p {
@@ -81,4 +116,17 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+.knowledge-empty-art {
+  width: 96px;
+  color: var(--color-accent);
+}
+@media (width <= 720px) {
+  .knowledge-empty {
+    padding: clamp(var(--space-5), 10vh, 80px) var(--space-5);
+  }
+  .knowledge-empty h2 {
+    font-size: var(--text-xl);
+  }
 }

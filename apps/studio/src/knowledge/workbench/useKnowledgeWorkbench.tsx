@@ -69,6 +69,8 @@ export function useKnowledgeWorkbench() {
       !ready || busy || store.syncing ? "知识库正在加载、保存或同步，请完成后再更新。" : null,
     save: () => store.flush(),
   });
+  const [summary, setSummary] = useState(false);
+  const [tag, setTag] = useState("");
   const [query, setQuery] = useState(""),
     [collection, setCollection] = useState("");
   const [panel, setPanel] = useState<"sync" | "history" | "trash" | "restore" | "conflicts" | null>(
@@ -161,9 +163,9 @@ export function useKnowledgeWorkbench() {
     if (focusMode) setDrawer(false);
   }, [focusMode]);
   useLayoutEffect(() => {
-    if (note && content.current)
+    if (active && note && content.current)
       content.current.scrollTop = scrollPositions.current.get(note.id) ?? 0;
-  }, [note?.id]);
+  }, [active, note?.id]);
   useEffect(() => {
     let live = true;
     void store.ready.then(
@@ -273,9 +275,10 @@ export function useKnowledgeWorkbench() {
     return notes;
   }, [notes, state.notes, view, workbench.state.favorites, workbench.state.recent]);
   const filtered = useMemo(() => {
+    const scoped = tag ? listed.filter((item) => item.tags.includes(tag)) : listed;
     // The unfiltered tree needs no retrieval scan, score allocation or sort on saves.
-    if (!query.trim() && !collection) return listed;
-    const matches = searchKnowledge(listed, query, {
+    if (!query.trim() && !collection) return scoped;
+    const matches = searchKnowledge(scoped, query, {
       collectionId: collection,
       limit: notes.length,
     }).hits.map(({ note }) => note);
@@ -284,7 +287,7 @@ export function useKnowledgeWorkbench() {
       matches.sort((a, b) => (positions.get(a.id) ?? 0) - (positions.get(b.id) ?? 0));
     }
     return matches;
-  }, [listed, query, collection, notes.length, view, workbench.state.recent]);
+  }, [listed, tag, query, collection, notes.length, view, workbench.state.recent]);
   const pending = pendingCount(state);
   const run = async (action: () => Promise<void>) => {
     if (busy || !ready) return;
@@ -560,6 +563,8 @@ export function useKnowledgeWorkbench() {
   const locked = !!note && state.conflicts.some((c) => c.kind === "note" && c.key === note.id);
   const favorite = !!note && workbench.state.favorites.includes(note.id);
   const clearFilters = () => {
+    setTag("");
+    setSummary(false);
     setQuery("");
     setCollection("");
     setView("all");
@@ -606,6 +611,11 @@ export function useKnowledgeWorkbench() {
     message,
     setMessage,
     busy,
+    summary,
+    setSummary,
+    tag,
+    setTag,
+    listed,
     query,
     setQuery,
     collection,

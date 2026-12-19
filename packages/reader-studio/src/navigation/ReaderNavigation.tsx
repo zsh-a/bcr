@@ -1,3 +1,4 @@
+import { useResearchCapture } from "@bcr/react";
 import { currentTxtChapter } from "../content/txtChapters";
 import { VirtualSectionList } from "../reading/VirtualSectionList";
 import { SECTION_WINDOW_THRESHOLD } from "../reading/VirtualPublicationSections";
@@ -25,7 +26,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ReaderAnnotation, ReaderBook, ReaderBookmark } from "@bcr/reader-core";
-import { percentageForLocator } from "@bcr/reader-core";
+import { percentageForLocator, sameLocator } from "@bcr/reader-core";
 import { ReaderRecordEditor } from "../library/ReaderRecordEditor";
 import { ReaderBookmarkExport } from "./ReaderBookmarkExport";
 import { percent } from "../reading/readerPresentation";
@@ -43,7 +44,13 @@ import { ReaderJumpBack } from "./ReaderJumpBack";
 import { PdfPageBrowser } from "./PdfPageBrowser";
 
 type NavigationPanel = "toc" | "pages" | "bookmarks" | "notes";
-interface NavigationState {
+interface ReadingTools {
+  onAnnotate: () => void;
+  fullscreen: import("../workbench/useReaderPlatform").ReaderFullscreenState;
+}
+interface NavigationState extends ReadingTools {
+  excerpt: ReaderAnnotation | null;
+  setExcerpt: (value: ReaderAnnotation | null) => void;
   panel: NavigationPanel;
   setPanel: (panel: NavigationPanel) => void;
   open: boolean;
@@ -57,7 +64,7 @@ interface NavigationState {
   setCollapsed: (ids: ReadonlySet<string>) => void;
 }
 const NavigationContext = createContext<NavigationState | null>(null);
-function useReadingNavigation(): NavigationState {
+export function useReadingNavigation(): NavigationState {
   const state = useContext(NavigationContext);
   if (!state) throw new Error("Reader navigation requires ReaderNavigationProvider");
   return state;
@@ -75,9 +82,12 @@ function initialCollapsed(book: ReaderBook): ReadonlySet<string> {
   return next;
 }
 
-export function ReaderNavigationProvider(props: { book: ReaderBook; children: ReactNode }) {
+export function ReaderNavigationProvider(
+  props: ReadingTools & { book: ReaderBook; children: ReactNode },
+) {
   const defaultPanel =
     props.book.source.format === "pdf" && !props.book.toc?.length ? "pages" : "toc";
+  const [excerpt, setExcerpt] = useState<ReaderAnnotation | null>(null);
   const [panel, setPanel] = useState<NavigationPanel>(defaultPanel);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -87,6 +97,7 @@ export function ReaderNavigationProvider(props: { book: ReaderBook; children: Re
   const pinned = useReader((state) => state.settings.tocPinned ?? false);
   const mobile = useReaderMobile();
   useEffect(() => {
+    setExcerpt(null);
     setPanel(defaultPanel);
     setOpen(false);
     setQuery("");
@@ -96,6 +107,10 @@ export function ReaderNavigationProvider(props: { book: ReaderBook; children: Re
     if (pinned && !mobile) setOpen(false);
   }, [pinned, mobile]);
   const state: NavigationState = {
+    excerpt,
+    setExcerpt,
+    onAnnotate: props.onAnnotate,
+    fullscreen: props.fullscreen,
     panel,
     setPanel,
     open,
@@ -189,7 +204,6 @@ export function MobileReadingBar(props: {
   };
 }) {
   const activeSectionId = useReader((state) => state.activeSectionId);
-  const progress = useReader((state) => state.progressByBook[props.book.id]?.percentage ?? 0);
   const query = useReader((state) => state.query);
   const mobile = useReaderMobile();
   const navigation = useReadingNavigation();
@@ -226,6 +240,7 @@ export function MobileReadingBar(props: {
   return (
     <>
       <nav
+        data-single={(!props.pagination && navigationCount === 1) || undefined}
         className={`reader-mobile-nav ${mobile && query.trim() ? "is-search" : ""}`}
         aria-label={mobile && query.trim() ? "搜索结果导航" : "阅读导航"}
       >
@@ -275,9 +290,6 @@ export function MobileReadingBar(props: {
               <ChevronRight className="reader-icon" />
               {mobile && <span>下{stepUnit}</span>}
             </button>
-            <div className="reader-mobile-nav-progress" aria-hidden="true">
-              <span style={{ width: `${progress * 100}%` }} />
-            </div>
             {!mobile && <ReaderHistoryBar />}
           </>
         )}
@@ -305,9 +317,15 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
   const tocPinned = useReader((state) => state.settings.tocPinned ?? false);
   const activeSectionId = useReader((state) => state.activeSectionId);
   const progress = useReader((state) => state.progressByBook[props.book.id]?.percentage ?? 0);
+  const locator = useReader((state) => state.progressByBook[props.book.id]?.locator);
   const bookmarks = useReader((state) => state.bookmarksByBook[props.book.id] ?? EMPTY_BOOKMARKS);
   const annotations = useReader(
     (state) => state.annotationsByBook[props.book.id] ?? EMPTY_ANNOTATIONS,
+  );
+  const research = useResearchCapture();
+  const [filter, setFilter] = useState("");
+  const filtered = annotations.filter(
+    (item) => !filter || item.color === filter || item.locator.sectionId === filter,
   );
   const chapter = currentTxtChapter(props.book, activeSectionId);
   const current =
@@ -396,6 +414,18 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
           )}
         </button>
       </div>
+      {navigation.fullscreen.supported && (
+        <button
+          type="button"
+          className="ui-btn reader-full-mobile"
+          onClick={() => {
+            onNavigate();
+            void navigation.fullscreen.toggle();
+          }}
+        >
+          {navigation.fullscreen.isFullscreen ? "退出全屏" : "进入全屏"}
+        </button>
+      )}
       <div className="reader-mobile-sheet-tabs" role="tablist" aria-label="阅读导航分类">
         {tabs.map((tab) => (
           <button
@@ -535,6 +565,11 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
           aria-labelledby={`${tabPrefix}-tab-bookmarks`}
         >
           <div className="reader-mobile-sheet-scroll">
+            <button className="ui-btn" onClick={() => reader.toggleBookmark()}>
+              {locator && bookmarks.some((b) => sameLocator(b.locator, locator))
+                ? "移除当前位置书签"
+                : "标记当前位置"}
+            </button>
             <ReaderBookmarkExport book={props.book} bookmarks={bookmarks} />
             {bookmarks.length > 0 ? (
               <div className="reader-mobile-saved-list">
@@ -575,7 +610,7 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
               <MobileNavigationEmpty
                 icon={<Bookmark className="reader-icon" />}
                 message="还没有书签"
-                hint="在阅读设置的「工具」中标记当前位置，随时回来。"
+                hint="标记当前位置，随时回到这里。"
               />
             )}
           </div>
@@ -589,12 +624,49 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
           aria-labelledby={`${tabPrefix}-tab-notes`}
         >
           <div className="reader-mobile-sheet-scroll">
+            <button
+              className="ui-btn"
+              onClick={() => {
+                onNavigate();
+                navigation.onAnnotate();
+              }}
+            >
+              添加阅读笔记
+            </button>
             {annotations.length > 0 ? (
               <div className="reader-mobile-saved-list">
-                {[...annotations]
+                <div className="reader-mark-filters">
+                  <select
+                    aria-label="筛选标记与笔记"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">全部标记与笔记</option>
+                    <option value="amber">琥珀色</option>
+                    <option value="mint">薄荷色</option>
+                    <option value="rose">蔷薇色</option>
+                    {Array.from(
+                      new Map(annotations.map((a) => [a.locator.sectionId, a.label])),
+                      ([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <button type="button" onClick={() => exportAnnotations(props.book, annotations)}>
+                    导出全部
+                  </button>
+                </div>
+                {!filtered.length && <p>没有匹配的标记</p>}
+                {[...filtered]
                   .sort((a, b) => b.createdAt - a.createdAt)
                   .map((annotation) => (
-                    <div className="reader-mobile-saved-row" key={annotation.id}>
+                    <div
+                      className="reader-mobile-saved-row"
+                      key={annotation.id}
+                      data-ink={annotation.color}
+                    >
                       <button
                         type="button"
                         className="reader-mobile-saved-item"
@@ -606,10 +678,25 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
                         <MessageSquarePlus className="reader-icon" />
                         <span>
                           <strong>{annotation.label}</strong>
-                          <small>{annotation.note}</small>
+                          {annotation.locator.textAnchor && (
+                            <small>{annotation.locator.textAnchor.exact}</small>
+                          )}
+                          {annotation.note && <small>{annotation.note}</small>}
                         </span>
                         <ChevronRight className="reader-icon" />
                       </button>
+                      {research && annotation.locator.textAnchor && (
+                        <button
+                          className="reader-mark-add"
+                          aria-label="摘录到知识库"
+                          onClick={() => {
+                            onNavigate();
+                            navigation.setExcerpt(annotation);
+                          }}
+                        >
+                          ＋
+                        </button>
+                      )}
                       <ReaderRecordEditor bookId={props.book.id} record={annotation} />
                       <button
                         type="button"
@@ -625,8 +712,8 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
             ) : (
               <MobileNavigationEmpty
                 icon={<MessageSquarePlus className="reader-icon" />}
-                message="还没有笔记"
-                hint="选中正文后，在顶部操作栏添加你的想法。"
+                message="还没有标记与笔记"
+                hint="选中正文，即可标记或批注。"
               />
             )}
           </div>
@@ -634,6 +721,31 @@ function NavigationContent(props: { book: ReaderBook; pinned: boolean }) {
       )}
     </section>
   );
+}
+
+function exportAnnotations(book: ReaderBook, annotations: readonly ReaderAnnotation[]) {
+  const text = [...annotations]
+    .sort((a, b) => percentageForLocator(book, a.locator) - percentageForLocator(book, b.locator))
+    .map((item) =>
+      [
+        "## " + item.label,
+        item.locator.textAnchor?.exact
+          .split("\n")
+          .map((line) => "> " + line)
+          .join("\n"),
+        item.note,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    )
+    .join("\n\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(["# " + book.title + "\n\n" + text], { type: "text/markdown" }),
+  );
+  a.download = book.title + " · 读书笔记.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function MobileNavigationEmpty(props: { icon: ReactNode; message: string; hint: string }) {

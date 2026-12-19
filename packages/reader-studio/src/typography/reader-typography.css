@@ -127,10 +127,6 @@
   overflow-wrap: anywhere;
   font-size: var(--text-xs);
 }
-.reader-font-family-menu select {
-  width: auto;
-  max-width: 90px;
-}
 @media (max-width: 420px) {
   .reader-typography-fields {
     grid-template-columns: 1fr;

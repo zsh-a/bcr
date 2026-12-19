@@ -81,6 +81,7 @@ function recordSignature(item: ReaderBookmark | ReaderAnnotation): string {
   return JSON.stringify([
     item.label,
     "note" in item ? item.note : null,
+    "color" in item ? item.color : null,
     item.createdAt,
     locator.kind,
     locator.sectionId,

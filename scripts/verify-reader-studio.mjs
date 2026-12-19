@@ -235,8 +235,8 @@ await page.waitForFunction(
     previous,
   minimumFontSize,
 );
+await page.getByLabel("正文字体").selectOption({ label: "Noto 宋体" });
 await page.getByRole("button", { name: "排版", exact: true }).click();
-await page.getByRole("button", { name: /Noto 宋体/ }).click();
 const selectedFontFamily = await page
   .locator(".reader-prose")
   .first()
@@ -252,8 +252,9 @@ const selectedLatinFontFamily = await page
 if (!selectedLatinFontFamily.startsWith("Georgia")) {
   fail("移动端英文字体选择没有应用到阅读内容");
 }
-await page.getByRole("button", { name: /Noto 黑体/ }).click();
 await page.getByRole("button", { name: "Plex Sans" }).click();
+await page.getByRole("button", { name: "阅读", exact: true }).click();
+await page.getByLabel("正文字体").selectOption({ label: "Noto 黑体" });
 await page.getByRole("button", { name: "阅读", exact: true }).click();
 await page.getByRole("button", { name: "增大字号" }).click();
 await page.getByRole("button", { name: "增大字号" }).click();
@@ -368,7 +369,6 @@ if ((await page.locator(".reader-chapter-rail .reader-mobile-saved-item").count(
   fail("书签没有写入当前阅读会话");
 await page.getByRole("tab", { name: /笔记/u }).click();
 if ((await page.locator(".reader-chapter-rail .reader-mobile-saved-item").count()) === 0) {
-  await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
   await page.getByRole("button", { name: "添加阅读笔记" }).click();
   await page.getByLabel("笔记内容").fill("验证阅读会话恢复");
   await page.getByRole("button", { name: "保存笔记" }).click();
@@ -390,8 +390,7 @@ await page
     selection?.removeAllRanges();
     selection?.addRange(range);
   });
-await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
-await page.getByRole("button", { name: "添加阅读笔记" }).click();
+await page.getByRole("button", { name: "写笔记", exact: true }).click();
 if (!(await page.locator(".reader-annotation-composer").innerText()).includes("已锚定选段")) {
   fail("选中文本后新增笔记没有保存语义锚点");
 }

@@ -167,6 +167,9 @@ export function restoredAnnotations(
         normalizeAnnotation(book, {
           id: value["id"],
           label: value["label"],
+          ...(value.color === "amber" || value.color === "mint" || value.color === "rose"
+            ? { color: value.color }
+            : {}),
           note: value["note"].slice(0, 2_000),
           createdAt: value["createdAt"],
           updatedAt: Math.max(value["createdAt"], value["updatedAt"]),

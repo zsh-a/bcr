@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -43,11 +44,8 @@ async function mode(button) {
   await page.getByRole("button", { name: button, exact: true }).click();
   await page.waitForTimeout(150);
 }
-// 视图是编辑/源码/阅读的单选分段（data-source=on 显示原始 Markdown）；
-// 退出源码回到「编辑」，再点「源码」不会关闭。
 async function source(on) {
-  const button = page.getByRole("button", { name: "源码", exact: true });
-  if ((await button.getAttribute("aria-pressed")) !== String(on)) await mode(on ? "源码" : "编辑");
+  await setSource(page, on);
   assert.equal(
     await page.locator(".knowledge-editor").getAttribute("data-source"),
     on ? "on" : null,
@@ -88,7 +86,7 @@ try {
   await body().press("Control+End");
   await body().pressSequentially(" Extra sentence.");
   await saved();
-  // 视图模式：编辑 / 源码 / 阅读 单选分段（旧的预览/继续编辑/实时预览/独立源码开关已移除）。
+  // 编辑、阅读常驻；源码收进写作菜单。
   assert.equal(
     await page.locator('.knowledge-segmented[role="group"][aria-label="视图模式"]').count(),
     1,
@@ -110,14 +108,26 @@ try {
   assert.match(await body().innerText(), /Extra sentence\./);
   await saved();
   await source(true);
-  assert.equal(await pressed("源码"), "true");
+  assert.equal(
+    await page
+      .locator(".knowledge-tools-menu button")
+      .filter({ hasText: /^源码$/u })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   assert.match(await body().innerText(), /^# First/);
   await body().press("Control+z");
   assert.ok(!(await body().innerText()).includes("Extra sentence."), "undo works in source mode");
   await body().press("Control+y");
   assert.match(await body().innerText(), /Extra sentence\./);
   await source(false);
-  assert.equal(await pressed("源码"), "false");
+  assert.equal(
+    await page
+      .locator(".knowledge-tools-menu button")
+      .filter({ hasText: /^源码$/u })
+      .getAttribute("aria-pressed"),
+    "false",
+  );
   await body().focus();
   await body().press("Control+z");
   assert.ok(!(await body().innerText()).includes("Extra sentence."), "source mode preserves undo");
@@ -256,7 +266,7 @@ try {
   assert.ok(!raw.includes("{{"), "template variables are substituted");
   await source(false);
   // 编辑器溢出菜单：更多写作工具 -> .knowledge-tools-menu。
-  // 只留写作偏好；视图模式与源码在标题栏已有控件，宽容器下这里不重复出现。
+
   await page.getByRole("button", { name: "更多写作工具" }).click();
   const tools = page.locator(".knowledge-tools-menu");
   await tools.waitFor({ state: "visible" });
@@ -266,8 +276,8 @@ try {
   await tools.getByText("行高", { exact: true }).waitFor();
   assert.equal(
     await tools.getByRole("button", { name: "源码", exact: true }).count(),
-    0,
-    "视图分段不在工具菜单里重复（宽容器下分段常驻文档工具行）",
+    1,
+    "源码只在写作工具中出现一次",
   );
   await tools.getByText("插入模板", { exact: true }).click();
   await tools.getByRole("button", { name: "My template", exact: true }).click();

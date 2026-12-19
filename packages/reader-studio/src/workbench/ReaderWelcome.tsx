@@ -20,10 +20,30 @@ export function ReaderWelcome({ onImport }: { onImport: (files: readonly File[])
   if (hasBooks || dismissed) return null;
   return (
     <section className="reader-welcome" aria-label="开始阅读">
+      <svg
+        viewBox="0 0 104 72"
+        className="reader-welcome-art"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M52 61Q32 50 4 54L10 17Q35 12 52 27Q69 12 94 17L100 54Q72 50 52 61Z"
+          fill="var(--read-raised)"
+        />
+        <path d="M52 61V27M52 58Q32 42 11 49L16 11Q37 9 52 27Q67 9 88 11L93 49Q72 42 52 58" />
+        <path
+          d="M17 40L28 29L35 35L40 31L47 39M59 32Q70 22 83 22M59 38Q70 28 84 28M59 44Q70 34 85 34"
+          strokeOpacity=".66"
+        />
+        <circle cx="37" cy="24" r="3" fill="currentColor" />
+        <path d="M71 16L78 13V34L74 32L71 36Z" fill="var(--read-accent)" />
+      </svg>
       <div>
-        <span className="reader-welcome-label">你的随身书库</span>
-        <h2>带上你的第一本书</h2>
-        <p>导入 EPUB、PDF、TXT 等本地文件，随时继续阅读。</p>
+        <h2>从一本书开始</h2>
+        <p>支持 EPUB、PDF、TXT 等格式，自动记住阅读位置。</p>
       </div>
       <div className="reader-welcome-actions">
         <button

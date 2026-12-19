@@ -11,7 +11,6 @@ import {
   type CSSProperties,
 } from "react";
 import { createLocator, locatorAtPercentage, type ReaderBook } from "@bcr/reader-core";
-import type { ReaderRuntime } from "../runtime";
 import { PdfReaderView } from "./PdfReaderView";
 import { ChapterRail, MobileReadingBar } from "../navigation/ReaderNavigation";
 import { resolveReaderInternalLink, type ReaderInternalLinkTarget } from "../navigation/navigation";
@@ -38,21 +37,21 @@ import { useReaderMobile } from "../workbench/useReaderMobile";
 import { ComicReadingView } from "./ComicReadingView";
 import { settleReaderLayout } from "./readingRestore";
 
-export function ReadingView(props: {
-  runtime: ReaderRuntime;
+interface ReadingViewProps {
   book: ReaderBook;
   onToggleMobileChrome: () => void;
   onImport: (files: ReadonlyArray<File>) => void;
-}) {
-  const layout = useReader((state) => state.settings.layout);
-  const comic = useReader((state) => state.settings.books?.[props.book.id]?.comic);
+}
+
+export function ReadingView(props: ReadingViewProps) {
   const settings = useReader((state) => state.settings);
+  const comic = settings.books?.[props.book.id]?.comic;
   const comicMode =
     comic ??
     (props.book.source.format === "cbz" || props.book.rendition?.layout === "pre-paginated");
   const fonts = useReaderFonts(settings, props.book.source.format !== "pdf" && !comicMode);
   if (comicMode) return <ComicReadingView book={props.book} />;
-  return layout === "paged" && props.book.source.format !== "pdf" ? (
+  return settings.layout === "paged" && props.book.source.format !== "pdf" ? (
     <PagedReadingView
       key={props.book.id}
       book={props.book}
@@ -64,12 +63,7 @@ export function ReadingView(props: {
   );
 }
 
-function ContinuousReadingView(props: {
-  runtime: ReaderRuntime;
-  book: ReaderBook;
-  onToggleMobileChrome: () => void;
-  onImport: (files: ReadonlyArray<File>) => void;
-}) {
+function ContinuousReadingView(props: ReadingViewProps) {
   const mobile = useReaderMobile();
   const settings = useReader((state) => state.settings);
   const activeSectionId = useReader((state) => state.activeSectionId);

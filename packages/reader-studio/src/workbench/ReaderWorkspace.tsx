@@ -25,6 +25,7 @@ import { ReaderHistoryBar } from "../navigation/ReaderHistoryBar";
 import { ReaderProgressScrubber } from "../navigation/ReaderProgressScrubber";
 import { ReaderSelectionCapture } from "../reading/ReaderSelectionCapture";
 import { ReaderSearchInput } from "./ReaderChrome";
+import { shelfPreference } from "../library/shelfPreferences";
 import { LibraryPanel } from "../library/ReaderLibrary";
 import { ReaderNavigationProvider } from "../navigation/ReaderNavigation";
 import { ReaderWelcome } from "./ReaderWelcome";
@@ -35,14 +36,17 @@ export function ReaderWorkspace(props: {
   onLibraryControlsMount: (element: HTMLDivElement | null) => void;
   runtime: ReaderRuntime;
   onImport: (files: ReadonlyArray<File>) => void;
-  onOpenDocument: () => void;
-  documentHandoffBusy: boolean;
   onNotice: (message: string) => void;
   onToggleMobileChrome: () => void;
-  onInstall: () => void;
-  showInstall: boolean;
 }) {
   const mobile = useReaderMobile();
+  const [shelf, setShelf] = useState(
+    () => !location.search && shelfPreference("start") === "shelf",
+  );
+  const openShelf = () => {
+    if (sidebarOpen) reader.toggleSidebar();
+    setShelf(true);
+  };
   const sidebarOpen = useReader((state) => state.sidebarOpen);
   const searchOpen = useReader((state) => state.searchOpen);
   const settings = useReader((state) => state.settings);
@@ -75,16 +79,37 @@ export function ReaderWorkspace(props: {
     setAnnotationOpen(false);
   };
   return (
-    <ReaderNavigationProvider book={active}>
+    <ReaderNavigationProvider
+      book={active}
+      onAnnotate={() => void openAnnotationComposer()}
+      fullscreen={fullscreen}
+    >
       <div
         className={`reader-workspace ${sidebarOpen ? "sidebar-visible" : "sidebar-hidden"}`}
         style={
           { "--reader-navigation-width": `${settings.navigationWidth ?? 304}px` } as CSSProperties
         }
       >
+        <ReaderSheet
+          open={shelf}
+          onClose={() => setShelf(false)}
+          labelId="reader-library-manager-title"
+          className="reader-library-manager-layer"
+        >
+          <section className="reader-library-manager">
+            <LibraryPanel
+              mode="manage"
+              runtime={props.runtime}
+              onImport={props.onImport}
+              onClose={() => setShelf(false)}
+            />
+          </section>
+        </ReaderSheet>
         {!mobile && (
           <aside className="reader-sidebar" aria-label="本地书库">
-            {sidebarOpen && <LibraryPanel runtime={props.runtime} onImport={props.onImport} />}
+            {sidebarOpen && (
+              <LibraryPanel onShelf={openShelf} runtime={props.runtime} onImport={props.onImport} />
+            )}
           </aside>
         )}
         {mobile && (
@@ -94,7 +119,7 @@ export function ReaderWorkspace(props: {
             onClose={() => reader.toggleSidebar()}
           >
             <section className="reader-mobile-sheet reader-library-sheet">
-              <LibraryPanel runtime={props.runtime} onImport={props.onImport} />
+              <LibraryPanel onShelf={openShelf} runtime={props.runtime} onImport={props.onImport} />
             </section>
           </ReaderSheet>
         )}
@@ -126,15 +151,11 @@ export function ReaderWorkspace(props: {
             searchOpen && <SearchPanel hits={searchHits} searchRef={props.searchRef} />
           )}
           <ReaderToolbar
+            onShelf={openShelf}
             libraryControlsRef={props.onLibraryControlsMount}
             book={active}
             settings={active.source.format === "pdf" ? { ...settings, layout: "scroll" } : settings}
-            onAddAnnotation={openAnnotationComposer}
-            onOpenDocument={props.onOpenDocument}
-            documentHandoffBusy={props.documentHandoffBusy}
             fullscreen={fullscreen}
-            onInstall={props.onInstall}
-            showInstall={props.showInstall}
             onFocusReading={props.onToggleMobileChrome}
           />
           <ReaderSaveNotice runtime={props.runtime} />
@@ -158,7 +179,6 @@ export function ReaderWorkspace(props: {
             onSubmit={submitAnnotation}
           />
           <ReadingView
-            runtime={props.runtime}
             book={active}
             onToggleMobileChrome={props.onToggleMobileChrome}
             onImport={props.onImport}

@@ -243,7 +243,8 @@ try {
   assert.equal(await work.evaluate((node) => node.parentElement.open), false);
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.getByRole("button", { name: "定位当前笔记", exact: true }).click();
+    await page.getByRole("button", { name: "更多操作", exact: true }).click();
+    await page.getByRole("menuitem", { name: "定位当前笔记", exact: true }).click();
     const library = page.getByRole("dialog", { name: "笔记库", exact: true });
     await library.locator('.knowledge-file-note[aria-current="page"]').waitFor();
     await page.keyboard.press("Escape");

@@ -30,7 +30,7 @@ export function NoteResults({
   const virtualizer = useVirtualizer({
     count: notes.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => (query.trim() ? 78 : 62),
+    estimateSize: () => 80,
     getItemKey: (index) => notes[index]!.id,
     overscan: 5,
     rangeExtractor: (range) =>
@@ -55,7 +55,7 @@ export function NoteResults({
           const note = notes[row.index]!;
           const hit = query.trim() ? noteSearchHit(note, query) : null;
           const start = hit?.match ? Math.max(hit.previewRange.start, hit.match.start - 18) : 0;
-          const excerpt = hit ? note.body.slice(start, start + 100) : "";
+          const excerpt = note.body.slice(start, start + 100);
           const matchStart = hit?.match ? hit.match.start - start : -1;
           const matchEnd = hit?.match ? hit.match.end - start : -1;
           return (

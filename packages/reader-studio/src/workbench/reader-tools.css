@@ -498,8 +498,6 @@
   margin: 0;
 }
 
-.reader-mobile-saved-row,
-.reader-bookmark-row,
-.reader-annotation-row {
+.reader-mobile-saved-row {
   grid-template-columns: minmax(0, 1fr) 44px 44px;
 }

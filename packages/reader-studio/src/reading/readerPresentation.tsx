@@ -26,7 +26,7 @@ export function themeIcon(theme: ReaderTheme) {
 export function themeLabel(theme: ReaderTheme): string {
   if (theme === "night") return "夜间";
   if (theme === "sage") return "松石";
-  return "纸张";
+  return theme === "day" ? "白昼" : "纸张";
 }
 
 export function sourceIcon(format: ReaderBook["source"]["format"]) {

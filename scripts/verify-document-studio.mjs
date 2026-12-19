@@ -132,8 +132,8 @@ await page
 // Reader can publish its parsed projection back into Document as a durable,
 // refresh-safe handoff. The target should reopen the same source and expose
 // the projection as a completed Extract stage.
-await page.getByRole("button", { name: "打开阅读设置", exact: true }).click();
-await page.getByRole("button", { name: /交给 Document Studio/ }).click();
+await openActionMenu(page, "更多阅读操作");
+await page.getByRole("menuitem", { name: "交给 Document Studio", exact: true }).click();
 await page.locator(".document-studio").waitFor({ timeout: 20_000 });
 await page
   .locator(".document-job-card", { hasText: /field[- ]notes/iu })

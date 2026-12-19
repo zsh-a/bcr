@@ -109,7 +109,7 @@ Studio 的 `workspace.ts` 按会话的 ArtifactStore 身份共享 KnowledgeStore
 
 Agent 的 `session.ts` 只编排单次任务和会话快照，`toolExecution.ts` 统一授权、审批、权限复核、执行及结果转换，`surfaceEdit.ts` 维护编辑建议与真实保存回执。模型配置由 AgentHost 的 `settings` 实例持有；默认无存储的 Host 仍相互隔离。Studio 注入独立的连接配置与凭据存储适配器：地址、模型自动保存，凭据默认内存，用户可选择标签页或设备记忆。凭据服务不使用会话或工作区数据库，不进入业务导出。浏览器共享存储的隔离边界是 origin，而不是 React Host。
 
-`@bcr/research-core` 负责资料模型、引用核验、集合存储和备份。`apps/studio/src/research/` 编排跨应用导入、资料包和保存到知识库。`@bcr/diagram-core` 管理图表模型、图结构、草稿版本和 IndexedDB 存储，画布组件与渲染仍在 Studio。`@bcr/react` 的入口只导出 API，Runtime、任务和产物 hooks 分别在 `runtime.ts`、`tasks.ts`、`artifacts.ts`；旧 `useServices` 别名已移除，调用方统一使用 `useRuntime`。
+`@bcr/research-core` 负责资料模型、引用核验、集合存储和备份。`apps/studio/src/research/` 编排跨应用导入、资料包和保存到知识库。`@bcr/diagram-core` 管理图表模型、图结构、草稿版本和 IndexedDB 存储，画布组件与渲染仍在 Studio。`@bcr/react` 的入口只导出 API，Runtime、任务和产物 hooks 分别在 `runtime.ts`、`tasks.ts`、`artifacts.ts`。通过 `useRuntime` 访问当前运行时。
 
 Studio 的路由组装只负责路由表；`workbench/useSelection.ts` 适配 URL 中的文件与任务选择，Dock 和工作台面板均依赖此 Hook，不反向引用路由组装。Shell 的公共组件与 Studio 工作台面板分别维护。
 

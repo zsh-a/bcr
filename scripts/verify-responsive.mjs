@@ -124,6 +124,14 @@ async function openKnowledge() {
   await settle(200);
 }
 
+async function openRestore() {
+  if (page.url() !== knowledgeUrl) await openKnowledge();
+  const actions = await openActionMenu(page, "更多操作");
+  await actions.getByRole("menuitem", { name: "笔记库管理", exact: true }).click();
+  await actions.getByRole("menuitem", { name: "恢复 ZIP 备份", exact: true }).click();
+  await page.getByRole("dialog", { name: "恢复备份", exact: true }).waitFor();
+}
+
 /* ---------- 1. 320px reflow（WCAG 1.4.10） ---------- */
 
 await group("1. 320px reflow（WCAG 1.4.10，禁双向滚动）", async () => {
@@ -218,16 +226,22 @@ await group("2. 400% 缩放等效（320px + root 64px 核心功能可达）", as
   await page.keyboard.press("Escape");
   await page.locator("dialog.studio-search-dialog").waitFor({ state: "hidden" });
 
-  // 模式切换可点击：kb-main < 640 时分段控件收进 ⋯，仅 ⋯ 内视图模式可达
+  // 窄屏也能直接切换编辑和阅读；源码从写作工具进入。
   await openKnowledge();
-  await page.getByRole("button", { name: "更多写作工具" }).click();
-  const menu = page.locator(".knowledge-tools-menu");
-  await menu.getByRole("button", { name: "阅读", exact: true }).click();
+  const modes = page.getByRole("group", { name: "视图模式", exact: true });
+  const edit = modes.getByRole("button", { name: "编辑", exact: true });
+  await modes.getByRole("button", { name: "阅读", exact: true }).click();
   await page.locator(".knowledge-prose").waitFor({ state: "visible" });
-  await menu.getByRole("button", { name: "编辑", exact: true }).click();
+  await edit.click();
   await page.getByLabel("笔记正文").waitFor({ state: "visible" });
   await page.locator(".knowledge-prose").waitFor({ state: "detached" });
-  await page.getByRole("button", { name: "更多写作工具" }).click(); // 收起菜单
+  await page.getByRole("button", { name: "更多写作工具" }).click();
+  const menu = page.locator(".knowledge-tools-menu");
+  assert.equal(await menu.getByRole("button", { name: /^(编辑|阅读)$/u }).count(), 0);
+  await menu.getByRole("button", { name: "源码", exact: true }).click();
+  await page.locator('.knowledge-editor[data-source="on"]').waitFor();
+  await edit.click();
+  await page.locator(".knowledge-editor:not([data-source])").waitFor();
 
   // 文本不溢出
   await noHScroll("320px/64px knowledge");
@@ -333,7 +347,7 @@ await group("3. 连续拉伸 320→1920→320（无溢出 + 三态正确切换�
 
 /* ---------- 4. 容器查询断言（真实布局宽度跨阈值） ---------- */
 
-await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body）", async () => {
+await group("4. 窄侧栏与容器查询（kb-rail/kb-main/dock-panel/ui-body）", async () => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openKnowledge();
 
@@ -362,11 +376,11 @@ await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body�
   await setSideWidth("300px");
   await settle(320);
   const sideWide = await sideProbe();
-  assert(sideWide.width >= 220, `kb-side 基线宽度应 ≥220（${sideWide.width}）`);
+  assert(Math.abs(sideWide.width - 300) <= 1, `侧栏基线宽度应为 300px（${sideWide.width}）`);
   await setSideWidth("200px");
   await settle(320);
   const sideNarrow = await sideProbe();
-  assert(sideNarrow.width < 220, `kb-side 探针应跨过 220 阈值（${sideNarrow.width}）`);
+  assert(Math.abs(sideNarrow.width - 200) <= 1, `侧栏窄态宽度应为 200px（${sideNarrow.width}）`);
   for (const probe of [sideWide, sideNarrow]) {
     assert(probe.rowScrollWidth <= probe.rowWidth + 1, "列表行不应横向溢出");
     assert(probe.titleHeight <= probe.leading + 1, "列表标题应保持单行");
@@ -441,7 +455,7 @@ await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body�
       const toolbar = document.querySelector(".knowledge-toolbar");
       return {
         width: main.getBoundingClientRect().width,
-        segmented: segmented === null ? null : getComputedStyle(segmented).display,
+        segmented: segmented.getBoundingClientRect().width,
         toolbarHeight: toolbar.getBoundingClientRect().height,
         toolbarWidth: toolbar.clientWidth,
         toolbarScrollWidth: toolbar.scrollWidth,
@@ -465,12 +479,12 @@ await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body�
   await settle(320);
   const mainWide = await mainProbe();
   assert(mainWide.width >= 640, `kb-main 基线宽度应 ≥640（${mainWide.width}）`);
-  assert.notEqual(mainWide.segmented, "none", "kb-main 基线应显示视图模式分段");
+  assert(mainWide.segmented > 0, "kb-main 基线应显示视图模式分段");
   await setSidebarToken("900px");
   await settle(320);
   const mainNarrow = await mainProbe();
   assert(mainNarrow.width < 640, `kb-main 探针应跨过 640 阈值（${mainNarrow.width}）`);
-  assert.notEqual(mainNarrow.segmented, "none", "宽屏工具栏独立于正文容器，保留视图模式");
+  assert(mainNarrow.segmented > 0, "宽屏工具栏独立于正文容器，保留视图模式");
   for (const probe of [mainWide, mainNarrow]) {
     assert(probe.toolbarHeight <= 57, "工具栏应保持单行");
     assert(probe.toolbarScrollWidth <= probe.toolbarWidth + 1, "工具栏不应横向溢出");
@@ -542,12 +556,7 @@ await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body�
   );
 
   // ui-body < 400：表单 label 上置堆叠
-  await openKnowledge();
-  await page.getByRole("button", { name: "更多操作", exact: true }).click();
-  if (await page.getByRole("menuitem", { name: "笔记库管理", exact: true }).isVisible())
-    await page.getByRole("menuitem", { name: "笔记库管理", exact: true }).click();
-  await page.getByRole("menuitem", { name: "恢复 ZIP 备份", exact: true }).click();
-  await page.getByRole("dialog", { name: "恢复备份", exact: true }).waitFor();
+  await openRestore();
   const bodyProbe = (width) =>
     page.evaluate(async (value) => {
       const body = document.querySelector("dialog[open] .ui-dialog-body");
@@ -578,12 +587,7 @@ await group("4. 容器查询降级（kb-side/kb-rail/kb-main/dock-panel/ui-body�
 /* ---------- 5. 矮窗与安全区 ---------- */
 
 await group("5. 矮窗（1440×480）全屏 sheet + 安全区 max() 兜底", async () => {
-  await openKnowledge();
-  await page.getByRole("button", { name: "更多操作", exact: true }).click();
-  if (await page.getByRole("menuitem", { name: "笔记库管理", exact: true }).isVisible())
-    await page.getByRole("menuitem", { name: "笔记库管理", exact: true }).click();
-  await page.getByRole("menuitem", { name: "恢复 ZIP 备份", exact: true }).click();
-  await page.getByRole("dialog", { name: "恢复备份", exact: true }).waitFor();
+  await openRestore();
   await page.setViewportSize({ width: 1440, height: 480 });
   await settle(350);
   const sheet = await page.evaluate(() => {
@@ -630,8 +634,10 @@ await group("5. 矮窗（1440×480）全屏 sheet + 安全区 max() 兜底", asy
   // 安全区：env() 在桌面为 0，max() 应退到令牌下限（断言 padding 存在）
   await page.setViewportSize({ width: 320, height: 800 });
   await settle(350);
+  await page.getByRole("button", { name: "切换笔记列表", exact: true }).click();
+  await page.locator(".knowledge-library-sheet .knowledge-sidebar").waitFor();
   const safe = await page.evaluate(() => {
-    const side = document.querySelector(".knowledge-sidebar");
+    const side = document.querySelector(".knowledge-library-sheet .knowledge-sidebar");
     const toolbar = document.querySelector(".knowledge-toolbar");
     const px = (value) => Number.parseFloat(value);
     return {
@@ -648,6 +654,8 @@ await group("5. 矮窗（1440×480）全屏 sheet + 安全区 max() 兜底", asy
     `单行工具栏左右应有间距兜底（${safe.toolbarLeft}/${safe.toolbarRight}px）`,
   );
   await noHScroll("320×800 安全区检查");
+  await page.keyboard.press("Escape");
+  await page.locator(".knowledge-library-sheet").waitFor({ state: "hidden" });
 });
 
 /* ---------- 6. reduced-motion：形态过渡直达终端 ---------- */
@@ -739,12 +747,13 @@ await group("7. 「继续对话」浮标不遮挡知识库内容与工具栏", a
   assert(insets.bottom >= 20, `浮标底部安全区应 ≥20px（${insets.bottom}px）`);
 
   // 文档列底部避让区（设计契约）：≥64px，且必须盖住浮标探入内容区的完整深度。
-  // 后者才是真约束：只写死 64px 时页脚贴到文档底会钻进浮标左下角。
+  // 编辑列预留间距，滚动容器决定浮标遮挡的范围。
   const { clearance, floatInset } = await page.evaluate(() => {
     const content = document.querySelector(".knowledge-content");
+    const editor = content.querySelector(".knowledge-editor");
     const launcher = document.querySelector(".assistant-launcher");
     return {
-      clearance: Number.parseFloat(getComputedStyle(content).paddingBottom),
+      clearance: Number.parseFloat(getComputedStyle(editor).paddingBottom),
       floatInset: content.getBoundingClientRect().bottom - launcher.getBoundingClientRect().top,
     };
   });

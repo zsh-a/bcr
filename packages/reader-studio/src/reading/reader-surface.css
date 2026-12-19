@@ -39,10 +39,6 @@
   background: var(--color-raised);
   justify-content: center;
 }
-.reader-toolbar-actions-desktop .reader-annotation-toggle,
-.reader-toolbar-actions-desktop .reader-document-handoff {
-  display: none;
-}
 .reader-typography-fields input[type="checkbox"] {
   width: 20px;
   min-height: 20px;
@@ -96,7 +92,4 @@
 .reader-mobile-nav-step:disabled {
   cursor: not-allowed;
   opacity: 0.3;
-}
-.reader-mobile-nav-progress {
-  display: none;
 }

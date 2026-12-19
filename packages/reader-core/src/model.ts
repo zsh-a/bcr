@@ -147,6 +147,7 @@ export interface ReaderBookmark {
 
 /** A short user note anchored to the same semantic position as a bookmark. */
 export interface ReaderAnnotation {
+  readonly color?: "amber" | "mint" | "rose";
   readonly id: string;
   readonly label: string;
   readonly note: string;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { trackModuleRequests } from "./lib/modules.mjs";
-import { libraryTool, openBookMenu, openLibrary } from "./lib/reader-library.mjs";
+import { libraryTool, openShelf, openBookMenu, openLibrary } from "./lib/reader-library.mjs";
 
 const origin = new URL(process.env.BASE_URL ?? "http://127.0.0.1:5199").origin;
 const browser = await chromium.launch();
@@ -171,7 +171,7 @@ try {
       await session.detach();
       assert.equal(await menu.count(), 0, "scrolling gesture must cancel long press");
     }
-    await libraryTool(page, "管理书库");
+    await openShelf(page);
     const manager = page.locator(".reader-library-full");
     await manager
       .getByRole("button", { name: "更新后的甲册", exact: true })
@@ -180,6 +180,7 @@ try {
     await page.keyboard.press("Escape");
     assert(await manager.isVisible(), "closing child dialog preserves library management");
     await manager.getByRole("button", { name: "关闭书库管理", exact: true }).click();
+    await openLibrary(page);
     await libraryTool(page, "管理当前读物");
     await menu.waitFor();
     await page.keyboard.press("Escape");

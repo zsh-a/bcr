@@ -41,6 +41,7 @@ export {
   useResearchCapture,
   type ResearchCapture,
   type NoteCapture,
+  type CaptureReceipt,
   type ResearchCaptureService,
 } from "./research-capture";
 

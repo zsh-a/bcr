@@ -1,4 +1,4 @@
-import { libraryTool } from "./lib/reader-library.mjs";
+import { openShelf } from "./lib/reader-library.mjs";
 import assert from "node:assert/strict";
 import { launchEphemeralBrowser, collectPageErrors, ensureShots } from "./lib/browser.mjs";
 import { requireFrom } from "./lib/paths.mjs";
@@ -65,11 +65,16 @@ try {
   const quick = page.locator(".reader-library-quick");
   await quick.locator(".reader-book-row").first().waitFor();
   const card = await quick.locator(".reader-book-row").first().boundingBox();
-  assert(card.y < 160, "books should be available directly below the compact header and search");
+  const manage = await quick.getByRole("button", { name: "管理书库", exact: true }).boundingBox();
+  const gap = card.y - (manage.y + manage.height);
+  assert(
+    card.y <= 160 && gap >= 0 && gap <= 16,
+    "first book should follow the compact shelf shortcut",
+  );
   assert.equal(await quick.locator(".reader-dropzone").count(), 0);
   assert.doesNotMatch(await quick.innerText(), /OPFS|FTS5|PARSER|LOCAL ONLY/u);
   await page.screenshot({ path: `${shots}/reader-quick-library.png` });
-  await libraryTool(page, "管理书库");
+  await openShelf(page);
   const full = page.locator(".reader-library-full");
   await full.getByLabel("阅读状态筛选", { exact: true }).selectOption("unread");
   await full.getByLabel("书库排序", { exact: true }).selectOption("title");
@@ -78,7 +83,8 @@ try {
   assert.match(await full.getByRole("status").innerText(), /已选择 1 本/u);
   await full.getByRole("button", { name: "取消选择", exact: true }).click();
   await full.getByRole("button", { name: "关闭书库管理", exact: true }).click();
-  await quick.getByRole("button", { name: "收起书库", exact: true }).click();
+  await full.waitFor({ state: "hidden" });
+  assert(!(await quick.isVisible()), "closing the shelf returns directly to reading");
 
   await page.getByRole("button", { name: "打开阅读目录", exact: true }).click();
   const drawer = page.locator(".reader-navigation-layer[open]");

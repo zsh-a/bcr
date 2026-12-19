@@ -67,10 +67,14 @@ export function createReaderAnnotationsActions(port: ReaderStatePort) {
     });
   }
 
-  function addAnnotation(note: string, locator?: ReaderLocator): void {
+  function addAnnotation(
+    note: string,
+    locator?: ReaderLocator,
+    color?: ReaderAnnotation["color"],
+  ): void {
     const book = activeBook(getSnapshot());
     const trimmed = note.trim();
-    if (book === undefined || trimmed.length === 0) return;
+    if (book === undefined || (!trimmed && !(color && locator?.textAnchor))) return;
     const progress =
       locator === undefined
         ? (getSnapshot().progressByBook[book.id] ?? progressForLocator(book, firstLocator(book)))
@@ -78,7 +82,28 @@ export function createReaderAnnotationsActions(port: ReaderStatePort) {
     const current = getSnapshot().annotationsByBook[book.id] ?? [];
     const now = Date.now();
     const section = book.sections.find((candidate) => candidate.id === progress.locator.sectionId);
+    const previous =
+      color &&
+      current.find(
+        (item) =>
+          item.color &&
+          item.locator.sectionId === locator?.sectionId &&
+          item.locator.textAnchor?.start === locator?.textAnchor?.start &&
+          item.locator.textAnchor?.exact === locator?.textAnchor?.exact,
+      );
+    if (previous) {
+      update({
+        annotationsByBook: {
+          ...getSnapshot().annotationsByBook,
+          [book.id]: current.map((item) =>
+            item === previous ? { ...item, color: color!, updatedAt: now } : item,
+          ),
+        },
+      });
+      return;
+    }
     const annotation: ReaderAnnotation = {
+      ...(color ? { color } : {}),
       id: `annotation-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       label: section?.label ?? "阅读位置",
       note: trimmed.slice(0, 2_000),

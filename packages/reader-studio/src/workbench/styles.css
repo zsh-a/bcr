@@ -1,5 +1,5 @@
 /*
- * 正文和阅读控件使用阅读主题；书库保留工作区主题。
+ * 正文与底部导航使用阅读主题；顶部工具栏与书库使用工作区主题。
  * 文档原始纸色独立于阅读主题，PDF 页面颜色由阅读偏好控制。
  */
 .reader-studio {
@@ -69,65 +69,12 @@
   stroke-width: 1.7;
 }
 
-.reader-header {
-  z-index: 30;
-  display: flex;
-  min-height: calc(var(--h-topbar) + env(safe-area-inset-top));
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  padding: env(safe-area-inset-top) max(var(--space-6), env(safe-area-inset-right)) 0
-    max(var(--space-6), env(safe-area-inset-left));
-  backdrop-filter: blur(24px);
-}
-
-.reader-brand {
-  display: flex;
-  min-width: 212px;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.reader-brand-mark,
 .reader-logo {
   display: grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--color-accent) 46%, var(--color-border-strong));
   background: var(--color-accent-dim);
   color: var(--color-accent);
-}
-
-.reader-brand-mark {
-  width: var(--space-8);
-  height: var(--space-8);
-  border-radius: var(--radius-md);
-}
-
-.reader-brand-title {
-  font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.reader-brand-title span {
-  color: var(--color-muted);
-  font-weight: 450;
-}
-
-.reader-brand-subtitle {
-  margin-top: var(--space-1);
-}
-
-.reader-header-divider {
-  width: 1px;
-  height: 28px;
-  background: var(--color-border);
-}
-
-.reader-header-spacer {
-  flex: 1;
 }
 
 .reader-install-layer {
@@ -309,6 +256,7 @@
 }
 
 .reader-main {
+  container-type: inline-size;
   position: relative;
   display: flex;
   min-width: 0;
@@ -326,16 +274,12 @@
   background: var(--read-bg);
 }
 
-.reader-main {
-  container-name: reader-main;
-  container-type: inline-size;
-}
-
 .reader-main::backdrop {
   background: var(--color-bg);
 }
 
 .reader-toolbar {
+  background: var(--color-surface);
   min-height: var(--h-toolbar);
   flex: 0 0 auto;
   gap: var(--space-4);
@@ -348,13 +292,6 @@
   min-width: 0;
   align-items: center;
   gap: var(--space-2);
-}
-
-.reader-toolbar-title > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 .reader-toolbar-title strong {
@@ -415,16 +352,6 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-dialog);
   color: var(--color-text);
-}
-
-.reader-mobile-sheet-handle {
-  width: 34px;
-  height: 4px;
-  flex: 0 0 auto;
-  align-self: center;
-  margin: var(--space-2) 0 0;
-  border-radius: var(--radius-full);
-  background: var(--color-border-strong);
 }
 
 .reader-mobile-sheet-heading {
@@ -832,80 +759,6 @@
   text-align: center;
 }
 
-.reader-mobile-setting-group-actions {
-  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
-}
-
-.reader-mobile-action-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.reader-mobile-action-list button {
-  display: grid;
-  min-height: 48px;
-  grid-template-columns: 22px minmax(0, 1fr) 17px;
-  align-items: center;
-  gap: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-surface) 52%, transparent);
-  padding: 0 var(--space-3);
-  color: var(--color-muted);
-  text-align: left;
-  font-size: var(--text-sm);
-}
-
-.reader-mobile-action-list button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-accent) 46%, var(--color-border));
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-text);
-}
-
-.reader-mobile-action-list button:disabled {
-  cursor: not-allowed;
-  opacity: 0.48;
-}
-
-.reader-segmented {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-raised) 58%, transparent);
-  padding: var(--space-1);
-}
-
-.reader-segmented button {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  padding: 0 var(--space-2);
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  transition:
-    background var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-}
-
-.reader-segmented button.is-active {
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-
-.reader-segmented button:hover {
-  color: var(--color-accent);
-}
-
-.reader-segmented button:disabled {
-  cursor: not-allowed;
-  opacity: 0.38;
-}
-
 .reader-intro-kicker {
   display: inline-flex;
   align-items: center;
@@ -991,4 +844,12 @@
 
 .reader-boot-alert {
   color: var(--color-danger);
+}
+
+.reader-toolbar-actions button {
+  white-space: nowrap;
+}
+
+.reader-settings-sheet {
+  max-height: min(90dvh, 700px);
 }

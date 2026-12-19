@@ -9,6 +9,7 @@ export interface ResearchCapture {
 
 /** A source snapshot and its canonical local return address. */
 export interface NoteCapture {
+  readonly sourceTitle?: string;
   readonly title: string;
   readonly source: string;
   readonly route: string;
@@ -20,7 +21,17 @@ export interface NoteCapture {
 }
 
 /** Host-owned collections; domain apps contribute a source snapshot only. */
+export interface CaptureReceipt {
+  title: string;
+  open: () => void;
+  undo: () => Promise<void>;
+}
+
 export interface ResearchCaptureService {
+  readonly destinations: (
+    bookId: string,
+  ) => Promise<{ id: string; title: string; lastUsed: number }[]>;
+  readonly record: (capture: NoteCapture, targetId?: string) => Promise<CaptureReceipt>;
   readonly ready: boolean;
   readonly error: string | null;
   readonly collections: ReadonlyArray<{ readonly id: string; readonly name: string }>;

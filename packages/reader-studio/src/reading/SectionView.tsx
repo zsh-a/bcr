@@ -58,6 +58,10 @@ export const SectionView = memo(function SectionView(props: {
         : highlightHtml(props.section.html, props.searchQuery, currentOrdinal),
     [props.section.html, props.searchQuery, currentOrdinal],
   );
+  const firstHeading = html
+    ?.match(/^\s*<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/iu)?.[2]
+    ?.replace(/<[^>]+>/gu, "")
+    .trim();
   const text = useMemo(
     () =>
       html === undefined
@@ -96,7 +100,9 @@ export const SectionView = memo(function SectionView(props: {
             {String(props.section.order + 1).padStart(2, "0")}
           </div>
           <div className="reader-section-body">
-            <div className="reader-section-label">{props.section.label}</div>
+            {firstHeading !== props.section.label && (
+              <div className="reader-section-label">{props.section.label}</div>
+            )}
             {props.section.kind === "image" && props.section.imageUrl ? (
               <img
                 className="reader-section-image"

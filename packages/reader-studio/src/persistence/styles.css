@@ -1,8 +1,7 @@
 /*
- * 工具栏、导航与浮层使用工作区语义色；阅读主题仅作用于正文视口。
+ * 顶部工具栏与书库侧栏跟随工作区；正文与阅读浮层使用阅读主题。
  */
 .reader-boot,
-.reader-header,
 .reader-toolbar,
 .reader-sidebar,
 .reader-mobile-nav,

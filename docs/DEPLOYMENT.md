@@ -55,7 +55,7 @@ node scripts/verify-deploy.mjs https://your-domain.example
 
 ## 浏览器 Agent 连接
 
-浏览器 Bridge 用于访问已经打开并授权的浏览器工作区，其连接和部署边界见 [Bridge](AGENT-BRIDGE.md#边界与验证)。
+浏览器 Bridge 用于访问已经打开并授权的浏览器工作区，其连接和部署边界见 [Bridge](AGENT-BRIDGE.md#安全边界)。
 
 ## 常见问题
 

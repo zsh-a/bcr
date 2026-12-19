@@ -1,3 +1,4 @@
+import { setSource } from "./lib/knowledge-source.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -24,8 +25,7 @@ const bodyText = () =>
 // Live preview hides link syntax behind widgets; 源码 mode exposes the raw Markdown.
 // Only call this while no modal dialog is open (toggling needs an interactive page).
 async function rawBody() {
-  const source = page.getByRole("button", { name: "源码", exact: true });
-  if ((await source.getAttribute("aria-pressed")) !== "true") await source.click();
+  await setSource(page);
   return bodyText();
 }
 async function create(name, content) {

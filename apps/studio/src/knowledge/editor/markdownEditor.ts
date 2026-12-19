@@ -167,7 +167,7 @@ export const knowledgeMarkdownHighlight = HighlightStyle.define(
     { tag: tags.link, color: accent },
     { tag: tags.url, color: faint },
     { tag: tags.monospace, color: amber },
-    { tag: tags.quote, color: muted, fontStyle: "italic" },
+    { tag: tags.quote, color: muted },
     { tag: tags.list, color: faint },
     { tag: tags.content, color: muted },
     { tag: tags.contentSeparator, color: faint },
