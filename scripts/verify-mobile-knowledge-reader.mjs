@@ -349,6 +349,13 @@ try {
   await page.reload();
   await page.locator(".reader-reading-scroll").waitFor();
   assert.equal(await page.locator(".reader-welcome").count(), 0, "sample choice survives restart");
+  // The sample is not a personal library entry. Exercise book actions on an import.
+  await page.getByLabel("导入阅读文件", { exact: true }).setInputFiles({
+    name: "移动阅读.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("第一章 书房\n\n安静地阅读一本书。\n\n第二章 散步\n\n把想法记下来。"),
+  });
+  await page.getByText("导入完成", { exact: true }).waitFor();
   await button("打开阅读设置").click();
   const settings = page.getByRole("dialog", { name: "阅读设置", exact: true });
   await modalFocus(settings);
@@ -389,10 +396,7 @@ try {
   await button("打开书库").click();
   const books = page.getByRole("dialog", { name: "书库", exact: false });
   await books.locator(".reader-library-panel").waitFor();
-  await page
-    .getByRole("button", { name: /^读物操作：/u })
-    .first()
-    .click();
+  await books.getByRole("button", { name: "读物操作：移动阅读", exact: true }).click();
   await page.getByRole("menuitem", { name: /^重命名/u }).waitFor();
   await page.keyboard.press("Escape");
   assert(await books.isVisible());
