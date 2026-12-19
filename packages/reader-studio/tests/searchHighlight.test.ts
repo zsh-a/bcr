@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { textRangeProjection } from "../src/content/textRange";
 import { highlightText } from "../src/search/searchHighlight";
 
 describe("source-relative page highlighting", () => {
@@ -18,5 +19,25 @@ describe("source-relative page highlighting", () => {
     );
     expect(renderToStaticMarkup(highlightText("前文后文", "", 2))).toBe("后文");
     expect(renderToStaticMarkup(highlightText("前文后文", "后文", 0, 2))).toBe("前文");
+  });
+});
+
+describe("citation projection", () => {
+  it("preserves the selected occurrence across Markdown and rendered text", () => {
+    const source = "# 标题\n\n证据 **第二处** 证据";
+    const rendered = "标题\n证据 第二处 证据";
+    const start = source.lastIndexOf("证据");
+    const visible = rendered.lastIndexOf("证据");
+    expect(textRangeProjection(source, rendered)(start, start + 2)).toEqual({
+      start: visible,
+      end: visible + 2,
+    });
+    expect(textRangeProjection(rendered, source)(visible, visible + 2)).toEqual({
+      start,
+      end: start + 2,
+    });
+  });
+  it("does not substitute a different occurrence when markup hides one", () => {
+    expect(textRangeProjection("[link](证据) 证据", "link 证据")(7, 9)).toBeUndefined();
   });
 });

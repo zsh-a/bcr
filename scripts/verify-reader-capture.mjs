@@ -190,9 +190,9 @@ try {
   assert.equal(await page.locator(".knowledge-content").evaluate((el) => el.scrollTop), 0);
   assert.equal(await page.locator(".knowledge-source").count(), 1);
   // Both occurrences have identical text. A batch must retain their distinct anchors.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("link", { name: "回到原文" }).first().click();
   await page.locator(".reader-prose mark.is-current").first().waitFor();
-  await page.setViewportSize({ width: 1280, height: 900 });
   await selectQuote("标记", 0);
   await page.getByRole("button", { name: "琥珀标记" }).click();
   await page.getByRole("button", { name: "打开阅读目录" }).click();

@@ -1,4 +1,4 @@
-import { projectTextRange } from "../content/textRange";
+import { textRangeProjection } from "../content/textRange";
 import { normalizeSearchQuery } from "@bcr/reader-core";
 import type { ReactNode } from "react";
 
@@ -108,9 +108,7 @@ export function highlightHtml(
   const source = textNodes.map((textNode) => textNode.data).join("");
   const ranges: TextMatchRange[] = [];
   if (citation) {
-    const span = projectTextRange(
-      citation.text,
-      source,
+    const span = textRangeProjection(citation.text, source)(
       citation.start,
       citation.start + query.length,
     );

@@ -1,4 +1,4 @@
-import { projectTextRange } from "../content/textRange";
+import { textRangeProjection } from "../content/textRange";
 import {
   createLocator,
   percentageForLocator,
@@ -151,7 +151,7 @@ export function readerSelectionLocator(book: ReaderBook): ReaderLocator | undefi
     const start = readerTextNodeOffset(rendered, range.startContainer, range.startOffset);
     const end = readerTextNodeOffset(rendered, range.endContainer, range.endOffset);
     if (start !== undefined && end !== undefined) {
-      const span = projectTextRange(rendered.value, section.text, start, end);
+      const span = textRangeProjection(rendered.value, section.text)(start, end);
       if (span) return createTextLocator(section, span.start, span.end);
     }
   }
@@ -374,25 +374,18 @@ export function markRanges(
   const offset = Number(prose.dataset.readerTextStart ?? 0);
   const end = offset + rendered.value.length;
   const direct = section.text.slice(offset, end) === rendered.value;
-  const offsets: number[] = [];
-  if (!direct) {
-    if (
-      prose.dataset.readerTextStart ||
-      section.text.replace(/\s/gu, "") !== rendered.value.replace(/\s/gu, "")
-    )
-      return [];
-    for (let i = 0; i < rendered.value.length; i++)
-      if (!/\s/u.test(rendered.value[i]!)) offsets.push(i);
-  }
+  if (!direct && prose.dataset.readerTextStart) return [];
+  const project = direct ? undefined : textRangeProjection(section.text, rendered.value);
   return anchors.flatMap((anchor) => {
     const { start: from, end: to, exact } = anchor;
     if (from === undefined || to === undefined || section.text.slice(from, to) !== exact) return [];
     let left = Math.max(from, offset) - offset,
       right = Math.min(to, end) - offset;
-    if (!direct) {
-      const index = section.text.slice(0, from).replace(/\s/gu, "").length;
-      left = offsets[index] ?? -1;
-      right = (offsets[index + exact.replace(/\s/gu, "").length - 1] ?? -1) + 1;
+    if (project) {
+      const span = project(from, to);
+      if (!span) return [];
+      left = span.start;
+      right = span.end;
     }
     if (left < 0 || right <= left) return [];
     const a = readerDomPointAtOffset(rendered, left),
