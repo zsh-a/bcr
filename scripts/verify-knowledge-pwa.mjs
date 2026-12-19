@@ -1,3 +1,4 @@
+import { createFontProbe } from "./lib/font-probe.mjs";
 /* Production assets only: no Vite dev server or source-module imports. */
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -182,26 +183,13 @@ try {
     "offline boot must restore the shared knowledge store",
   );
   await page.getByRole("button", { name: "阅读", exact: true }).click();
-  await page.evaluate(() => document.fonts.ready);
-  await fontSession.send("DOM.enable");
-  await fontSession.send("CSS.enable");
-  const { root: documentRoot } = await fontSession.send("DOM.getDocument");
-  const { nodeId } = await fontSession.send("DOM.querySelector", {
-    nodeId: documentRoot.nodeId,
-    selector: ".knowledge-prose p",
-  });
-  const { fonts } = await fontSession.send("CSS.getPlatformFontsForNode", { nodeId });
+  const sampleFonts = await createFontProbe(page, fontSession);
+  const fonts = await sampleFonts(".knowledge-prose p");
   assert.ok(
     fonts.some((font) => font.isCustomFont && /NotoSerifSC/u.test(font.postScriptName)),
     "visited Chinese serif subsets render offline with the HTTP cache disabled",
   );
-  const { nodeId: titleNodeId } = await fontSession.send("DOM.querySelector", {
-    nodeId: documentRoot.nodeId,
-    selector: ".knowledge-title",
-  });
-  const { fonts: titleFonts } = await fontSession.send("CSS.getPlatformFontsForNode", {
-    nodeId: titleNodeId,
-  });
+  const titleFonts = await sampleFonts(".knowledge-title");
   assert.ok(
     titleFonts.some((font) => font.isCustomFont && /MiSans/u.test(font.postScriptName)),
     "visited MiSans subsets render offline with the HTTP cache disabled",
