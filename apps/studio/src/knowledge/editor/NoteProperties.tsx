@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@bcr/react";
 import { ChevronRight, Paperclip, X } from "lucide-react";
-import type { KnowledgeCollection, KnowledgeNote } from "../session/model";
+import type { KnowledgeCollection, KnowledgeNote } from "@bcr/knowledge-core/model";
 import type { NoteDraft } from "./draft";
 
 export function NoteProperties({

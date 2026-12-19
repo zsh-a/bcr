@@ -5,12 +5,12 @@ import {
   type KnowledgeCollection,
   type KnowledgeConflict,
   type KnowledgeNote,
-} from "../session/model";
-import { notePath } from "../notes/paths";
+} from "@bcr/knowledge-core/model";
+import { notePath } from "@bcr/knowledge-core/paths";
 import { DiffView } from "../editor/diffView";
-import type { KnowledgeStore } from "../session/store";
-import { mergeConflictNote } from "./conflictMerge";
-export { mergeConflictNote } from "./conflictMerge";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { mergeConflictNote } from "@bcr/knowledge-core/conflictMerge";
+export { mergeConflictNote } from "@bcr/knowledge-core/conflictMerge";
 
 export type ConflictChoice = "local" | "remote" | "merge" | "keep-both";
 

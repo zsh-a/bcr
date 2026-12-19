@@ -40,6 +40,7 @@ export {
   ResearchCaptureProvider,
   useResearchCapture,
   type ResearchCapture,
+  type NoteCapture,
   type ResearchCaptureService,
 } from "./research-capture";
 
@@ -62,3 +63,5 @@ export {
 } from "./runtime";
 export { useSubmitTask, useTask, type TaskState } from "./tasks";
 export { useArtifact, useArtifactUsage, type ArtifactUsageState } from "./artifacts";
+
+export { CaptureNoteButton } from "./CaptureNoteButton";

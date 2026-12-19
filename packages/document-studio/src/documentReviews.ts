@@ -135,5 +135,5 @@ export async function saveDocumentOcrReview(
     });
     documents.replaceJob(invalidateDownstream(reviewed, "ocr"));
   }
-  documents.setNotice("OCR 文本修订已保存；下游翻译与排版需要重新运行");
+  documents.setNotice("OCR 文本修订已保存；请重新导出文档");
 }

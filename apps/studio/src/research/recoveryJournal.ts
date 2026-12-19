@@ -1,6 +1,6 @@
 import { textVersion } from "@bcr/core";
-import type { ResearchStore } from "./index";
-import { decodeResearchBackup, type ResearchBackup } from "./backup";
+import type { ResearchStore } from "@bcr/research-core";
+import { decodeResearchBackup, type ResearchBackup } from "@bcr/research-core/backup";
 import type { PreparedReaderBackup } from "@bcr/reader-studio/research-transfer";
 
 export type RecoveryPhase = "pending" | "reader-restored" | "collections-merged" | "complete";

@@ -5,7 +5,7 @@ import {
   type ResearchLibrary,
   type ResearchExcerpt,
   type ReaderBinding,
-} from "./index";
+} from "@bcr/research-core";
 export interface PackageReference {
   readonly label: string;
   readonly book?: string;

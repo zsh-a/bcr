@@ -6,8 +6,8 @@ import {
   markdownFacts,
   noteCharacterCount,
   notePlainText,
-} from "../src/knowledge/notes/markdownAnalysis";
-import { attachmentReferences } from "../src/knowledge/attachments/attachmentModel";
+} from "@bcr/knowledge-core/markdownAnalysis";
+import { attachmentReferences } from "@bcr/knowledge-core/attachmentModel";
 import {
   editorAnalysis,
   editorAttachments,

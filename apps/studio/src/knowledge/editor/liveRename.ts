@@ -1,6 +1,6 @@
-import { same, type KnowledgeNote } from "../session/model";
-import type { KnowledgeStore } from "../session/store";
-import type { NoteChangePlan } from "../notes/changePlan";
+import { same, type KnowledgeNote } from "@bcr/knowledge-core/model";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import type { NoteChangePlan } from "@bcr/knowledge-core/changePlan";
 
 /**
  * 行内重命名的“防抖 + 修改计划”驱动，与 React / DOM 解耦，便于单测。

@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import {
   ResearchCaptureProvider,
   useRuntime,
+  useNavigation,
   useUpdateParticipant,
   type ResearchCaptureService,
 } from "@bcr/react";
+import { newNote } from "@bcr/knowledge-core/model";
+import { citationRoute } from "@bcr/research-core";
+import { withTextCitation } from "@bcr/core";
 import { saveResearchCapture } from "./capture";
 import { workspaceServices } from "../workspace";
 
@@ -17,6 +21,7 @@ export function ResearchCaptureBridge(props: { children: ReactNode; enabled?: bo
 }
 function CaptureProvider(props: { children: ReactNode }) {
   const runtime = useRuntime();
+  const navigation = useNavigation();
   const store = useMemo(() => workspaceServices(runtime).research, [runtime]);
   const library = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [state, setState] = useState({ ready: false, error: null as string | null });
@@ -51,9 +56,41 @@ function CaptureProvider(props: { children: ReactNode }) {
     () => ({
       ...state,
       collections: library.collections,
+      async createNote({ title, route, text, summary = text, source, note = "", citation }) {
+        const local = citationRoute(route);
+        if (!local) throw new Error("来源链接无效");
+        const target = citation ? withTextCitation(local, citation) : local;
+        const entry = newNote(title.slice(0, 500));
+        const excerpt = {
+          id: crypto.randomUUID(),
+          documentId: local,
+          title,
+          source,
+          text,
+          note,
+          route: target,
+          savedAt: entry.createdAt,
+          ...(citation ? { citation, owner: local.split("?")[0]!.slice(1) } : {}),
+        };
+        await workspaceServices(runtime).knowledge.saveNote(
+          {
+            ...entry,
+            citations: [excerpt],
+            body: [
+              summary
+                .split("\n")
+                .map((line) => "> " + line)
+                .join("\n"),
+              note,
+            ].join("\n\n"),
+          },
+          null,
+        );
+        navigation.navigate("/knowledge?note=" + entry.id);
+      },
       save: (collection, capture) => saveResearchCapture(store, collection, capture),
     }),
-    [state, library, store],
+    [state, library, store, runtime, navigation],
   );
   return <ResearchCaptureProvider service={service}>{props.children}</ResearchCaptureProvider>;
 }

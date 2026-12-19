@@ -6,8 +6,8 @@ import {
   analyzeMarkdown,
   analyzeEditorLinks,
   noteCharacterCount,
-} from "../apps/studio/src/knowledge/notes/markdownAnalysis";
-import { attachmentReferences } from "../apps/studio/src/knowledge/attachments/attachmentModel";
+} from "../packages/knowledge-core/src/notes/markdownAnalysis";
+import { attachmentReferences } from "../packages/knowledge-core/src/attachments/attachmentModel";
 
 const paragraph =
   "# 标题\n\n中文🙂 **重点** 与 [[note|别名]] [外链](https://example.com)\n\n![图](attachment:picture)\n\n```js\nconst value = 42;\n```\n\n";
@@ -70,7 +70,7 @@ for (const name of [
   "attachments/attachmentModel.ts",
   "attachments/attachmentReferences.ts",
 ]) {
-  const path = new URL(`../apps/studio/src/knowledge/${name}`, import.meta.url);
+  const path = new URL(`../packages/knowledge-core/src/${name}`, import.meta.url);
   if (existsSync(path)) implementation.update(name).update(readFileSync(path));
 }
 console.log(

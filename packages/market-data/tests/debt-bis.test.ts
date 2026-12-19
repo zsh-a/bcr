@@ -241,17 +241,19 @@ describe("original BIS local-currency credit stocks", () => {
       (item) => item.indicator === "privateCreditStock",
     );
     expect(values).toHaveLength(5);
-    expect(
-      values.every(
-        (item) =>
-          item.observations.length === 145 &&
-          item.observations[0]?.period === "1990-Q1" &&
-          item.observations.at(-1)?.period === "2026-Q1",
-      ),
-    ).toBe(true);
-    expect(values.find((item) => item.country === "CHN")?.observations.at(-1)?.value).toBe(
-      289406.889,
-    );
+    for (const { observations } of values) {
+      expect(observations.length).toBeGreaterThanOrEqual(146);
+      expect(observations.map((point) => point.period)).toEqual(
+        observations.map((_, i) => `${1990 + Math.floor(i / 4)}-Q${(i % 4) + 1}`),
+      );
+    }
+    const stock = values.find((item) => item.country === "CHN")!;
+    expect(stock.observations.at(-1)).toEqual({
+      period: "2026-Q2",
+      value: 290617.171,
+      status: "A",
+    });
+    expect(stock.observations.every((point) => point.value !== null && point.value > 0)).toBe(true);
   });
 });
 
@@ -369,7 +371,7 @@ describe("frozen original BIS dataset coverage", () => {
       snapshot.series
         .find((item) => item.country === "CHN" && item.indicator === "privateDebt")
         ?.observations.at(-1),
-    ).toEqual({ period: "2026-Q1", value: 204.1, status: "A" });
+    ).toEqual({ period: "2026-Q2", value: 202.1, status: "A" });
   });
 
   it("retains country-specific historical gaps and nominal-government coverage", () => {

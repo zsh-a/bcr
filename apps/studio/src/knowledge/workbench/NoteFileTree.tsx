@@ -18,8 +18,8 @@ import {
 } from "./noteTreeModel";
 import { IconButton } from "@bcr/react";
 import { noteWhen } from "../editor/format";
-import { type KnowledgeNote } from "../session/model";
-import { notePath, parentPath, pathKey } from "../notes/paths";
+import { type KnowledgeNote } from "@bcr/knowledge-core/model";
+import { notePath, parentPath, pathKey } from "@bcr/knowledge-core/paths";
 
 export type TreeTarget =
   | { kind: "note"; id: string }

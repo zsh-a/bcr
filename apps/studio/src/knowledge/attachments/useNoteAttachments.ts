@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { KnowledgeStore } from "../session/store";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import type { NoteDraft } from "../editor/draft";
-import type { AttachmentReference } from "./attachmentModel";
+import type { AttachmentReference } from "@bcr/knowledge-core/attachmentModel";
 import { readAttachmentText } from "./attachmentText";
 
 /** Preview, extraction, and context-menu state for the current note. */

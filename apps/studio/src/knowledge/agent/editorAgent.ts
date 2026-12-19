@@ -1,7 +1,7 @@
 import { textVersion } from "@bcr/core";
 import type { AgentCapability, AgentSurface } from "@bcr/agent";
 import type { NoteDraft } from "../editor/draft";
-import { readNotePage } from "../search/retrieval";
+import { readNotePage } from "@bcr/knowledge-core/retrieval";
 
 export type NoteSelection = { from: number; to: number } | null;
 /** Stable tool/surface identities read live state; selection changes never re-register tools. */

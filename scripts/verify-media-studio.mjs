@@ -102,6 +102,8 @@ const srt = readFileSync(srtPath, "utf8");
 console.log("SRT preview:", JSON.stringify(srt.slice(0, 120)));
 if (!srt.includes("-->")) fail("SRT 缺少时间轴");
 
+const edited = "刷新后仍保留这条字幕";
+await page.getByTestId("cue-editor").locator("input").first().fill(edited);
 // 刷新 → 项目恢复
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(4000);
@@ -117,8 +119,20 @@ try {
 }
 if (restoredCues === 0) fail("刷新后字幕编辑未恢复");
 const firstCue = await restoredInputs.first().inputValue();
-if (!firstCue.includes("演示字幕")) fail(`刷新后字幕内容不符: ${firstCue}`);
+if (firstCue !== edited) fail(`刷新后字幕内容不符: ${firstCue}`);
 await page.screenshot({ path: `${dir}/m3-restored.png` });
+
+if (new URL(page.url()).pathname === "/media") {
+  const updated = "切到首页后不应被撤销";
+  await restoredInputs.first().fill(updated);
+  await page.keyboard.press("Alt+0");
+  const recent = page.locator('[data-recent-app="media"]').first();
+  await recent.waitFor();
+  await page.keyboard.press("Control+z");
+  await recent.click();
+  await restoredInputs.first().waitFor();
+  if ((await restoredInputs.first().inputValue()) !== updated) fail("后台字幕响应了首页撤销");
+}
 
 await browser.close();
 console.log(process.exitCode ? "verification FAILED" : "verification PASSED");

@@ -3,7 +3,7 @@ import {
   publishResearch,
   researchSource,
   researchTarget,
-} from "../research/search";
+} from "@bcr/research-core/search";
 import type { SearchDocument, SearchDocumentKind, SearchResult } from "@bcr/core";
 import {
   useEffect,
@@ -28,11 +28,11 @@ import {
   TerminalSquare,
   WandSparkles,
 } from "lucide-react";
-import { citationRoute, excerptFromResult, resultDocument, sameExcerpt } from "../research";
+import { citationRoute, excerptFromResult, resultDocument, sameExcerpt } from "@bcr/research-core";
 import { ResearchPanel } from "../research/components/ResearchPanel";
 import { Button, Dialog, Kbd, Select, useRuntime } from "@bcr/react";
 import { workspaceServices } from "../workspace";
-import { EMPTY_RESEARCH } from "../research/model";
+import { EMPTY_RESEARCH } from "@bcr/research-core";
 import { MANIFESTS, LAUNCH_PAD_APPS } from "../shell/registry";
 import { recentWorkspaceDocument, type RecentWorkspace } from "../shell/recent-workspaces";
 import { prepareMarketSearch } from "../search/marketSearch";

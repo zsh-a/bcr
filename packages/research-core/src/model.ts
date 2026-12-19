@@ -67,7 +67,8 @@ export const RESEARCH_KEY = "workspace/research.v1";
 
 /** Only local, known content routes may be reopened or emitted as citations. */
 export function citationRoute(value: string | undefined): string | undefined {
-  if (!value || !/^\/(reader|documents|media|manga)(?:\?|$)/u.test(value)) return undefined;
+  if (!value || !/^\/(reader|documents|media|manga|markets|quant|diagram)(?:\?|$)/u.test(value))
+    return undefined;
   // Raw C0 controls, space and backslash would let a caller smuggle a second
   // path or authority past the route allowlist above.
   // eslint-disable-next-line no-control-regex -- matching control characters is the point.
@@ -190,6 +191,8 @@ export function assessExcerpt(
   const latest = excerpt.links?.at(-1);
   if (latest) excerpt = { ...excerpt, ...latest };
   excerpt = boundReaderExcerpt(excerpt);
+  if (/^\/(markets|quant|diagram)\?/u.test(excerpt.route))
+    return { state: "unverified", label: "保存时的快照", route: excerpt.route };
   const anchor = excerpt.citation;
   const pending = !anchor || !excerpt.owner || !search?.isSourceLive(excerpt.owner);
   if (pending)
@@ -280,47 +283,54 @@ export function decodeResearch(raw: string | undefined): ResearchLibrary {
       throw new Error("资料集合损坏，原有数据已保留");
     }
     ids.add(collection.id);
-    const excerptIds = new Set<string>();
-    for (const item of collection.excerpts) {
-      if (
-        !item ||
-        ![item.id, item.documentId, item.title, item.source, item.text, item.note].every(
-          (v) => typeof v === "string",
-        ) ||
-        !item.id ||
-        excerptIds.has(item.id) ||
-        typeof item.route !== "string" ||
-        !citationRoute(item.route) ||
-        typeof item.savedAt !== "number" ||
-        !Number.isFinite(new Date(item.savedAt).getTime()) ||
-        (item.readerBindings !== undefined &&
-          (!Array.isArray(item.readerBindings) ||
-            item.readerBindings.some(
-              (binding: ReaderBinding) =>
-                !binding ||
-                typeof binding.book !== "string" ||
-                !binding.book ||
-                typeof binding.target !== "string" ||
-                !binding.target ||
-                !validVolume(binding.volume),
-            ) ||
-            new Set(
-              item.readerBindings.map((binding: { book: string; target: string }) => binding.book),
-            ).size !== item.readerBindings.length)) ||
-        (item.links !== undefined &&
-          (!Array.isArray(item.links) || !item.links.every(validResearchLink))) ||
-        (item.draft !== undefined &&
-          (typeof item.draft !== "string" || item.draft.length > 12000)) ||
-        (item.owner !== undefined && (typeof item.owner !== "string" || !item.owner)) ||
-        (item.citation !== undefined &&
-          (!decodeTextCitation(item.citation) || item.citation.exact !== item.text))
-      ) {
-        throw new Error("资料摘录损坏，原有数据已保留");
-      }
-      excerptIds.add(item.id);
-    }
+    validateExcerpts(collection.excerpts);
   }
   return value;
+}
+
+/** Collection items and note citations share one validation boundary. */
+export function validateExcerpts(
+  excerpts: readonly unknown[],
+): asserts excerpts is readonly ResearchExcerpt[] {
+  const excerptIds = new Set<string>();
+  for (const candidate of excerpts) {
+    const item = candidate as ResearchExcerpt;
+    if (
+      !item ||
+      ![item.id, item.documentId, item.title, item.source, item.text, item.note].every(
+        (v) => typeof v === "string",
+      ) ||
+      !item.id ||
+      excerptIds.has(item.id) ||
+      typeof item.route !== "string" ||
+      !citationRoute(item.route) ||
+      typeof item.savedAt !== "number" ||
+      !Number.isFinite(new Date(item.savedAt).getTime()) ||
+      (item.readerBindings !== undefined &&
+        (!Array.isArray(item.readerBindings) ||
+          item.readerBindings.some(
+            (binding: ReaderBinding) =>
+              !binding ||
+              typeof binding.book !== "string" ||
+              !binding.book ||
+              typeof binding.target !== "string" ||
+              !binding.target ||
+              !validVolume(binding.volume),
+          ) ||
+          new Set(
+            item.readerBindings.map((binding: { book: string; target: string }) => binding.book),
+          ).size !== item.readerBindings.length)) ||
+      (item.links !== undefined &&
+        (!Array.isArray(item.links) || !item.links.every(validResearchLink))) ||
+      (item.draft !== undefined && (typeof item.draft !== "string" || item.draft.length > 12000)) ||
+      (item.owner !== undefined && (typeof item.owner !== "string" || !item.owner)) ||
+      (item.citation !== undefined &&
+        (!decodeTextCitation(item.citation) || item.citation.exact !== item.text))
+    ) {
+      throw new Error("资料摘录损坏，原有数据已保留");
+    }
+    excerptIds.add(item.id);
+  }
 }
 
 function markdownText(value: string): string {

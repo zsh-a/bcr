@@ -50,6 +50,7 @@ export const manifest = {
     layer: ["research", "history", "cycle", "debt"].includes(String(search["layer"]))
       ? String(search["layer"])
       : undefined,
+    rMetric: typeof search["rMetric"] === "string" ? search["rMetric"].slice(0, 128) : undefined,
     rFrom:
       typeof search["rFrom"] === "string"
         ? (calendarDate(search["rFrom"]) ?? undefined)

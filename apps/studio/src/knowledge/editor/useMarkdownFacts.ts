@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cachedMarkdownFacts, emptyMarkdownFacts } from "../notes/markdownAnalysis";
+import { cachedMarkdownFacts, emptyMarkdownFacts } from "@bcr/knowledge-core/markdownAnalysis";
 import { analyzeMarkdownAsync } from "../notes/markdownAnalysisClient";
 
 export function useMarkdownFacts(source: string) {

@@ -9,7 +9,6 @@ import {
   FileCode2,
   FileImage,
   FileText,
-  Layers3,
   Link2,
   Play,
   ScanText,
@@ -68,7 +67,6 @@ function stageIcon(stage: DocumentStageState) {
   if (stage.status === "done") return <Check className="document-icon" />;
   if (stage.id === "ocr") return <ScanText className="document-icon" />;
   if (stage.id === "translate") return <WandSparkles className="document-icon" />;
-  if (stage.id === "typeset") return <Layers3 className="document-icon" />;
   return <span className="document-stage-dot" />;
 }
 
@@ -107,7 +105,7 @@ export function ContentPackageCard(props: {
           <span>页</span>
         </div>
       </div>
-      <p className="document-content-hint">Reader、翻译和搜索将共用这份标准输入。</p>
+      <p className="document-content-hint">Reader 和搜索将共用这份标准输入。</p>
     </section>
   );
 }
@@ -263,9 +261,7 @@ export function DocumentOcrReviewCard(props: {
         </div>
         <span>{props.content.blocks.length} regions</span>
       </div>
-      <p className="document-ocr-review-hint">
-        保留区域几何，只修正文案；保存后翻译、排版和导出会回到待运行。
-      </p>
+      <p className="document-ocr-review-hint">保留区域几何，只修正文案；保存后需重新导出。</p>
       <div className="document-ocr-review-list">
         {blocks.map((block, index) => (
           <label className="document-ocr-review-item" key={block.id}>
@@ -656,7 +652,7 @@ export function StageInspector(props: {
           <Link2 className="document-icon" />
           <span>
             {props.stage.id === "ocr"
-              ? "文本格式不需要视觉识别；Extract 已生成的内容会直接进入翻译。"
+              ? "文本格式无需 OCR，提取后即可导出或阅读。"
               : "这是二进制出版物；由 Reader / Manga 直接解析，避免把压缩包当作纯文本。"}
           </span>
         </div>

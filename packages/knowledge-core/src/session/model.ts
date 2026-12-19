@@ -1,6 +1,6 @@
 import { contentChanges } from "./contentChanges";
 export { same } from "./comparison";
-import { decodeResearch, type ResearchExcerpt } from "../../research";
+import { validateExcerpts, type ResearchExcerpt } from "@bcr/research-core";
 import { normalizeFolderPath, normalizeNotePath, assertUniquePaths } from "../notes/paths";
 import { decodeAttachments, type AttachmentRecords } from "../attachments/attachmentModel";
 
@@ -58,6 +58,7 @@ export interface NoteRevision {
 export interface KnowledgeState extends KnowledgeContent {
   version: 1 | 2;
   history: NoteRevision[];
+  trash: NoteRevision[];
   conflicts: KnowledgeConflict[];
   sync: {
     target: GitTarget | null;
@@ -72,6 +73,7 @@ export const emptyKnowledge = (): KnowledgeState => ({
   version: 1,
   ...emptyContent(),
   history: [],
+  trash: [],
   conflicts: [],
   sync: { target: null, head: null, base: emptyContent(), pending: null, lastSyncedAt: null },
 });
@@ -112,13 +114,7 @@ export function decodeNote(value: unknown): KnowledgeNote {
     n.citations.length > 500
   )
     throw new Error("笔记元数据无效");
-  // Reuse the existing citation validator, including local route and version checks.
-  const citations = decodeResearch(
-    JSON.stringify({
-      version: 1,
-      collections: [{ id: "knowledge", name: "引用", excerpts: n.citations }],
-    }),
-  ).collections[0]!.excerpts;
+  validateExcerpts(n.citations);
   return {
     id: n.id,
     title: string(n.title, NOTE_TITLE_MAX),
@@ -128,7 +124,7 @@ export function decodeNote(value: unknown): KnowledgeNote {
     collectionId: n.collectionId,
     createdAt: time(n.createdAt),
     updatedAt: time(n.updatedAt),
-    citations: [...citations],
+    citations: [...n.citations],
   };
 }
 export function decodeCollection(value: unknown): KnowledgeCollection {
@@ -192,15 +188,8 @@ export function decodeState(raw: string | undefined): KnowledgeState {
     !Array.isArray(s.conflicts)
   )
     throw new Error("知识库版本不支持，原数据已保留");
-  const history = s.history.map((entry) => {
-    const h = object(entry);
-    return {
-      id: string(h.id, 100),
-      note: decodeNote(h.note),
-      at: time(h.at),
-      reason: string(h.reason, 200),
-    };
-  });
+  const history = decodeRevisions(s.history);
+  const trash = decodeRevisions(s.trash === undefined ? [] : s.trash);
   const conflicts = s.conflicts.map((entry): KnowledgeConflict => {
     const c = object(entry);
     if (!validId(c.key) || (c.kind !== "note" && c.kind !== "collection"))
@@ -225,6 +214,7 @@ export function decodeState(raw: string | undefined): KnowledgeState {
     version: s.version,
     ...decodeContent(s),
     history,
+    trash,
     conflicts,
     sync: {
       target: sync.target === null ? null : decodeTarget(sync.target),
@@ -236,6 +226,26 @@ export function decodeState(raw: string | undefined): KnowledgeState {
       lastSyncedAt: sync.lastSyncedAt === null ? null : time(sync.lastSyncedAt),
     },
   };
+}
+
+function decodeRevisions(
+  value: unknown,
+  previous?: NoteRevision[],
+  notes?: KnowledgeContent["notes"],
+): NoteRevision[] {
+  if (previous && value === previous) return previous;
+  if (!Array.isArray(value) || value.length > 12000) throw new Error("笔记版本清单无效或已满");
+  const ids = new Set<string>();
+  const known = new Set(previous);
+  return value.map((entry) => {
+    const h = object(entry);
+    if (!validId(h.id) || ids.has(h.id)) throw new Error("笔记版本记录无效");
+    ids.add(h.id);
+    if (known.has(entry)) return entry;
+    const note =
+      notes && entry.note && notes[entry.note.id] === entry.note ? entry.note : decodeNote(h.note);
+    return { id: h.id, note, at: time(h.at), reason: string(h.reason, 200) };
+  });
 }
 
 function decodeSha(value: unknown): string | null {
@@ -254,29 +264,14 @@ export function decodeStateChanges(next: KnowledgeState, previous: KnowledgeStat
   if (next.version !== 1 && next.version !== 2) throw new Error("知识库版本不支持，原数据已保留");
   const pending = next.sync.pending;
   if (pending && decodeSha(pending.head) === null) throw new Error("待确认提交无效");
-  const knownHistory = new Set(previous.history);
   const knownConflicts = new Set(previous.conflicts);
   return {
     version: next.version,
     ...decodeContentChanges(next, previous),
     // Validated records are immutable snapshots. Retain their identity so both validation
     // and partitioned persistence skip unchanged revision bodies on subsequent saves.
-    history:
-      next.history === previous.history
-        ? previous.history
-        : next.history.map((entry) =>
-            knownHistory.has(entry)
-              ? entry
-              : {
-                  id: string(entry.id, 100),
-                  note:
-                    previous.notes[entry.note.id] === entry.note
-                      ? entry.note
-                      : decodeNote(entry.note),
-                  at: time(entry.at),
-                  reason: string(entry.reason, 200),
-                },
-          ),
+    trash: decodeRevisions(next.trash, previous.trash, previous.notes),
+    history: decodeRevisions(next.history, previous.history, previous.notes),
     conflicts:
       next.conflicts === previous.conflicts
         ? previous.conflicts

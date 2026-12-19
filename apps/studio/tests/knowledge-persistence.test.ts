@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import initSqlite from "@sqlite.org/sqlite-wasm";
 import { openSqliteDb } from "@bcr/storage-sqlite";
 import { MemoryStore } from "@bcr/storage-opfs";
-import { KnowledgeStore } from "../src/knowledge/session/store";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
 import {
   KnowledgePersistence,
   KNOWLEDGE_KEY,
   KNOWLEDGE_RECORD_BACKUP_KEY,
-} from "../src/knowledge/storage/persistence";
-import { contentOf, decodeState, emptyKnowledge, newNote } from "../src/knowledge/session/model";
+} from "@bcr/knowledge-core/persistence";
+import { contentOf, decodeState, emptyKnowledge, newNote } from "@bcr/knowledge-core/model";
 
 function fixture() {
   const data = new Map<string, string>();
@@ -100,7 +100,7 @@ describe("knowledge record persistence", () => {
     await store.saveNote({ ...a, body: "changed" }, a);
     expect(f.batches).toHaveLength(1);
     expect(f.data.get(KNOWLEDGE_RECORD_BACKUP_KEY)).toBe(original);
-    expect(JSON.parse(f.data.get(KNOWLEDGE_KEY)!).version).toBe(4);
+    expect(JSON.parse(f.data.get(KNOWLEDGE_KEY)!).version).toBe(5);
     expect(() => decodeState(f.data.get(KNOWLEDGE_KEY))).toThrow();
     const reopened = new KnowledgeStore(f.metadata);
     await reopened.ready;
@@ -166,10 +166,18 @@ describe("knowledge record persistence", () => {
     expect(f.data.has(key("notes", "a"))).toBe(false);
     expect(f.batches.at(-1)).toContainEqual([key("notes", "a"), undefined]);
     expect(f.data.get("workspace/research.v1")).toBe("unrelated");
+    const deleted = store.getSnapshot().trash[0]!;
+    expect(deleted.note.id).toBe("a");
+    expect(f.data.has(key("trash", deleted.id))).toBe(true);
     const oldHistory = [...f.data.keys()].filter((key) => key.includes("/history/"));
     await store.update((state) => ({ ...state, history: [] }));
     expect(oldHistory.every((key) => !f.data.has(key))).toBe(true);
-    expect((await new KnowledgePersistence(f.metadata).load()).notes).toEqual({});
+    const reopened = new KnowledgeStore(f.metadata);
+    await reopened.ready;
+    expect(reopened.getSnapshot().notes).toEqual({});
+    await reopened.restoreDeleted(deleted.id);
+    expect(reopened.getSnapshot().notes.a).toEqual(expect.objectContaining({ id: "a" }));
+    expect(f.data.has(key("trash", deleted.id))).toBe(false);
   });
   it("does not partially migrate when batch persistence fails", async () => {
     const f = fixture(),

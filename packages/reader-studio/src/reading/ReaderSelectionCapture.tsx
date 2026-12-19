@@ -114,7 +114,7 @@ export function ReaderSelectionCapture(props: {
       setSelection(null);
     }
   };
-  const save = async () => {
+  const save = async (toKnowledge = false) => {
     if (!capture || !service || saving.current) return;
     saving.current = true;
     setBusy(true);
@@ -123,13 +123,24 @@ export function ReaderSelectionCapture(props: {
       if (!getReaderState().library.some((book) => book.id === props.book.id))
         throw new Error("来源读物已移除，请重新打开后摘录。");
       await persistReaderSnapshot(props.runtime, { durableLibrary: true, strict: true });
-      const result = await service.save(
-        collectionId ? { id: collectionId } : { id: newId.current, name: name.trim() },
-        { ...capture, note },
-      );
-      props.onNotice(
-        result === "duplicate" ? "此选段已在集合中，已有笔记保留。" : "已加入资料集合",
-      );
+      if (toKnowledge) {
+        await service.createNote({
+          title: capture.document.title,
+          source: props.book.title,
+          route: capture.document.route!,
+          text: capture.citation.exact,
+          citation: capture.citation,
+          note,
+        });
+      } else {
+        const result = await service.save(
+          collectionId ? { id: collectionId } : { id: newId.current, name: name.trim() },
+          { ...capture, note },
+        );
+        props.onNotice(
+          result === "duplicate" ? "此选段已在集合中，已有笔记保留。" : "已加入资料集合",
+        );
+      }
       setCapture(null);
       setSelection(null);
       window.getSelection()?.removeAllRanges();
@@ -279,6 +290,14 @@ export function ReaderSelectionCapture(props: {
                 {error ?? service.error}
               </p>
             )}
+            <button
+              type="button"
+              className="ui-btn ui-btn-lg ui-btn-default"
+              disabled={busy}
+              onClick={() => void save(true)}
+            >
+              保存到知识库
+            </button>
             <button
               type="submit"
               className="ui-btn ui-btn-lg ui-btn-primary"

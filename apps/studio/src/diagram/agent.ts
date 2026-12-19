@@ -7,9 +7,9 @@ import {
   validId,
   type DiagramDocument,
   type DiagramScene,
-} from "./model";
-import { parseGraph } from "./graph";
-import type { DiagramStore } from "./store";
+} from "@bcr/diagram-core/model";
+import { parseGraph } from "@bcr/diagram-core/graph";
+import type { DiagramStore } from "@bcr/diagram-core/store";
 
 const nodeSchema = {
   type: "object",

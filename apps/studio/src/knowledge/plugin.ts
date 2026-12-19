@@ -1,5 +1,5 @@
 import type { WorkspacePlugin } from "@bcr/shell-contract";
-import { createKnowledgePublisher } from "./search/search";
+import { createKnowledgePublisher } from "@bcr/knowledge-core/search";
 import { workspaceServices } from "../workspace";
 import { knowledgeCapability } from "./agent/agent";
 import { knowledgeResultRenderers } from "./agent/agentRenderers";

@@ -135,7 +135,7 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from("A usable workspace begins with an obvious action."),
     });
-    await page.getByRole("button", { name: "计算校验值", exact: true }).waitFor();
+    await page.getByText("开发诊断", { exact: true }).waitFor();
     await modalContract(page, "打开工作区面板", "工作区面板");
     await page.getByRole("button", { name: "打开工作区面板", exact: true }).click();
     const panels = page.getByRole("dialog", { name: "工作区面板", exact: true });

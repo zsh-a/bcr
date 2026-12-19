@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { KnowledgeNote } from "../session/model";
-import type { KnowledgeStore } from "../session/store";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import { NoteDraft, type DraftStorage } from "./draft";
 
 // Access to the browser storage property itself may throw in restricted contexts.

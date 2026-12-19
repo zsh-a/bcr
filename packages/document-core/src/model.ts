@@ -12,14 +12,7 @@ export type DocumentFormat =
   | "image"
   | "unknown";
 
-export type DocumentStageId =
-  | "ingest"
-  | "normalize"
-  | "extract"
-  | "ocr"
-  | "translate"
-  | "typeset"
-  | "export";
+export type DocumentStageId = "ingest" | "normalize" | "extract" | "ocr" | "translate" | "export";
 
 export type DocumentStageStatus = "idle" | "running" | "done" | "blocked" | "error";
 
@@ -170,22 +163,14 @@ export const DOCUMENT_STAGES: ReadonlyArray<DocumentStageDefinition> = [
   },
   {
     id: "translate",
-    label: "Translate",
-    detail: "保留段落与区域 ID 的术语感知翻译",
-    capability: "adapter",
-    adapter: "fixture.translate",
-  },
-  {
-    id: "typeset",
-    label: "Typeset",
-    detail: "应用目标语言排版与溢出检查",
-    capability: "adapter",
-    adapter: "preview.typeset",
+    label: "译文审校",
+    detail: "核对随文档导入的译文",
+    capability: "ready",
   },
   {
     id: "export",
     label: "Export",
-    detail: "导出 Reader / Manga 可消费的出版物",
+    detail: "导出 Markdown 或 JSON 文档包",
     capability: "adapter",
   },
 ];

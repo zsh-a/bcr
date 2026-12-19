@@ -6,14 +6,15 @@ BCR 由 Studio 宿主、领域应用、浏览器计算 Runtime 组成。本文�
 
 ## 分层
 
-| 层         | 职责                                          | 主要实现                                                          |
-| ---------- | --------------------------------------------- | ----------------------------------------------------------------- |
-| 宿主       | 路由、应用注册、导航、全局搜索、主题、AI 面板 | `apps/studio`、`@bcr/shell-contract`                              |
-| 领域应用   | 阅读、写作、绘图、媒体、市场与研究工作流      | `apps/*`、`packages/*-studio`                                     |
-| 共享交互   | 控件、模态、运行时订阅与更新协调              | `@bcr/react`、`@bcr/agent-ui`                                     |
-| 计算与会话 | 任务、资源预算、产物、缓存、生命周期          | `@bcr/core`、`@bcr/runtime-browser`                               |
-| 执行与存储 | Worker 协议、文件 IO、元数据持久化            | `@bcr/runtime-worker`、`@bcr/storage-opfs`、`@bcr/storage-sqlite` |
-| 内核       | 哈希、音频、回测与 Agent 执行                 | `crates/kernels`、`crates/quant`、`crates/agent-runtime`          |
+| 层         | 职责                                          | 主要实现                                                                                                                                          |
+| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 宿主       | 路由、应用注册、导航、全局搜索、主题、AI 面板 | `apps/studio`、`@bcr/shell-contract`                                                                                                              |
+| 领域规则   | 知识库、资料引用与图表的模型、存储和校验      | [knowledge-core](../packages/knowledge-core/src/)、[research-core](../packages/research-core/src/)、[diagram-core](../packages/diagram-core/src/) |
+| 领域应用   | 阅读、写作、绘图、媒体、市场与研究工作流      | `apps/*`、`packages/*-studio`                                                                                                                     |
+| 共享交互   | 控件、模态、运行时订阅与更新协调              | `@bcr/react`、`@bcr/agent-ui`                                                                                                                     |
+| 计算与会话 | 任务、资源预算、产物、缓存、生命周期          | `@bcr/core`、`@bcr/runtime-browser`                                                                                                               |
+| 执行与存储 | Worker 协议、文件 IO、元数据持久化            | `@bcr/runtime-worker`、`@bcr/storage-opfs`、`@bcr/storage-sqlite`                                                                                 |
+| 内核       | 哈希、音频、回测与 Agent 执行                 | `crates/kernels`、`crates/quant`、`crates/agent-runtime`                                                                                          |
 
 TypeScript 定义契约与界面，Effect 管理任务生命周期，Rust/WASM 提供计算内核。GPU 模型由领域执行器接入，并声明资源需求。`runtime` 表示计算后端，不等同于主线程或 Worker。
 
@@ -29,7 +30,7 @@ TypeScript 定义契约与界面，Effect 管理任务生命周期，Rust/WASM �
 
 `RuntimeHost` 共享资源预算并管理会话；每个 `RuntimeSession` 拥有自己的调度器、存储命名空间和执行模块。浏览器会话由 `createBrowserRuntime` 统一组装，初始化失败与正常关闭都回收已创建资源。
 
-- **计算项目**：二进制数据落 OPFS，SQLite 保存元数据、缓存、血缘和任务日志。SQLite 当前以整库快照持久化。
+- **计算项目**：二进制数据落 OPFS，SQLite 保存元数据、缓存、血缘和任务日志。SQLite 当前以整库快照持久化。可重建的搜索索引单独写入 OPFS，不触发项目数据库快照。
 - **知识库与资料集合**：由工作区服务持有，领域插件只注册搜索、工具和视图。知识库采用[分记录存储](KNOWLEDGE-STORAGE.md)。
 - **Reader**：使用专用书库、延迟解析和索引流程，解析 Worker 不经过计算 Scheduler；恢复与位置契约见 [Reader](READER-ARCHITECTURE.md)。
 - **绘图**：原生 Excalidraw scene 保存到独立 IndexedDB，文档与索引原子提交，并用 revision 拒绝过期写入。

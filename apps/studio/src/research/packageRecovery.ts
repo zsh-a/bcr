@@ -1,6 +1,6 @@
 import { textVersion } from "@bcr/core";
-import type { ResearchStore } from "./index";
-import { planResearchImport } from "./backup";
+import type { ResearchStore } from "@bcr/research-core";
+import { planResearchImport } from "@bcr/research-core/backup";
 import { bindResearchPackage, catalogBindings, type PreparedResearchPackage } from "./package";
 
 import {

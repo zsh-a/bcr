@@ -114,7 +114,7 @@ async function open(context) {
     const url = performance
       .getEntriesByType("resource")
       .map((e) => e.name)
-      .filter((url) => new URL(url).pathname.endsWith("/src/research/index.ts"))
+      .filter((url) => new URL(url).pathname.endsWith("/packages/research-core/src/index.ts"))
       .at(-1);
     const { ResearchStore } = await import(url);
     const read = ResearchStore.prototype.readPackageRecord;
@@ -161,7 +161,7 @@ try {
         const url = performance
           .getEntriesByType("resource")
           .map((e) => e.name)
-          .filter((url) => new URL(url).pathname.endsWith("/src/research/index.ts"))
+          .filter((url) => new URL(url).pathname.endsWith("/packages/research-core/src/index.ts"))
           .at(-1);
         if (!url) throw new Error("Research module not loaded");
         if (phase === "sources-staged" || phase === "reader-library") {

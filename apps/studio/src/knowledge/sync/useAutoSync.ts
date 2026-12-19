@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { GitTarget } from "../session/model";
+import type { GitTarget } from "@bcr/knowledge-core/model";
 import { knowledgeCredentialId } from "./credential";
 
 const key = "bcr/knowledge-auto-sync";

@@ -1,7 +1,11 @@
 import { Effect } from "effect";
 import { DEFAULT_DOCUMENT_OCR_SETTINGS, decodeDocumentContentPackage } from "@bcr/document-core";
-import type { KnowledgeStore } from "../session/store";
-import { attachmentPath, isPreviewImage, type KnowledgeAttachment } from "./attachmentModel";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import {
+  attachmentPath,
+  isPreviewImage,
+  type KnowledgeAttachment,
+} from "@bcr/knowledge-core/attachmentModel";
 
 export const canReadAttachmentText = (asset: KnowledgeAttachment) =>
   isPreviewImage(asset.mime) ||

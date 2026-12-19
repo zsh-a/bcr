@@ -8,15 +8,20 @@ import {
   clearDraft,
   pruneDrafts,
   browserDraftStorage,
-} from "../management";
+} from "@bcr/research-core/management";
 import type { SearchIndex } from "@bcr/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SectionLabel } from "@bcr/react";
 import { ResearchPackagePanel } from "./ResearchPackagePanel";
 import { ResearchReview } from "./ResearchReview";
 import { ResearchBackupPanel } from "./ResearchBackupPanel";
-import type { ResearchCollection, ResearchExcerpt, ResearchLibrary, ResearchStore } from "..";
-import { exportResearch, assessExcerpt, type ExcerptStatus } from "..";
+import type {
+  ResearchCollection,
+  ResearchExcerpt,
+  ResearchLibrary,
+  ResearchStore,
+} from "@bcr/research-core";
+import { exportResearch, assessExcerpt, type ExcerptStatus } from "@bcr/research-core";
 
 const button = "ui-btn ui-btn-default ui-btn-sm";
 export function ResearchPanel(props: {

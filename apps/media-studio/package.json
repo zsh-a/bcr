@@ -6,7 +6,6 @@
   "exports": {
     "./app": "./src/App.tsx",
     "./app-manifest": "./src/app-manifest.ts",
-    "./compute": "./src/compute.ts",
     "./store": "./src/store.ts",
     "./app-definition": "./src/app-definition.ts"
   },

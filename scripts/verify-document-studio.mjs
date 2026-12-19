@@ -20,15 +20,6 @@ const initialText = await page.locator("body").innerText();
 if (!initialText.includes("Document Studio") || !initialText.includes("本地处理")) {
   fail("Document Studio 主界面未渲染");
 }
-if ((await page.locator(".document-stage-card").count()) !== 7) fail("文档阶段数量不完整");
-if ((await page.locator(".document-job-card").count()) < 1) fail("文档队列未加载");
-if ((await page.locator(".document-stage-card.is-done").count()) < 2) {
-  fail("Ingest / Normalize 就绪状态未建立");
-}
-if ((await page.locator(".document-stage-card.is-blocked").count()) < 1) {
-  fail("尚未接入的 OCR 阶段没有显式阻塞");
-}
-
 const input = page.getByLabel("导入文档或图片文件");
 await input.setInputFiles({
   name: "field-notes.md",
@@ -113,51 +104,9 @@ await fieldNotesResult.waitFor({ timeout: 10_000 });
 await fieldNotesResult.click();
 await page.waitForURL(/\/documents\?job=/u);
 
-await page.locator(".document-stage-card", { hasText: "Translate" }).click();
-await page.getByRole("button", { name: "运行 Translate" }).click();
-await page.waitForFunction(
-  () =>
-    [...document.querySelectorAll(".document-stage-card")]
-      .find((element) => element.textContent?.includes("Translate"))
-      ?.textContent?.includes("DONE") ?? false,
-  undefined,
-  { timeout: 20_000 },
-);
-if (!(await page.locator(".document-stage-inspector").innerText()).includes("READY")) {
-  fail("Translate 没有生成结构化 Artifact");
-}
-await page.locator(".document-translation-card").waitFor({ timeout: 10_000 });
-if (!(await page.locator(".document-translation-card").innerText()).includes("待审校")) {
-  fail("Translation Package 摘要未展示");
-}
-const reviewInput = page.locator(".document-translation-review-item textarea").first();
-await reviewInput.fill("Field notes（人工修订）");
-await page.getByRole("button", { name: "保存人工修订" }).click();
-await page.waitForFunction(
-  () => document.querySelector(".ui-toast")?.textContent?.includes("人工修订已保存") ?? false,
-  undefined,
-  { timeout: 10_000 },
-);
-
-await page.locator(".document-stage-card", { hasText: "Typeset" }).click();
-await page.getByRole("button", { name: "运行 Typeset" }).click();
-await page.waitForFunction(
-  () =>
-    [...document.querySelectorAll(".document-stage-card")]
-      .find((element) => element.textContent?.includes("Typeset"))
-      ?.textContent?.includes("DONE") ?? false,
-  undefined,
-  { timeout: 20_000 },
-);
-if (!(await page.locator(".document-stage-inspector").innerText()).includes("READY")) {
-  fail("Typeset 没有生成预览 Artifact");
-}
-
-await page.getByRole("button", { name: /OCR/ }).click();
-if (!(await page.locator(".document-stage-inspector").innerText()).includes("等待能力接入")) {
-  fail("规划阶段 Inspector 没有说明阻塞原因");
-}
-
+const stages = await page.locator(".document-stage-card").allTextContents();
+if (stages.some((label) => /Translate|Typeset|OCR/.test(label))) fail("文本不应显示无效阶段");
+if ((await page.locator(".document-stage-card.is-done").count()) < 3) fail("未恢复提取结果");
 await page.screenshot({ path: `${dir}/document-studio.png`, fullPage: true });
 await page.getByRole("button", { name: /打开 Reader/ }).click();
 await page.locator(".reader-studio").waitFor({ timeout: 20_000 });
@@ -168,7 +117,7 @@ if (!new URL(page.url()).pathname.endsWith("/reader")) fail("Reader handoff 没�
 await page
   .getByLabel("阅读内容")
   .locator(".reader-reading-column .reader-prose")
-  .filter({ hasText: "Field notes（人工修订）" })
+  .filter({ hasText: "Field notes" })
   .first()
   .waitFor({ timeout: 10_000 });
 // Focused reading keeps the library collapsed by default. Open it through

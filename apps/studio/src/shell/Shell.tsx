@@ -1,3 +1,4 @@
+import { ProjectInUseError } from "@bcr/runtime-browser/project-lease";
 import { currentPwa } from "../pwa/routing";
 import { pwaForApp } from "../pwa/apps";
 import { syncInstallMetadata } from "../pwa/install";
@@ -5,6 +6,7 @@ import type { SearchDocument } from "@bcr/core";
 import { NavigationBridge } from "./NavigationBridge";
 import {
   AgentProvider,
+  Toast,
   useAgentHost,
   useNavigation,
   RuntimeActivity,
@@ -31,6 +33,7 @@ import { AssistantWindow, type AssistantVisibility } from "../assistant/Assistan
 import { ExternalAgentBridge } from "../assistant/ExternalAgentBridge";
 import { createAgentHost } from "@bcr/agent";
 import { createAgentStorage, createBrowserCredentials, browserSettingsStorage } from "@bcr/react";
+import { useStudio } from "../useStudio";
 import { studio } from "../store";
 import {
   readRecentWorkspaces,
@@ -74,10 +77,27 @@ export function Shell() {
   );
 }
 
-const independent = currentPwa?.boot === "independent";
-const shellPlugins = independent
-  ? [workspaceSearchPlugin, ...(MANIFESTS.find((app) => app.id === currentPwa?.key)?.plugins ?? [])]
-  : PLUGINS;
+const focusedPwa = currentPwa?.boot === "independent";
+function canRunFocused(app: (typeof MANIFESTS)[number]) {
+  return app.installation.boot === "independent" || app.installation.boot === "reader";
+}
+const focusedPlugins = [
+  workspaceSearchPlugin,
+  ...MANIFESTS.filter((app) =>
+    focusedPwa ? app.id === currentPwa?.key : canRunFocused(app),
+  ).flatMap((app) => app.plugins ?? []),
+];
+
+// A competing writer owns the shared project, not every app in this origin.
+async function openShell() {
+  if (focusedPwa) return createShellRuntime();
+  try {
+    return await createRuntimeServices();
+  } catch (error) {
+    if (!(error instanceof ProjectInUseError)) throw error;
+    return createShellRuntime();
+  }
+}
 function ShellContent() {
   const { conversations } = useAgentHost();
   const navigation = useNavigation();
@@ -104,9 +124,8 @@ function ShellContent() {
       // Recent navigation remains available for this session when storage is unavailable.
     }
   }, [recent]);
-  const { services, error } = useRuntimeSession(
-    independent ? createShellRuntime : createRuntimeServices,
-  );
+  const { services, error } = useRuntimeSession(openShell);
+  const independent = !services?.metadata;
   useUpdateParticipant({
     blocked: () =>
       services === null
@@ -205,9 +224,10 @@ function ShellContent() {
   return (
     <RuntimeProvider services={services}>
       <RuntimeUpdateGuard />
+      <FileImportFeedback />
       <ResearchCaptureBridge enabled={!independent}>
         <SearchBridge services={services} />
-        <PluginHost plugins={shellPlugins} />
+        <PluginHost plugins={independent ? focusedPlugins : PLUGINS} />
         <WorkspaceNavigation
           active={active}
           recent={recent}
@@ -225,19 +245,37 @@ function ShellContent() {
               key={app.id}
               className={app.id === active ? "relative isolate h-full min-h-0" : "hidden"}
             >
-              <WorkspaceErrorBoundary title={app.title}>
-                <Suspense
-                  fallback={
-                    <div className="flex h-full items-center justify-center">
-                      <p className="font-mono text-xs text-faint">{app.title} 加载中…</p>
-                    </div>
-                  }
+              {independent && !canRunFocused(app) ? (
+                <div
+                  className="flex h-full flex-col items-center justify-center gap-4"
+                  role="alert"
                 >
-                  <RuntimeActivity active={app.id === active}>
-                    <app.component />
-                  </RuntimeActivity>
-                </Suspense>
-              </WorkspaceErrorBoundary>
+                  <p>此应用需要工作区写入权限。请关闭占用工作区的标签页后重新打开。</p>
+                  <button
+                    className="ui-btn ui-btn-primary"
+                    onClick={() => window.location.reload()}
+                  >
+                    重新打开
+                  </button>
+                  <button className="ui-btn" onClick={() => void navigate({ to: "/" })}>
+                    返回工作区
+                  </button>
+                </div>
+              ) : (
+                <WorkspaceErrorBoundary title={app.title}>
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full items-center justify-center">
+                        <p className="font-mono text-xs text-faint">{app.title} 加载中…</p>
+                      </div>
+                    }
+                  >
+                    <RuntimeActivity active={app.id === active}>
+                      <app.component />
+                    </RuntimeActivity>
+                  </Suspense>
+                </WorkspaceErrorBoundary>
+              )}
             </div>
           ))}
         </WorkspaceNavigation>
@@ -274,4 +312,14 @@ function RuntimeUpdateGuard() {
     save: async () => {},
   });
   return null;
+}
+
+function FileImportFeedback() {
+  const error = useStudio((state) => state.importError);
+  return (
+    <Toast
+      notice={error ? { message: error, tone: "error" } : null}
+      onDismiss={() => studio.setImportError(null)}
+    />
+  );
 }

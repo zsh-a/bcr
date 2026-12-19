@@ -11,7 +11,7 @@ import type { MediaInfo, SubtitleCue } from "./subtitles";
  * 自定义编排（Pipeline 编辑器）与一键生成都从同一份 graph 编译执行。
  */
 
-export type EngineMode = "auto" | "whisper" | "demo";
+export type EngineMode = "whisper" | "demo";
 export type TranslateDirection = "en-zh" | "zh-en";
 
 export interface SourceState {
@@ -43,6 +43,7 @@ export interface AppState {
   readonly view: StudioView;
   readonly selectedNode: string | null;
   readonly cues: ReadonlyArray<SubtitleCue>;
+  readonly preview: ReadonlyArray<SubtitleCue> | null;
   /** 当前 cues 使用的识别引擎（whisper / demo）。 */
   readonly engineUsed: string | null;
   readonly settings: StudioSettings;
@@ -60,7 +61,7 @@ export interface AppState {
 
 const INITIAL_SETTINGS: StudioSettings = {
   model: "Xenova/whisper-tiny",
-  engine: "auto",
+  engine: "whisper",
   language: "auto",
   translate: false,
   direction: "en-zh",
@@ -84,6 +85,7 @@ class StudioStore {
     view: "subtitles",
     selectedNode: null,
     cues: [],
+    preview: null,
     engineUsed: null,
     settings: INITIAL_SETTINGS,
     running: false,
@@ -116,6 +118,8 @@ class StudioStore {
   }
 
   setSource(source: SourceState | null): void {
+    const previousUrl = this.state.source?.objectUrl;
+    if (previousUrl && previousUrl !== source?.objectUrl) URL.revokeObjectURL(previousUrl);
     this.history = [];
     this.future = [];
     this.set({
@@ -204,8 +208,16 @@ class StudioStore {
     this.set({ nodeStatus: { ...this.state.nodeStatus, [id]: { ...current, ...patch } } });
   }
 
+  markSaved(): void {
+    if (this.state.dirty) this.set({ dirty: false });
+  }
+
+  setPreview(preview: ReadonlyArray<SubtitleCue>) {
+    if (this.state.running) this.set({ preview });
+  }
+
   setRunning(running: boolean): void {
-    this.set({ running });
+    this.set({ running, preview: null });
   }
 
   setCues(cues: ReadonlyArray<SubtitleCue>, engineUsed: string | null): void {

@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import type { ResearchLibrary, ResearchStore } from "..";
+import type { ResearchLibrary, ResearchStore } from "@bcr/research-core";
 import {
   createResearchBackup,
   decodeResearchBackup,
   MAX_RESEARCH_BACKUP_BYTES,
   planResearchImport,
   type ResearchBackup,
-} from "../backup";
+} from "@bcr/research-core/backup";
 
 const button = "ui-btn ui-btn-default ui-btn-sm";
 export function ResearchBackupPanel(props: {

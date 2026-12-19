@@ -46,8 +46,7 @@ describe("document-core", () => {
     });
     expect(ready.stages.find((stage) => stage.id === "translate")).toMatchObject({
       status: "idle",
-      capability: "adapter",
-      adapter: "fixture.translate",
+      capability: "ready",
     });
     expect(nextAction(ready)).toBe("extract");
   });
@@ -154,7 +153,7 @@ describe("document-core", () => {
         now: 1,
       }),
     );
-    const completed = ["extract", "translate", "typeset", "export"] as const;
+    const completed = ["extract", "translate", "export"] as const;
     const withArtifacts = completed.reduce(
       (job, id) =>
         updateStage(job, id, {
@@ -175,10 +174,6 @@ describe("document-core", () => {
       artifact: { id: "artifact/extract" },
     });
     expect(invalidated.stages.find((stage) => stage.id === "translate")).toMatchObject({
-      status: "idle",
-      progress: 0,
-    });
-    expect(invalidated.stages.find((stage) => stage.id === "typeset")).toMatchObject({
       status: "idle",
       progress: 0,
     });

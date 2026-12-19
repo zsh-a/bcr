@@ -1,14 +1,14 @@
 // Run with bun scripts/benchmark-knowledge-state.ts. Baseline functions reproduce 112a9bd.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { KnowledgeState } from "../apps/studio/src/knowledge/session/model";
+import type { KnowledgeState } from "../packages/knowledge-core/src/session/model";
 import {
   contentOf,
   emptyKnowledge,
   newNote,
   pendingCount,
-} from "../apps/studio/src/knowledge/session/model";
-import { withKnowledgeHistory } from "../apps/studio/src/knowledge/session/stateTransitions";
+} from "../packages/knowledge-core/src/session/model";
+import { withKnowledgeHistory } from "../packages/knowledge-core/src/session/stateTransitions";
 import {
   buildNoteTree,
   visibleNoteRows,
@@ -62,7 +62,7 @@ const hashes = Object.fromEntries(
     name,
     createHash("sha256")
       .update(
-        readFileSync(new URL(`../apps/studio/src/knowledge/session/${name}`, import.meta.url)),
+        readFileSync(new URL(`../packages/knowledge-core/src/session/${name}`, import.meta.url)),
       )
       .digest("hex"),
   ]),

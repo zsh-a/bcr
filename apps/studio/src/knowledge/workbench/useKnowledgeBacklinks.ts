@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { KnowledgeNote } from "../session/model";
-import { createNoteResolver, type NoteAnalysis } from "../notes/markdownAnalysis";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { createNoteResolver, type NoteAnalysis } from "@bcr/knowledge-core/markdownAnalysis";
 import { analyzeMarkdownAsync } from "../notes/markdownAnalysisClient";
 
 /** Relationship indexing must not parse every saved/cold note on the UI thread. */

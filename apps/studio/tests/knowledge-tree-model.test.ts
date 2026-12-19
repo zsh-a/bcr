@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newNote } from "../src/knowledge/session/model";
+import { newNote } from "@bcr/knowledge-core/model";
 import { buildNoteTree, visibleNoteRows } from "../src/knowledge/workbench/noteTreeModel";
 const note = (id: string, path: string, title = id) => ({ ...newNote(title), id, path });
 

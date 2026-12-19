@@ -10,7 +10,14 @@ export function withKnowledgeHistory(
   const revisions = Object.values(state.notes)
     .filter((note) => !sameRecord(note, next.notes[note.id]))
     .map((note) => ({ id: crypto.randomUUID(), note, at: Date.now(), reason }));
-  return { ...state, ...next, history: [...revisions, ...state.history].slice(0, 100) };
+  const deleted = revisions.filter((entry) => !next.notes[entry.note.id]);
+  const edited = revisions.filter((entry) => next.notes[entry.note.id]);
+  return {
+    ...state,
+    ...next,
+    trash: deleted.length ? [...deleted, ...state.trash] : state.trash,
+    history: edited.length ? [...edited, ...state.history].slice(0, 100) : state.history,
+  };
 }
 
 export function integrateSyncState(

@@ -6,10 +6,10 @@ import {
   newNote,
   pendingCount,
   same,
-} from "../src/knowledge/session/model";
-import { contentChanges } from "../src/knowledge/session/contentChanges";
-import { sameRecord } from "../src/knowledge/session/comparison";
-import { withKnowledgeHistory } from "../src/knowledge/session/stateTransitions";
+} from "@bcr/knowledge-core/model";
+import { contentChanges } from "@bcr/knowledge-core/contentChanges";
+import { sameRecord } from "@bcr/knowledge-core/comparison";
+import { withKnowledgeHistory } from "@bcr/knowledge-core/stateTransitions";
 import { pendingSyncItems } from "../src/knowledge/sync/syncFeedback";
 
 const note = (id: string) => ({ ...newNote(id), id, body: "正文".repeat(100_000) });
@@ -83,7 +83,7 @@ describe("immutable knowledge comparisons", () => {
     const invalid = { ...again, history: [{ ...again.history[0]!, at: -1 }] };
     expect(() => decodeStateChanges(invalid, again)).toThrow("时间");
   });
-  it("only adds revisions for modified or deleted notes, preserving history order", () => {
+  it("separates deleted notes from bounded revision history", () => {
     const untouched = note("untouched"),
       modified = note("modified"),
       deleted = note("deleted");
@@ -93,6 +93,7 @@ describe("immutable knowledge comparisons", () => {
       { ...contentOf(initial), notes: { untouched, modified: { ...modified, body: "new" } } },
       "编辑",
     );
-    expect(result.history.map((entry) => entry.note.id)).toEqual(["modified", "deleted"]);
+    expect(result.history.map((entry) => entry.note.id)).toEqual(["modified"]);
+    expect(result.trash.map((entry) => entry.note.id)).toEqual(["deleted"]);
   });
 });

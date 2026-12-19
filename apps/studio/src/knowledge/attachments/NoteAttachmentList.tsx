@@ -1,6 +1,6 @@
 import { Button, IconButton } from "@bcr/react";
 import { Ellipsis, FileText, Paperclip } from "lucide-react";
-import type { AttachmentReference, KnowledgeAttachment } from "./attachmentModel";
+import type { AttachmentReference, KnowledgeAttachment } from "@bcr/knowledge-core/attachmentModel";
 import { attachmentSize } from "./AttachmentView";
 
 export function NoteAttachmentList({

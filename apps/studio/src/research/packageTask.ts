@@ -1,6 +1,6 @@
 import { decodeVolumeTaskState, type VolumeTaskStates, type VolumeTaskState } from "./packageState";
 import { textVersion } from "@bcr/core";
-import { decodeResearchBackup } from "./backup";
+import { decodeResearchBackup } from "@bcr/research-core/backup";
 import { decodeVolumeCatalog, matchesVolumeBook, groupBooksByVolume } from "./volumes";
 import type { ResearchPackagePlan } from "./package";
 export interface ResearchPackageTask {

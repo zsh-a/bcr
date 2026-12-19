@@ -18,7 +18,12 @@ export function WorkspaceSwitcher({
   recent: readonly RecentWorkspace[];
   onSelect: () => void;
 }) {
-  const recentApps = recent.filter((entry) => entry.appId !== active).slice(0, 3);
+  const recentApps = recent
+    .filter(
+      (entry, i) =>
+        entry.appId !== active && recent.findIndex((item) => item.appId === entry.appId) === i,
+    )
+    .slice(0, 3);
   const appLink = (app: RegisteredApp, href: string = app.path) => (
     <Link
       key={app.id}

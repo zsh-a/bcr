@@ -18,7 +18,7 @@ import {
   targetValid,
   type EditorTarget,
 } from "../src/knowledge/editor/editorContext";
-import { analyzeEditorLinks, analyzeMarkdown } from "../src/knowledge/notes/markdownAnalysis";
+import { analyzeEditorLinks, analyzeMarkdown } from "@bcr/knowledge-core/markdownAnalysis";
 import { localDay } from "../src/knowledge/editor/format";
 
 function state(doc: string, from = 0, to = from) {

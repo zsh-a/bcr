@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createDocumentJob, markReadyStages, stageById, updateStage } from "@bcr/document-core";
 import { documents } from "../src/store";
 
@@ -60,4 +60,21 @@ describe("Document task idempotency", () => {
       documents.removeJob(first.id);
     }
   });
+});
+
+it("does not overwrite unreadable jobs or write on selection; failed saves stay retryable", async () => {
+  const set = vi.fn(async () => {});
+  await expect(documents.connectMetadata({ get: async () => "{", set })).rejects.toThrow();
+  await documents.connectMetadata({ get: async () => undefined, set });
+  documents.selectStage("extract");
+  documents.setNotice("打开文档");
+  await documents.flush();
+  expect(set).not.toHaveBeenCalled();
+  set.mockRejectedValueOnce(new Error("storage full"));
+  documents.addJob(createDocumentJob({ id: "save", name: "notes.txt", format: "txt", size: 4 }));
+  await vi.waitFor(() => expect(documents.getSnapshot().saveError).toContain("storage full"));
+  expect(documents.hasUnsavedJobs()).toBe(true);
+  await documents.flush();
+  expect(documents.hasUnsavedJobs()).toBe(false);
+  expect(set).toHaveBeenCalledTimes(2);
 });

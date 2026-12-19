@@ -15,13 +15,13 @@ import {
 } from "@zip.js/zip.js";
 import { hashReadableStream } from "@bcr/core";
 import type { PreparedReaderBackup } from "@bcr/reader-studio/research-transfer";
-import { type ResearchLibrary, type ReaderBinding } from "./index";
+import { type ResearchLibrary, type ReaderBinding } from "@bcr/research-core";
 import {
   createResearchBackup,
   decodeResearchBackup,
   planResearchImport,
   type ResearchBackup,
-} from "./backup";
+} from "@bcr/research-core/backup";
 import {
   DEFAULT_VOLUME_BYTES,
   RESEARCH_LIMIT,

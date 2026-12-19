@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAgentHost, createAgentSession } from "@bcr/agent";
 import { knowledgeCapability } from "../src/knowledge/agent/agent";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { newNote } from "../src/knowledge/session/model";
-import { noteRevision } from "../src/knowledge/notes/noteRevision";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { newNote } from "@bcr/knowledge-core/model";
+import { noteRevision } from "@bcr/knowledge-core/noteRevision";
 
 async function setup() {
   const data = new Map<string, string>();

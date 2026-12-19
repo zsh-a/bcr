@@ -17,6 +17,7 @@ export interface DocumentState {
   readonly selectedStageId: DocumentStageId;
   readonly notice: string | null;
   readonly noticeTone: NoticeTone;
+  readonly saveError: string | null;
 }
 
 const STORAGE_KEY = "bcr.document-studio.v1";
@@ -52,28 +53,26 @@ function isFormat(value: unknown): value is DocumentFormat {
 
 function parseJobs(raw: string | null): ReadonlyArray<DocumentJob> {
   if (raw === null) return [demoJob()];
-  try {
-    const parsed = JSON.parse(raw) as { jobs?: unknown };
-    if (!Array.isArray(parsed.jobs) || parsed.jobs.length === 0) return [demoJob()];
-    const jobs = parsed.jobs.filter((value): value is DocumentJob => {
-      if (typeof value !== "object" || value === null) return false;
-      const candidate = value as {
-        id?: unknown;
-        name?: unknown;
-        format?: unknown;
-        stages?: unknown;
-      };
-      return (
-        typeof candidate.id === "string" &&
-        typeof candidate.name === "string" &&
-        isFormat(candidate.format) &&
-        Array.isArray(candidate.stages)
-      );
-    });
-    return jobs.length > 0 ? jobs : [demoJob()];
-  } catch {
-    return [demoJob()];
-  }
+  const parsed = JSON.parse(raw) as { jobs?: unknown };
+  if (!Array.isArray(parsed.jobs) || !parsed.jobs.length) throw new Error("文档目录无效");
+  const jobs = parsed.jobs.filter((value): value is DocumentJob => {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as {
+      id?: unknown;
+      name?: unknown;
+      format?: unknown;
+      stages?: unknown;
+    };
+    return (
+      typeof candidate.id === "string" &&
+      typeof candidate.name === "string" &&
+      isFormat(candidate.format) &&
+      Array.isArray(candidate.stages) &&
+      candidate.stages.length > 0
+    );
+  });
+  if (jobs.length !== parsed.jobs.length) throw new Error("文档记录不完整");
+  return jobs;
 }
 
 function serializedJobs(jobs: ReadonlyArray<DocumentJob>): ReadonlyArray<DocumentJob> {
@@ -109,13 +108,7 @@ function mergeDocumentJobs(existing: DocumentJob, incoming: DocumentJob): Docume
   };
 }
 
-function restoreJobs(): ReadonlyArray<DocumentJob> {
-  if (typeof localStorage === "undefined") return [demoJob()];
-  return parseJobs(localStorage.getItem(STORAGE_KEY));
-}
-
-function initialState(): DocumentState {
-  const jobs = restoreJobs();
+function initialState(jobs: readonly DocumentJob[] = [demoJob()]): DocumentState {
   const active = jobs[0] ?? demoJob();
   return {
     jobs,
@@ -123,6 +116,7 @@ function initialState(): DocumentState {
     selectedStageId: active.stages[0]?.id ?? "ingest",
     notice: null,
     noticeTone: "info",
+    saveError: null,
   };
 }
 
@@ -132,7 +126,7 @@ class DocumentStore {
   private readonly sourceFiles = new Map<string, File>();
   private metadata: RuntimeMetadata | undefined;
   private metadataTail: Promise<void> = Promise.resolve();
-  private mutationRevision = 0;
+  private dirty = false;
 
   getSnapshot = (): DocumentState => this.state;
 
@@ -142,50 +136,47 @@ class DocumentStore {
   };
 
   private persist(): void {
-    const jobs = serializedJobs(this.state.jobs);
-    const payload = JSON.stringify({ version: 1, jobs });
-    if (this.metadata !== undefined) {
-      const metadata = this.metadata;
-      this.metadataTail = this.metadataTail
-        .catch(() => undefined)
-        .then(() => metadata.set(METADATA_KEY, payload));
-      return;
-    }
-    if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, payload);
+    const { jobs } = this.state;
+    const metadata = this.metadata;
+    this.dirty = true;
+    this.metadataTail = this.metadataTail
+      .catch(() => undefined)
+      .then(async () => {
+        if (jobs !== this.state.jobs) return;
+        const payload = JSON.stringify({ version: 1, jobs: serializedJobs(jobs) });
+        if (metadata) await metadata.set(METADATA_KEY, payload);
+        else if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, payload);
+        if (jobs === this.state.jobs) {
+          this.dirty = false;
+          if (this.state.saveError) this.set({ saveError: null });
+        }
+      });
+    void this.metadataTail.catch((error: unknown) => {
+      if (jobs === this.state.jobs) this.set({ saveError: String(error), notice: null });
+    });
   }
 
+  flush = async () => {
+    if (this.state.saveError) this.persist();
+    await this.metadataTail;
+  };
+
+  hasUnsavedJobs = () => this.dirty;
+
   private set(partial: Partial<DocumentState>): void {
+    const changed = partial.jobs && partial.jobs !== this.state.jobs;
     this.state = { ...this.state, ...partial };
-    this.mutationRevision += 1;
-    this.persist();
+    if (changed) this.persist();
     for (const listener of this.listeners) listener();
   }
 
-  /** Attach the host SQLite metadata plane and hydrate jobs without moving files. */
-  connectMetadata(metadata: RuntimeMetadata | undefined): void {
-    if (this.metadata === metadata) return;
+  /** Load before mounting the inbox, search publisher or handoff receiver. */
+  async connectMetadata(metadata: RuntimeMetadata | undefined): Promise<void> {
+    if (metadata && this.metadata === metadata) return;
+    const raw = metadata ? await metadata.get(METADATA_KEY) : localStorage.getItem(STORAGE_KEY);
+    const jobs = parseJobs(raw ?? null);
     this.metadata = metadata;
-    if (metadata === undefined) return;
-    const revision = this.mutationRevision;
-    void metadata
-      .get(METADATA_KEY)
-      .then((raw) => {
-        if (revision !== this.mutationRevision) return;
-        if (raw === undefined) {
-          this.persist();
-          return;
-        }
-        const jobs = parseJobs(raw);
-        const active = jobs.find((job) => job.id === this.state.activeJobId) ?? jobs[0]!;
-        this.state = {
-          ...this.state,
-          jobs,
-          activeJobId: active.id,
-          selectedStageId: active.stages[0]?.id ?? "ingest",
-        };
-        for (const listener of this.listeners) listener();
-      })
-      .catch(() => undefined);
+    this.state = initialState(jobs);
   }
 
   addJob(job: DocumentJob, sourceFile?: File): string {

@@ -1,11 +1,11 @@
 import { contentHash } from "@bcr/core";
-import type { ResearchLibrary, ResearchStore } from "../../research";
-import { contentOf, emptyContent, newNote } from "../session/model";
-import type { KnowledgeStore } from "../session/store";
-import { FILE_LIMIT, importMarkdown } from "../storage/files";
+import type { ResearchLibrary, ResearchStore } from "@bcr/research-core";
+import { contentOf, emptyContent, newNote } from "@bcr/knowledge-core/model";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { FILE_LIMIT, importMarkdown } from "@bcr/knowledge-core/files";
 import { writeKnowledgeBackup } from "../storage/backup";
 import { localDay } from "../editor/format";
-import { normalizeFolderPath, normalizeNotePath } from "./paths";
+import { normalizeFolderPath, normalizeNotePath } from "@bcr/knowledge-core/paths";
 
 /** Stable source IDs make repeated imports idempotent without merging the two domain models. */
 export function researchToKnowledge(library: ResearchLibrary) {

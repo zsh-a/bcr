@@ -3,7 +3,7 @@ import { Button, StatusDot } from "@bcr/react";
 import { relativeTime } from "../editor/format";
 import "./syncPopover.css";
 import { syncPhaseText, syncResultText, type SyncFeedback } from "./syncFeedback";
-import type { GitTarget } from "../session/model";
+import type { GitTarget } from "@bcr/knowledge-core/model";
 
 /**
  * 同步状态插槽：一个状态点 + 一行合成文案，点击弹出同步浮层。

@@ -13,7 +13,7 @@ import {
   newNote,
   pendingCount,
   type KnowledgeNote,
-} from "../src/knowledge/session/model";
+} from "@bcr/knowledge-core/model";
 import {
   contentFiles,
   filesContent,
@@ -21,11 +21,11 @@ import {
   MANIFEST,
   noteMarkdown,
   parseNoteMarkdown,
-} from "../src/knowledge/storage/files";
-import { mergeContent, mergeText } from "../src/knowledge/sync/merge";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { publishKnowledge } from "../src/knowledge/search/search";
-import { GitHubKnowledge } from "../src/knowledge/sync/github";
+} from "@bcr/knowledge-core/files";
+import { mergeContent, mergeText } from "@bcr/knowledge-core/merge";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { publishKnowledge } from "@bcr/knowledge-core/search";
+import { GitHubKnowledge } from "@bcr/knowledge-core/github";
 import { syncKnowledge } from "../src/knowledge/sync/sync";
 
 const target = { owner: "alice", repo: "notes", branch: "main" };
@@ -298,7 +298,8 @@ describe("durable local store", () => {
     await restored.ready;
     expect(Object.keys(restored.getSnapshot().collections)).toHaveLength(2);
     expect(restored.getSnapshot().notes[n.id]).toBeUndefined();
-    await restored.restore(restored.getSnapshot().history[0]!.note);
+    await restored.restoreDeleted(restored.getSnapshot().trash[0]!.id);
+    expect(restored.getSnapshot().trash).toEqual([]);
     expect(restored.getSnapshot().notes[n.id]!.body).toBe(n.body);
   });
   it("does not publish failed writes and safely retries", async () => {

@@ -1,4 +1,4 @@
-import type { MarkdownFacts } from "./markdownAnalysis";
+import type { MarkdownFacts } from "@bcr/knowledge-core/markdownAnalysis";
 
 type Listener = { resolve: (value: MarkdownFacts) => void; reject: (reason: unknown) => void };
 type Job = { source: string; priority: number; listeners: Set<Listener> };

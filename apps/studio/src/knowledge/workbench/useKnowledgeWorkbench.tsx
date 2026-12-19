@@ -30,25 +30,25 @@ import {
 } from "react";
 import { workspaceServices } from "../../workspace";
 import { KNOWLEDGE_PATH } from "../../shell/host-manifests";
-import { pendingCount } from "../session/model";
-import { noteMarkdown } from "../storage/files";
+import { pendingCount } from "@bcr/knowledge-core/model";
+import { noteMarkdown } from "@bcr/knowledge-core/files";
 import { writeMarkdownArchive } from "../storage/backup";
-import { attachmentReferences } from "../attachments/attachmentModel";
+import { attachmentReferences } from "@bcr/knowledge-core/attachmentModel";
 import { createKnowledgeActions } from "../notes/actions";
 import { useKnowledgeSync } from "../sync/useKnowledgeSync";
 import { useAutoSync } from "../sync/useAutoSync";
 import { type EditorHandle } from "../editor/NoteEditor";
 import type { LocalSaveStatus } from "../sync/syncPopover";
-import { searchKnowledge, noteSearchHit } from "../search/retrieval";
+import { searchKnowledge, noteSearchHit } from "@bcr/knowledge-core/retrieval";
 import { EditorSessions } from "../editor/editorSessions";
-import { resolveNoteLink, splitNoteTarget } from "../notes/markdownAnalysis";
+import { resolveNoteLink, splitNoteTarget } from "@bcr/knowledge-core/markdownAnalysis";
 import { useKnowledgeBacklinks } from "./useKnowledgeBacklinks";
 import { useWorkbench } from "./useWorkbench";
 import { openNote, revealFolder, setSidebar, toggleFavorite } from "./workbench";
 import { knowledgePaletteActions } from "./knowledgePalette";
 import { type TreeDrag, type TreeTarget } from "./NoteFileTree";
 import { type TreeMenuItem } from "./TreeMenu";
-import { normalizeFolderPath, notePath, parentPath, pathKey } from "../notes/paths";
+import { normalizeFolderPath, notePath, parentPath, pathKey } from "@bcr/knowledge-core/paths";
 import { showUndoToast } from "./undoToast";
 import { type MoveTarget } from "./NoteMove";
 export function useKnowledgeWorkbench() {
@@ -71,7 +71,9 @@ export function useKnowledgeWorkbench() {
   });
   const [query, setQuery] = useState(""),
     [collection, setCollection] = useState("");
-  const [panel, setPanel] = useState<"sync" | "history" | "restore" | "conflicts" | null>(null);
+  const [panel, setPanel] = useState<"sync" | "history" | "trash" | "restore" | "conflicts" | null>(
+    null,
+  );
   // 移动端抽屉覆盖层（show-sidebar）与桌面侧栏形态（workbench.sidebar）正交：
   // 抽屉只在 ≤bp-md 生效，形态只在 >bp-md 生效，互不干扰。
   const [drawer, setDrawer] = useState(false);

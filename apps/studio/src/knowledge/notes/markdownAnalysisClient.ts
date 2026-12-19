@@ -4,7 +4,7 @@ import {
   markdownFacts,
   rememberMarkdownFacts,
   type MarkdownFacts,
-} from "./markdownAnalysis";
+} from "@bcr/knowledge-core/markdownAnalysis";
 
 let worker: Worker | null = null;
 let unavailable = false;

@@ -5,7 +5,7 @@ import {
   filesContent,
   contentFiles,
   isManagedPath,
-} from "./files";
+} from "@bcr/knowledge-core/files";
 import {
   copyName,
   decodeContent,
@@ -13,16 +13,16 @@ import {
   COLLECTION_NAME_MAX,
   NOTE_TITLE_MAX,
   type KnowledgeContent,
-} from "../session/model";
-import { availableCopyPath } from "../notes/paths";
+} from "@bcr/knowledge-core/model";
+import { availableCopyPath } from "@bcr/knowledge-core/paths";
 import {
   attachmentArchivePath,
   attachmentReferences,
   ATTACHMENT_TRANSFER_LIMIT,
   mergeAttachments,
   rewriteAttachmentUrls,
-} from "../attachments/attachmentModel";
-import type { KnowledgeAttachments } from "../attachments/attachments";
+} from "@bcr/knowledge-core/attachmentModel";
+import type { KnowledgeAttachments } from "@bcr/knowledge-core/attachments";
 import { stringify } from "yaml";
 
 export type RestoreMode = "skip" | "replace" | "both";

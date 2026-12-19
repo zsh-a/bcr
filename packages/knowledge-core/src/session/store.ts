@@ -340,6 +340,7 @@ export class KnowledgeStore {
             ...Object.values(next.notes),
             ...Object.values(next.sync.base.notes),
             ...Object.values(next.sync.pending?.content.notes ?? {}),
+            ...next.trash.map((entry) => entry.note),
             ...next.history.map((entry) => entry.note),
             ...next.conflicts.flatMap((conflict) => [
               conflict.base,
@@ -428,6 +429,35 @@ export class KnowledgeStore {
       );
     });
   }
+  restoreDeleted(revisionId: string): Promise<void> {
+    return this.update((state) => {
+      const entry = state.trash.find((item) => item.id === revisionId);
+      if (!entry) throw new Error("回收站记录已变化，请重新选择");
+      const { note } = entry;
+      if (
+        state.notes[note.id] ||
+        state.conflicts.some((c) => c.kind === "note" && c.key === note.id)
+      )
+        throw new Error("原笔记已存在或有同步冲突，无法覆盖");
+      const restored = {
+        ...note,
+        updatedAt: Date.now(),
+        collectionId:
+          note.collectionId && state.collections[note.collectionId] ? note.collectionId : null,
+      };
+      const notes = { ...state.notes, [note.id]: restored };
+      assertUniquePaths(notes, state.folders);
+      return { ...state, notes, trash: state.trash.filter((item) => item.id !== revisionId) };
+    });
+  }
+
+  discardDeleted(revisionId: string): Promise<void> {
+    return this.update((state) => ({
+      ...state,
+      trash: state.trash.filter((item) => item.id !== revisionId),
+    }));
+  }
+
   saveCollection(id: string, name: string): Promise<void> {
     return this.update((s) => {
       if (s.conflicts.some((c) => c.kind === "collection" && c.key === id))

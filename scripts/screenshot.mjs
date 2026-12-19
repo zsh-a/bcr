@@ -45,22 +45,10 @@ await page.evaluate(
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${dir}/02-imported.png` });
 
-// 运行波形 + hash（按按钮角色定位）
-await page.getByRole("button", { name: "提取波形" }).click();
-await page.waitForTimeout(2000);
-console.log(
-  "buttons before blake3:",
-  JSON.stringify(await page.$$eval("button", (bs) => bs.map((b) => b.textContent?.trim()))),
-);
-await page.screenshot({ path: `${dir}/03-pre-blake3.png` });
-await page.locator("button", { hasText: "BLAKE3" }).first().click();
-await page.waitForTimeout(2000);
+await page.getByText("开发诊断", { exact: true }).click();
+await page.getByRole("button", { name: "计算校验值", exact: true }).click();
+await page.getByText("已完成", { exact: true }).first().waitFor();
 await page.screenshot({ path: `${dir}/03-computed.png` });
-
-// 再点一次 BLAKE3 → 应命中缓存
-await page.locator("button", { hasText: "BLAKE3" }).first().click();
-await page.waitForTimeout(800);
-await page.screenshot({ path: `${dir}/03b-cachehit.png` });
 
 // 命令面板
 await page.keyboard.press("Control+k");

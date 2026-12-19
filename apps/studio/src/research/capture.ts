@@ -1,6 +1,11 @@
 import { withTextCitation } from "@bcr/core";
 import type { ResearchCapture } from "@bcr/react";
-import { ResearchStore, citationRoute, sameExcerpt, type ResearchExcerpt } from "./index";
+import {
+  ResearchStore,
+  citationRoute,
+  sameExcerpt,
+  type ResearchExcerpt,
+} from "@bcr/research-core";
 
 export async function saveResearchCapture(
   store: ResearchStore,

@@ -4,8 +4,8 @@ import {
   type LiveRename,
   type LiveRenamePort,
 } from "../src/knowledge/editor/liveRename";
-import { planNoteRename, type NoteChangePlan } from "../src/knowledge/notes/changePlan";
-import { newNote, type KnowledgeNote } from "../src/knowledge/session/model";
+import { planNoteRename, type NoteChangePlan } from "@bcr/knowledge-core/changePlan";
+import { newNote, type KnowledgeNote } from "@bcr/knowledge-core/model";
 
 const target = { ...newNote("旧标题"), id: "target", body: "[[旧标题]]" };
 const source = { ...newNote("引用"), id: "source", body: "[[旧标题]] 与 [[target|稳定]]" };

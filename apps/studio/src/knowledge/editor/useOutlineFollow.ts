@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import { EditorView } from "@codemirror/view";
-import type { NoteHeading } from "../notes/markdownAnalysis";
+import type { NoteHeading } from "@bcr/knowledge-core/markdownAnalysis";
 
 /** Source positions remain stable when presentation hides prefixes or headings share text. */
 export function useOutlineFollow(

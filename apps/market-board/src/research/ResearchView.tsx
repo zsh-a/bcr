@@ -42,6 +42,7 @@ export default function ResearchView() {
   const search = useLocationSearch(),
     navigation = useNavigation(),
     active = useRuntimeActivity();
+  const incomingMetric = new URLSearchParams(search).get("rMetric");
   const state = useMemo(() => parseResearchState(search, context), [search]);
   const repository = useEconomicRepository(state.countries);
   const [pending, startTransition] = useTransition();
@@ -180,6 +181,11 @@ export default function ResearchView() {
     }
   }, [active]);
   useEffect(() => {
+    if (active && incomingMetric && context.metricIds.includes(incomingMetric))
+      setInspected(incomingMetric);
+  }, [active, incomingMetric]);
+  useEffect(() => {
+    if (!active) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setLocked(null);
@@ -188,7 +194,7 @@ export default function ResearchView() {
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, []);
+  }, [active]);
   return (
     <div
       className="research-workbench"
@@ -363,6 +369,11 @@ export default function ResearchView() {
       <ResearchDetail
         key={inspected}
         metric={detailMetric}
+        route={
+          researchStateUrl({ ...state, asOf: "date", date: cutoff }) +
+          "&rMetric=" +
+          encodeURIComponent(inspected ?? "")
+        }
         repository={repository}
         tracks={detailTracks}
         range={range}

@@ -1,6 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
-import type { MarkdownFacts } from "../notes/markdownAnalysis";
+import type { MarkdownFacts } from "@bcr/knowledge-core/markdownAnalysis";
 
 /** Mapped analysis is provisional: a new fence/HTML/link can change untouched text's meaning. */
 export function validateLiveFacts(state: EditorState, facts: MarkdownFacts): MarkdownFacts {

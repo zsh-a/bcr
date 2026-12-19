@@ -8,6 +8,7 @@ export const manifest = {
   icon: ChartCandlestick,
   load: () => import("./App"),
   validateSearch: (search) => ({
+    run: typeof search["run"] === "string" ? search["run"] : undefined,
     snapshot:
       typeof search["snapshot"] === "string" && /^[a-f0-9]{64}$/u.test(search["snapshot"])
         ? search["snapshot"]

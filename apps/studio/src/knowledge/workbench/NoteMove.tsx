@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button, Input } from "@bcr/react";
-import { type NoteChangePlan } from "../notes/changePlan";
+import { type NoteChangePlan } from "@bcr/knowledge-core/changePlan";
 import { KnowledgeDialog } from "./KnowledgeDialog";
 import { NoteChangeReview } from "../editor/NoteChangeReview";
 import { NoteFileTree } from "./NoteFileTree";
-import { notePath, normalizeNotePath, parentPath, pathKey } from "../notes/paths";
-import type { KnowledgeStore } from "../session/store";
+import { notePath, normalizeNotePath, parentPath, pathKey } from "@bcr/knowledge-core/paths";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import { showUndoToast } from "./undoToast";
 import "./paths.css";
 

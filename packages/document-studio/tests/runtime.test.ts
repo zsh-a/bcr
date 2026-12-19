@@ -115,7 +115,7 @@ describe("Document durable handoff import", () => {
         format: "json",
       },
     });
-    expect(canRunDocumentStage(withOcr, "translate")).toBe(true);
+    expect(canRunDocumentStage(withOcr, "translate")).toBe(false);
   });
 
   it("preloads an OCR model through the shared scheduler", async () => {

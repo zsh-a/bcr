@@ -13,10 +13,10 @@ const primary = [
   ["reader", "Reader Studio"],
   ["knowledge", "个人知识库"],
   ["diagram", "绘图"],
-  ["media", "Media Studio"],
-  ["data", "Data Studio"],
 ];
 const auxiliary = [
+  ["media", "Media Studio", ".media-studio"],
+  ["data", "Data Studio", ".data-header"],
   ["manga", "Manga Studio", ".manga-header"],
   ["documents", "Document Studio", ".document-header"],
   ["studio", "Studio 工作台", ".studio-dock"],
@@ -59,7 +59,6 @@ try {
   assert.deepEqual(await page.locator(".home-section h2").allTextContents(), [
     "市场与策略",
     "阅读与创作",
-    "数据与媒体",
   ]);
   assert.equal(
     await page
@@ -85,9 +84,9 @@ try {
   }
 
   // Native links support keyboard activation and ordinary browser link actions.
-  await page.getByRole("link", { name: "打开 数据表格", exact: true }).focus();
+  await page.getByRole("link", { name: "打开 绘图", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await page.locator(".data-header").waitFor();
+  await page.locator(".diagram-app").waitFor();
   await home(page);
 
   // Collapsed tools remain discoverable, keyboard accessible and usable.
@@ -95,7 +94,7 @@ try {
   await summary.focus();
   await page.keyboard.press("Enter");
   await page.locator(".home-tool-link").first().waitFor();
-  assert.equal(await page.locator(".home-tool-link:visible").count(), 4);
+  assert.equal(await page.locator(".home-tool-link:visible").count(), auxiliary.length);
   await page.screenshot({ path: `${shots}/home-organized-tools.png` });
   await page.keyboard.press("Space");
   assert.equal(await page.locator(".home-tool-link:visible").count(), 0);
@@ -139,7 +138,7 @@ try {
       await fits(page, ".home-app-card");
       await summary.click();
       await fits(page, ".home-tool-link");
-      assert.equal(await page.locator(".home-tool-link:visible").count(), 4);
+      assert.equal(await page.locator(".home-tool-link:visible").count(), auxiliary.length);
       await summary.click();
       if (width === 390) {
         await page.locator(".studio-home").evaluate((el) => {

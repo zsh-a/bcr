@@ -173,9 +173,11 @@
         "@bcr/core": "workspace:*",
         "@bcr/data-core": "workspace:*",
         "@bcr/data-studio": "workspace:*",
+        "@bcr/diagram-core": "workspace:*",
         "@bcr/docgen-studio": "workspace:*",
         "@bcr/document-core": "workspace:*",
         "@bcr/document-studio": "workspace:*",
+        "@bcr/knowledge-core": "workspace:*",
         "@bcr/manga-studio": "workspace:*",
         "@bcr/market-board": "workspace:*",
         "@bcr/market-data": "workspace:*",
@@ -183,6 +185,7 @@
         "@bcr/quant-lab": "workspace:*",
         "@bcr/react": "workspace:*",
         "@bcr/reader-studio": "workspace:*",
+        "@bcr/research-core": "workspace:*",
         "@bcr/runtime-browser": "workspace:*",
         "@bcr/runtime-worker": "workspace:*",
         "@bcr/shell-contract": "workspace:*",
@@ -216,7 +219,6 @@
         "diff": "^9.0.0",
         "dockview-react": "^8.2.0",
         "effect": "catalog:",
-        "elkjs": "^0.12.0",
         "lucide-react": "catalog:",
         "micromark-util-decode-string": "2.0.1",
         "misans": "5.0.0",
@@ -323,6 +325,15 @@
         "tailwindcss": "catalog:",
       },
     },
+    "packages/diagram-core": {
+      "name": "@bcr/diagram-core",
+      "version": "0.1.0",
+      "dependencies": {
+        "@bcr/core": "workspace:*",
+        "@excalidraw/excalidraw": "^0.18.1",
+        "elkjs": "^0.12.0",
+      },
+    },
     "packages/docgen-core": {
       "name": "@bcr/docgen-core",
       "version": "0.1.0",
@@ -372,6 +383,24 @@
       },
       "devDependencies": {
         "@types/react": "catalog:",
+      },
+    },
+    "packages/knowledge-core": {
+      "name": "@bcr/knowledge-core",
+      "version": "0.1.0",
+      "dependencies": {
+        "@bcr/core": "workspace:*",
+        "@bcr/research-core": "workspace:*",
+        "@bcr/storage-opfs": "workspace:*",
+        "diff": "^9.0.0",
+        "micromark-util-decode-string": "2.0.1",
+        "remark-gfm": "^4.0.1",
+        "remark-parse": "^11.0.0",
+        "unified": "^11.0.5",
+        "yaml": "^2.9.1",
+      },
+      "devDependencies": {
+        "@types/mdast": "^4.0.4",
       },
     },
     "packages/market-data": {
@@ -448,6 +477,13 @@
         "@types/react-dom": "catalog:",
         "@vitejs/plugin-react": "catalog:",
         "tailwindcss": "catalog:",
+      },
+    },
+    "packages/research-core": {
+      "name": "@bcr/research-core",
+      "version": "0.1.0",
+      "dependencies": {
+        "@bcr/core": "workspace:*",
       },
     },
     "packages/runtime-browser": {
@@ -588,6 +624,8 @@
 
     "@bcr/data-studio": ["@bcr/data-studio@workspace:packages/data-studio"],
 
+    "@bcr/diagram-core": ["@bcr/diagram-core@workspace:packages/diagram-core"],
+
     "@bcr/docgen-core": ["@bcr/docgen-core@workspace:packages/docgen-core"],
 
     "@bcr/docgen-studio": ["@bcr/docgen-studio@workspace:apps/docgen-studio"],
@@ -599,6 +637,8 @@
     "@bcr/example-demo": ["@bcr/example-demo@workspace:examples/demo"],
 
     "@bcr/graph": ["@bcr/graph@workspace:packages/graph"],
+
+    "@bcr/knowledge-core": ["@bcr/knowledge-core@workspace:packages/knowledge-core"],
 
     "@bcr/manga-studio": ["@bcr/manga-studio@workspace:apps/manga-studio"],
 
@@ -617,6 +657,8 @@
     "@bcr/reader-core": ["@bcr/reader-core@workspace:packages/reader-core"],
 
     "@bcr/reader-studio": ["@bcr/reader-studio@workspace:packages/reader-studio"],
+
+    "@bcr/research-core": ["@bcr/research-core@workspace:packages/research-core"],
 
     "@bcr/runtime-browser": ["@bcr/runtime-browser@workspace:packages/runtime-browser"],
 
@@ -1636,7 +1678,7 @@
 
     "escalade": ["escalade@3.2.0", "https://registry.npmmirror.com/escalade/-/escalade-3.2.0.tgz", {}, "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA=="],
 
-    "escape-string-regexp": ["escape-string-regexp@4.0.0", "https://registry.npmmirror.com/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz", {}, "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA=="],
+    "escape-string-regexp": ["escape-string-regexp@5.0.0", "https://registry.npmmirror.com/escape-string-regexp/-/escape-string-regexp-5.0.0.tgz", {}, "sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw=="],
 
     "estree-util-is-identifier-name": ["estree-util-is-identifier-name@3.0.0", "https://registry.npmmirror.com/estree-util-is-identifier-name/-/estree-util-is-identifier-name-3.0.0.tgz", {}, "sha512-hFtqIDZTIUZ9BXLb8y4pYGyk6+wekIivNVTcmvk8NoOh+VeRn5y6cEHzbURrWbfp1fIqdVipilzj+lfaadNZmg=="],
 
@@ -2360,7 +2402,7 @@
 
     "lru-cache/yallist": ["yallist@3.1.1", "https://registry.npmmirror.com/yallist/-/yallist-3.1.1.tgz", {}, "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g=="],
 
-    "mdast-util-find-and-replace/escape-string-regexp": ["escape-string-regexp@5.0.0", "https://registry.npmmirror.com/escape-string-regexp/-/escape-string-regexp-5.0.0.tgz", {}, "sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw=="],
+    "matcher/escape-string-regexp": ["escape-string-regexp@4.0.0", "https://registry.npmmirror.com/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz", {}, "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA=="],
 
     "mermaid/@braintree/sanitize-url": ["@braintree/sanitize-url@7.1.2", "https://registry.npmmirror.com/@braintree/sanitize-url/-/sanitize-url-7.1.2.tgz", {}, "sha512-jigsZK+sMF/cuiB7sERuo9V7N9jx+dhmHHnQyDSVdpZwVutaBu7WvNYqMDLSgFgfB30n452TP3vjDAvFC973mA=="],
 

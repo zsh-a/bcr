@@ -5,7 +5,7 @@ import type { StudioSettings } from "../src/store";
 
 const SETTINGS: StudioSettings = {
   model: "Xenova/whisper-tiny",
-  engine: "auto",
+  engine: "whisper",
   translate: true,
   direction: "en-zh",
   language: "auto",

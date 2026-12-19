@@ -43,6 +43,7 @@
 
 .knowledge-citations blockquote {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--color-muted);
   margin: var(--space-4) 0;
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { diffSpans, excerptSpans } from "../src/knowledge/editor/diffView";
 import { mergeConflictNote, resolveKnowledgeConflict } from "../src/knowledge/sync/conflicts";
-import { countRewrittenLinks } from "../src/knowledge/notes/moveSummary";
-import { newNote, type KnowledgeNote } from "../src/knowledge/session/model";
-import { planNoteMove } from "../src/knowledge/notes/changePlan";
-import { KnowledgeStore } from "../src/knowledge/session/store";
+import { countRewrittenLinks } from "@bcr/knowledge-core/moveSummary";
+import { newNote, type KnowledgeNote } from "@bcr/knowledge-core/model";
+import { planNoteMove } from "@bcr/knowledge-core/changePlan";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 const note = (id: string, body: string, extra: Partial<KnowledgeNote> = {}): KnowledgeNote => ({
   ...newNote("标题"),

@@ -1,5 +1,5 @@
 import { artifactPath, contentHash, type ArtifactRef, type ComputeTask } from "@bcr/core";
-import { defineWorker, type OperationResult, type WorkerContext } from "@bcr/runtime-worker";
+import { defineWorker, type WorkerContext } from "@bcr/runtime-worker";
 import { OpfsStore } from "@bcr/storage-opfs";
 import init, { peak_f32 } from "../../../../crates/kernels/pkg/bcr_kernels.js";
 import {
@@ -145,7 +145,7 @@ async function audioWaveform(
   return [immutableOut];
 }
 
-// ── ASR（transformers.js Whisper；不可用时回退演示引擎） ─────────────
+// ── ASR（transformers.js Whisper） ─────────────
 
 interface AsrChunk {
   readonly start: number;
@@ -360,13 +360,13 @@ async function whisperChunks(
 /**
  * 分窗推理：每窗 PCM 按需从 OPFS 读取（内存只驻留一窗），
  * 进度按窗推进，取消在窗间生效；onPartial 每窗回调（transcribe 渐进回填 UI）。
- * 引擎解析：auto 先探装 whisper（失败一次性降级 demo）。
+ * 引擎解析：演示引擎必须显式选择。
  */
 async function windowedAsr(
   input: ArtifactRef,
   options: {
     readonly model: string;
-    readonly engine: "auto" | "whisper" | "demo";
+    readonly engine: "whisper" | "demo";
     readonly device: Device;
     readonly wordTimestamps: boolean;
     readonly language: string;
@@ -384,20 +384,8 @@ async function windowedAsr(
   );
   if (windows.length === 0) throw new Error("pcm artifact is empty");
 
-  // 引擎探测：whisper 模型装载失败时一次性降级（推理中失败不再降级）
-  let engine: "whisper" | "demo";
-  if (options.engine === "demo") {
-    engine = "demo";
-  } else {
-    try {
-      await loadTranscriber(options.model, "transcribe", options.device, ctx);
-      engine = "whisper";
-    } catch (error) {
-      if (options.engine === "whisper") throw error;
-      console.warn("[asr] whisper unavailable, falling back to demo engine:", error);
-      engine = "demo";
-    }
-  }
+  const { engine } = options;
+  if (engine === "whisper") await loadTranscriber(options.model, "transcribe", options.device, ctx);
   const model = engine === "demo" ? "demo" : options.model;
 
   const owned: AsrChunk[] = [];
@@ -436,13 +424,12 @@ async function windowedAsr(
 async function asrTranscribe(
   task: ComputeTask,
   ctx: WorkerContext,
-): Promise<ReadonlyArray<ArtifactRef> | OperationResult> {
+): Promise<ReadonlyArray<ArtifactRef>> {
   const input = pickInput(task, "pcm", "audio/pcm-f32");
   if (input === undefined) throw new Error("asr.transcribe requires a pcm-f32 input");
   const config = configOf(task);
   const model = typeof config["model"] === "string" ? config["model"] : "Xenova/whisper-tiny";
-  const engine =
-    config["engine"] === "whisper" || config["engine"] === "demo" ? config["engine"] : "auto";
+  const engine = config["engine"] === "demo" ? "demo" : "whisper";
   const device =
     config["device"] === "webgpu" || config["device"] === "wasm" ? config["device"] : "auto";
   // 词级时间戳：默认开启（卡拉 OK 导出；模型输出为平铺词序列，segment 前聚合）
@@ -468,10 +455,7 @@ async function asrTranscribe(
 
   const out = await persistJson("asr", "subtitle/asr-chunks", result);
   ctx.progress(1);
-  // auto 的 demo 是网络/模型不可用时的瞬态降级；不缓存，后续重跑会再次尝试 Whisper。
-  return engine === "auto" && result.engine === "demo"
-    ? { outputs: [out], cacheable: false }
-    : [out];
+  return [out];
 }
 
 // ── 字幕规范化 ───────────────────────────────────────────────────────

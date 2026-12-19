@@ -1,5 +1,5 @@
-import { validId } from "../session/model";
-import { normalizeFolderPath, pathKey } from "../notes/paths";
+import { validId } from "@bcr/knowledge-core/model";
+import { normalizeFolderPath, pathKey } from "@bcr/knowledge-core/paths";
 
 /** 侧栏形态：展开（完整面板）/ 图标栏（56px）/ 全隐藏。 */
 export type SidebarForm = "expanded" | "rail" | "hidden";

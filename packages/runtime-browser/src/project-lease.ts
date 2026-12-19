@@ -1,3 +1,5 @@
+export class ProjectInUseError extends Error {}
+
 /** Hold a browser-wide exclusive lease until the session has flushed and closed. */
 export async function acquireProjectLease(
   locks: Pick<LockManager, "request">,
@@ -18,7 +20,7 @@ export async function acquireProjectLease(
     { mode: "exclusive", ifAvailable: true },
     async (lock) => {
       if (lock === null)
-        throw new Error(
+        throw new ProjectInUseError(
           `Project "${namespace}" is already open in another session. Close it before reopening.`,
         );
       acquired();

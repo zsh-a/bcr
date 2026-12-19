@@ -8,12 +8,12 @@ import {
 } from "./markdownEditor";
 import { EditorSessions } from "./editorSessions";
 import { noteEditing, type SlashContext } from "./noteEditing";
-import type { KnowledgeNote } from "../session/model";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
 import { livePreview } from "./livePreview";
 import { liveSyntaxNavigation } from "./liveSelection";
 import { attachmentEditing } from "../attachments/attachmentEditing";
-import type { KnowledgeStore } from "../session/store";
-import type { AttachmentReference } from "../attachments/attachmentModel";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import type { AttachmentReference } from "@bcr/knowledge-core/attachmentModel";
 import { editorContextMenu, type EditorTarget } from "./editorContext";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { inlineLinkTools } from "./inlineLinkTools";

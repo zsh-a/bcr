@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { newNote } from "../src/knowledge/session/model";
-import { noteSearchHit, searchKnowledge } from "../src/knowledge/search/retrieval";
+import { newNote } from "@bcr/knowledge-core/model";
+import { noteSearchHit, searchKnowledge } from "@bcr/knowledge-core/retrieval";
 import { knowledgeCapability } from "../src/knowledge/agent/agent";
-import { KnowledgeStore } from "../src/knowledge/session/store";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 describe("knowledge retrieval", () => {
   it("ranks titles over recent body hits and normalizes Unicode", () => {

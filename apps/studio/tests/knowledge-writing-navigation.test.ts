@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { knowledgeMarkdownLanguage } from "../src/knowledge/editor/markdownEditor";
 import { livePrefixChange } from "../src/knowledge/editor/liveSelection";
-import { notePlainText } from "../src/knowledge/notes/markdownAnalysis";
+import { notePlainText } from "@bcr/knowledge-core/markdownAnalysis";
 
 describe("writing navigation and copying", () => {
   it("removes exactly one heading/quote prefix and preserves containers", () => {

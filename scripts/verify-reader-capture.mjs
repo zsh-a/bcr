@@ -104,7 +104,18 @@ try {
     "capture sheet escaped the mobile viewport",
   );
   assert(await page.getByRole("button", { name: "保存到集合", exact: true }).isVisible());
-  await page.getByRole("button", { name: "关闭摘录", exact: true }).click();
+  await page.getByLabel("摘录笔记", { exact: true }).fill("选中第二处，直接记录");
+  await page.getByRole("button", { name: "保存到知识库", exact: true }).click();
+  await page.waitForURL(/knowledge\?note=/);
+  await page.locator(".knowledge-citations summary").first().click();
+  assert.equal(
+    await page.locator(".knowledge-citations blockquote").first().textContent(),
+    quote + "。",
+  );
+  await page.locator(".knowledge-citations a").first().click();
+  await page.waitForURL(/reader\?.*cite=/);
+  await page.locator('[data-reader-search-match="true"]').first().waitFor();
+  assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get("cite")), citation);
   assert.deepEqual(errors, []);
   console.log(
     "Reader capture PASSED: second occurrence, collection creation, note, deduplication, refresh, source return, mobile sheet",

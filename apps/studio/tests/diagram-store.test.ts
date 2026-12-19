@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DiagramStore } from "../src/diagram/store";
+import { DiagramStore } from "@bcr/diagram-core/store";
 import {
   decodeDocument,
   decodeIndex,
@@ -9,8 +9,8 @@ import {
   emptyScene,
   nativeFile,
   type DiagramScene,
-} from "../src/diagram/model";
-import { parseGraph } from "../src/diagram/graph";
+} from "@bcr/diagram-core/model";
+import { parseGraph } from "@bcr/diagram-core/graph";
 import { diagramCapability } from "../src/diagram/agent";
 
 function setup() {

@@ -1,6 +1,6 @@
 import { dateText } from "@bcr/market-data/research/model";
 import { STRATEGIES, strategySpec } from "@bcr/quant-core";
-import { Button, Spinner, useRuntime } from "@bcr/react";
+import { Button, Spinner, useRuntime, CaptureNoteButton } from "@bcr/react";
 import { History } from "lucide-react";
 import { NamesProvider, NamesStatus, useResearchNames } from "../data/ResearchNames";
 import { compatibleRun } from "../results/comparison";
@@ -84,6 +84,13 @@ export function SelectedRunResult({
             result={selected.result}
             snapshot={selected.dataset.snapshot}
           />
+          <CaptureNoteButton
+            disabled={busy || research.selecting}
+            capture={async () => {
+              await research.flush();
+              return runCapture(selected);
+            }}
+          />
           {research.selecting && <Spinner size="sm" />}
           {baselineId &&
             baselineId !== selected.run.id &&
@@ -148,4 +155,33 @@ export function SelectedRunResult({
       <NamesStatus metadata={names} onSettings={() => onDataSettings()} />
     </div>
   );
+}
+
+function runCapture({ run, dataset, result }: SelectedRun) {
+  const { totalReturn, annualizedReturn, maxDrawdown, sharpe } = result.metrics;
+  const { manifest, manifestRef } = dataset;
+  const strategy = STRATEGIES[strategySpec(run.config).id].title;
+  const source = manifest.universeMode === "synthetic" ? "演示数据" : "数据来源";
+  const summary = [
+    `${strategy} · ${dateText(run.startDate)} 至 ${dateText(run.endDate)}`,
+    `总收益 ${percent(totalReturn)} · 年化 ${percent(annualizedReturn)} · 最大回撤 ${percent(maxDrawdown)} · Sharpe ${sharpe.toFixed(2)}`,
+    `${source} · ${manifest.source}`,
+    ...new Set([...manifest.warnings, ...result.warnings]),
+  ].join("\n\n");
+  return {
+    title: `${run.name} · ${dateText(run.endDate)}`,
+    source: "策略回测",
+    route: "/quant?run=" + encodeURIComponent(run.id),
+    summary,
+    text: [
+      summary,
+      `运行 ${run.id} · 快照 ${manifestRef.hash ?? manifestRef.id}`,
+      "参数与版本",
+      JSON.stringify(
+        { config: run.config, schedule: run.parameterSchedule, versions: run.versions },
+        null,
+        2,
+      ),
+    ].join("\n"),
+  };
 }

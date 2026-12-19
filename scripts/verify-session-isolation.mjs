@@ -41,6 +41,11 @@ try {
     (await held(workspace)).includes("bcr:project:studio"),
     "workspace retains its single writer",
   );
+  const diagram = await create("/diagram", ".diagram-app");
+  assert.equal((await held(workspace)).filter((name) => name === "bcr:project:studio").length, 1);
+  await diagram.keyboard.press("Control+k");
+  assert.equal(await diagram.locator('[data-command-id="cleanup-artifacts"]').count(), 0);
+  await diagram.close();
   await workspace.close();
   await market.keyboard.press("Control+Shift+f");
   await market.getByRole("dialog", { name: "全局搜索", exact: true }).waitFor();

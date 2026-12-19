@@ -139,6 +139,14 @@ export function QuantWorkbench({ onBusy }: { onBusy?: (busy: boolean) => void })
   }, []);
   const [evaluationBusy, setEvaluationBusy] = useState(false);
   const busy = state.operation !== null || storageBusy || evaluationBusy || source.testing;
+  const requestedRun = query.get("run");
+  useEffect(() => {
+    if (!active || !requestedRun || incomingSnapshot || !state.ready || busy || research.selecting)
+      return;
+    navigation.navigate("/quant", true);
+    if (state.runs.some((run) => run.id === requestedRun)) void research.selectRun(requestedRun);
+    else research.notice("这次回测不在本机历史中。笔记内仍保留保存时的结果。");
+  }, [active, requestedRun, incomingSnapshot, state.ready, busy, research.selecting]);
   const ready =
     state.ready &&
     source.restored &&

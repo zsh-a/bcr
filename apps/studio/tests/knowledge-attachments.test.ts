@@ -11,8 +11,8 @@ import {
   ZipReader,
   ZipWriter,
 } from "@zip.js/zip.js";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { contentOf, decodeState, newNote } from "../src/knowledge/session/model";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { contentOf, decodeState, newNote } from "@bcr/knowledge-core/model";
 import {
   attachmentArchivePath,
   attachmentPath,
@@ -21,15 +21,15 @@ import {
   decodeAttachments,
   mergeAttachments,
   rewriteAttachmentUrls,
-} from "../src/knowledge/attachments/attachmentModel";
+} from "@bcr/knowledge-core/attachmentModel";
 import {
   planKnowledgeRestore,
   readKnowledgeBackup,
   writeKnowledgeBackup,
   writeMarkdownArchive,
 } from "../src/knowledge/storage/backup";
-import { contentFiles } from "../src/knowledge/storage/files";
-import { GitHubKnowledge, GitHubNetworkError } from "../src/knowledge/sync/github";
+import { contentFiles } from "@bcr/knowledge-core/files";
+import { GitHubKnowledge, GitHubNetworkError } from "@bcr/knowledge-core/github";
 import { syncFailure } from "../src/knowledge/sync/syncFeedback";
 import { syncKnowledge } from "../src/knowledge/sync/sync";
 import { createKnowledgeGitHub } from "../../../scripts/fixtures/knowledge-github.mjs";

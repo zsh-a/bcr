@@ -4,7 +4,7 @@ import { writeResearchPackage } from "../packageStream";
 import { verifyRecoveryPackage } from "../packageRecovery";
 import { useResearchPackageRecovery } from "./useResearchPackageRecovery";
 import { useEffect, useRef, useState } from "react";
-import type { ResearchLibrary, ResearchStore } from "..";
+import type { ResearchLibrary, ResearchStore } from "@bcr/research-core";
 import {
   PACKAGE_LIMIT,
   researchVolumeStatus,

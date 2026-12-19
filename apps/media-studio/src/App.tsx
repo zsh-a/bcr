@@ -6,6 +6,7 @@ import {
   useLocationSearch,
   usePublishRunningCount,
   useRuntime,
+  useRuntimeActivity,
   useRuntimeSession,
 } from "@bcr/react";
 import { useEffect, useRef, useState } from "react";
@@ -17,9 +18,10 @@ import { PipelineEditor } from "./components/PipelineEditor";
 import { PipelinePanel } from "./components/PipelinePanel";
 import { Waveform } from "./components/Waveform";
 import { exportSubtitles, FORMAT_MIME, type SubtitleFormat } from "./exporters";
-import { cancelGeneration, generateSubtitles, persistProject, restoreProject } from "./pipeline";
+import { cancelGeneration, generateSubtitles } from "./pipeline";
 import { createRuntimeServices } from "./runtime";
-import { clearProject, importSource } from "./source";
+import { restoreProject, useProjectSave } from "./project";
+import { importSource } from "./source";
 import { studio } from "./store";
 import { useStudio } from "./useStudio";
 import "./styles.css";
@@ -57,7 +59,9 @@ function Studio() {
   const engineUsed = useStudio((state) => state.engineUsed);
   const logs = useStudio((state) => state.logs);
   const view = useStudio((state) => state.view);
-  const graph = useStudio((state) => state.graph);
+  const active = useRuntimeActivity();
+  const save = useProjectSave(services);
+  const lastLog = logs.at(-1);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const locationSearch = useLocationSearch();
   const [citationError, setCitationError] = useState("");
@@ -95,24 +99,17 @@ function Studio() {
   }, [locationSearch, source?.ref.id, source?.objectUrl, citationNavigation, cues]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 字幕编辑自动持久化（800ms 防抖；仅在用户改动过时写）
-  const cuesRef = useRef(cues);
-  cuesRef.current = cues;
-  useEffect(() => {
-    if (!studio.getSnapshot().dirty) return;
-    const timer = window.setTimeout(() => void persistProject(services), 800);
-    return () => window.clearTimeout(timer);
-  }, [cues, services]);
-
-  // 流水线图改动自动持久化（800ms 防抖，拖动节点时合并写入）
-  useEffect(() => {
-    const timer = window.setTimeout(() => void persistProject(services), 800);
-    return () => window.clearTimeout(timer);
-  }, [graph, services]);
-
   // 编辑快捷键：Ctrl/Cmd+Z 撤销，Shift（或 Ctrl+Y）重做——输入框聚焦时同样生效
   useEffect(() => {
+    if (!active || running || view !== "subtitles") return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input,textarea,[contenteditable="true"],[role="dialog"]') &&
+        !event.target.closest('[data-testid="cue-editor"]')
+      )
+        return;
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) {
@@ -125,7 +122,7 @@ function Studio() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [active, running, view]);
 
   const generate = () => {
     void generateSubtitles(services);
@@ -156,6 +153,15 @@ function Studio() {
 
   return (
     <div className="media-studio flex h-full flex-col">
+      {save.error && (
+        <div role="alert">
+          保存失败：{save.error}{" "}
+          <button className="btn" onClick={save.retry}>
+            重试
+          </button>
+        </div>
+      )}
+      {lastLog?.level === "error" && <p role="alert">{lastLog.message}</p>}
       {citationError && (
         <p
           role="alert"
@@ -166,7 +172,8 @@ function Studio() {
       )}
       {/* 顶栏 */}
       <AppToolbar className="media-header">
-        <span className="media-brand">Media Studio</span>
+        <span className="media-brand">媒体字幕</span>
+        {save.pending && !save.error && <span role="status">正在保存…</span>}
         <span className="media-actions ml-auto flex items-center gap-2">
           <ActionMenu label="字幕设置" icon={<Settings2 size={18} />}>
             {cues.length > 0 && (
@@ -196,8 +203,7 @@ function Studio() {
                 title="识别引擎"
                 aria-label="识别方式"
               >
-                <option value="auto">引擎：自动回退</option>
-                <option value="whisper">引擎：仅 Whisper</option>
+                <option value="whisper">引擎：Whisper</option>
                 <option value="demo">引擎：演示</option>
               </select>
             </label>
@@ -287,20 +293,21 @@ function Studio() {
             <button
               type="button"
               data-testid="dropzone"
+              disabled={running}
               className="media-dropzone flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-strong)] px-5 py-6 text-center hover:border-[var(--color-accent)]"
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault();
                 const file = event.dataTransfer.files[0];
-                if (file !== undefined) void importSource(services, file);
+                if (!running && file !== undefined) void importSource(services, file);
               }}
             >
               {source !== null ? (
                 <>
                   <div className="font-mono text-base">{source.name}</div>
                   <div className="text-xs text-[var(--color-faint)]">
-                    {(source.size / 1024 / 1024).toFixed(1)} MB · 已保存在本机
+                    {(source.size / 1024 / 1024).toFixed(1)} MB
                     {mediaInfo !== null && ` · ${mediaInfo.durationS.toFixed(1)}s · 16kHz mono`}
                   </div>
                 </>
@@ -320,11 +327,15 @@ function Studio() {
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file !== undefined) void importSource(services, file);
+                if (!running && file !== undefined) void importSource(services, file);
               }}
             />
             {source !== null && (
-              <button className="btn mt-2 w-full" onClick={() => void clearProject(services)}>
+              <button
+                className="btn mt-2 w-full"
+                disabled={running}
+                onClick={() => studio.setSource(null)}
+              >
                 清空项目
               </button>
             )}
@@ -339,7 +350,7 @@ function Studio() {
                 className="mr-3 ml-auto text-xs text-[var(--color-faint)] hover:text-[var(--color-accent)]"
                 onClick={() => studio.setView("pipeline")}
               >
-                自定义编排 →
+                高级：编辑流程 →
               </button>
             </div>
             <PipelinePanel />
@@ -370,29 +381,11 @@ function Studio() {
 
         {/* 右侧：字幕 / 流水线 DAG 页签 */}
         <main className="media-main flex min-w-0 flex-1 flex-col">
-          <div className="media-tabs">
-            {(
-              [
-                ["subtitles", "字幕"],
-                ["pipeline", "流程编辑"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                data-testid={`tab-${id}`}
-                onClick={() => studio.setView(id)}
-                className={`-mb-px min-h-[var(--h-control-lg)] border-b px-4 pb-2 text-sm transition-colors duration-[var(--duration-fast)] ${
-                  view === id
-                    ? "border-[var(--color-accent)] text-[var(--color-text)]"
-                    : "border-transparent text-[var(--color-faint)] hover:text-[var(--color-muted)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+          {view === "pipeline" && (
+            <button className="btn self-start" onClick={() => studio.setView("subtitles")}>
+              ← 返回字幕
+            </button>
+          )}
           {view === "pipeline" ? (
             <PipelineEditor />
           ) : (
@@ -424,11 +417,13 @@ function Studio() {
               ) : (
                 <>
                   <Waveform videoRef={videoRef} onSeek={seek} />
-                  <CueEditor
-                    onSeek={seek}
-                    getTime={() => videoRef.current?.currentTime ?? 0}
-                    citation={citationSelection}
-                  />
+                  <div className="flex min-h-0 flex-1 flex-col" inert={running}>
+                    <CueEditor
+                      onSeek={seek}
+                      getTime={() => videoRef.current?.currentTime ?? 0}
+                      citation={citationSelection}
+                    />
+                  </div>
                 </>
               )}
             </div>

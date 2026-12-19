@@ -2,7 +2,11 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import type { Root, RootContent, Image, ImageReference, Definition } from "mdast";
-import { attachmentId, attachmentUrl, type AttachmentReference } from "./attachmentModel";
+import {
+  attachmentId,
+  attachmentUrl,
+  type AttachmentReference,
+} from "@bcr/knowledge-core/attachmentModel";
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 /** Edit a single reference; bytes, other occurrences and shared definitions stay unchanged. */

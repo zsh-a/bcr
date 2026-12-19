@@ -1,7 +1,6 @@
 import { hashReadableStream, type ArtifactRef } from "@bcr/core";
 import type { RuntimeServices } from "@bcr/react";
 import { Effect } from "effect";
-import { persistProject } from "./pipeline";
 import { studio } from "./store";
 
 /** 导入媒体文件：流式写入 OPFS（FileArtifact，§4），不整段进内存。 */
@@ -22,18 +21,4 @@ export async function importSource(services: RuntimeServices, file: File): Promi
     objectUrl: URL.createObjectURL(file),
   });
   studio.log("info", `import · ${file.name} · ${file.size} bytes → opfs`);
-  void persistProject(services);
-}
-
-export async function clearProject(services: RuntimeServices): Promise<void> {
-  studio.setSource(null);
-  const db = services.metadata;
-  if (db !== undefined) {
-    try {
-      await db.set("project", JSON.stringify({ source: null, cues: [] }));
-    } catch {
-      // 持久化失败不阻塞 UI
-    }
-  }
-  studio.log("info", "project · cleared");
 }

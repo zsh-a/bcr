@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Button } from "@bcr/react";
 import { Upload } from "lucide-react";
-import { contentOf, type KnowledgeContent } from "../session/model";
+import { contentOf, type KnowledgeContent } from "@bcr/knowledge-core/model";
 import { planKnowledgeRestore, readKnowledgeBackup, type RestoreMode } from "./backup";
-import type { KnowledgeStore } from "../session/store";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 export function KnowledgeRestorePanel({
   store,

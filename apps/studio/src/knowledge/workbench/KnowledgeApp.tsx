@@ -1,9 +1,9 @@
 import { importSharedNote } from "../notes/actions";
-import { Button, Dialog, IconButton, SharedContentInbox } from "@bcr/react";
+import { Button, Dialog, IconButton, SharedContentInbox, useNavigation } from "@bcr/react";
 import { Plus, Search, X } from "lucide-react";
 import { type CSSProperties } from "react";
 import { KNOWLEDGE_PATH } from "../../shell/host-manifests";
-import { assessExcerpt } from "../../research";
+import { assessExcerpt } from "@bcr/research-core";
 import { NoteEditor } from "../editor/NoteEditor";
 import { KnowledgeSyncPanel } from "../sync/KnowledgeSyncPanel";
 import { KnowledgeHistory } from "../storage/KnowledgeHistory";
@@ -11,14 +11,14 @@ import { ConflictList, resolveKnowledgeConflict } from "../sync/conflicts";
 import "../editor/fonts.css";
 import "../knowledge.css";
 import "./workbench.css";
-import { noteSearchHit } from "../search/retrieval";
+import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
 import { KnowledgeRestorePanel } from "../storage/KnowledgeRestorePanel";
 import { setContext, setContextWidth } from "./workbench";
 import { KnowledgeBootError, KnowledgeBootShell } from "./KnowledgeBoot";
 import { NoteSwitcher } from "./NoteSwitcher";
 import { KnowledgeDialog } from "./KnowledgeDialog";
 import { TreeMenu } from "./TreeMenu";
-import { notePath, pathKey } from "../notes/paths";
+import { notePath, pathKey } from "@bcr/knowledge-core/paths";
 import { NoteMove } from "./NoteMove";
 import "./paths.css";
 import "./resource-layout.css";
@@ -28,6 +28,7 @@ import { KnowledgeToolbar, KnowledgeSaveStatus } from "./KnowledgeToolbar";
 import { KnowledgeSidebar } from "./KnowledgeSidebar";
 export function KnowledgeApp() {
   const controller = useKnowledgeWorkbench();
+  const navigation = useNavigation();
   const {
     services,
     mobile,
@@ -215,7 +216,7 @@ export function KnowledgeApp() {
           >
             <p>
               删除「{state.notes[confirmDelete ?? ""]?.title || "未命名笔记"}
-              」？之后仍可从版本历史恢复。
+              」？可从本机回收站恢复。
             </p>
             <div className="knowledge-dialog-actions">
               <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
@@ -366,6 +367,57 @@ export function KnowledgeApp() {
               />
             </KnowledgeDialog>
             <KnowledgeDialog
+              open={active && panel === "trash"}
+              title="回收站"
+              onClose={() => setPanel(null)}
+              error={error}
+            >
+              <section className="knowledge-panel knowledge-history">
+                <p className="knowledge-history-quiet">
+                  仅保存在本机，不随同步或 ZIP 导出。恢复的笔记会参与下次同步。
+                </p>
+                {!state.trash.length && <p>回收站为空</p>}
+                <ul className="knowledge-history-entries">
+                  {state.trash.map(({ id, note: deleted, at }) => (
+                    <li key={id} className="knowledge-history-entry">
+                      <div className="knowledge-history-entry-head">
+                        <strong>{deleted.title || "未命名笔记"}</strong>
+                        <time>{new Date(at).toLocaleString()}</time>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await flushEditor();
+                              await store.restoreDeleted(id);
+                              setPanel(null);
+                              await select(deleted.id, true);
+                            })
+                          }
+                        >
+                          恢复
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={busy}
+                          onClick={() => {
+                            if (window.confirm("从本机回收站移除此记录？此操作无法撤销。"))
+                              void run(() => store.discardDeleted(id));
+                          }}
+                        >
+                          彻底删除
+                        </Button>
+                      </div>
+                      <p className="knowledge-history-entry-summary">
+                        {deleted.body.slice(0, 120)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </KnowledgeDialog>
+            <KnowledgeDialog
               open={active && panel === "history"}
               title="版本历史"
               onClose={() => setPanel(null)}
@@ -439,7 +491,23 @@ export function KnowledgeApp() {
                             {citation.title} <span>{status.label}</span>
                           </summary>
                           <blockquote>{citation.text}</blockquote>
-                          <a href={status.route}>回到原文 ↗</a>
+                          <a
+                            href={status.route}
+                            onClick={(event) => {
+                              if (
+                                event.button !== 0 ||
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey
+                              )
+                                return;
+                              event.preventDefault();
+                              navigation.navigate(status.route);
+                            }}
+                          >
+                            打开来源 ↗
+                          </a>
                         </details>
                       );
                     })}

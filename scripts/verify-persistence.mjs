@@ -34,6 +34,7 @@ await page.evaluate(
 );
 await page.waitForTimeout(1500);
 
+await page.getByText("开发诊断", { exact: true }).click();
 await page.getByRole("button", { name: "计算校验值", exact: true }).click();
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${dir}/p1-computed.png` });
@@ -47,6 +48,7 @@ console.log("session 1 done");
 // ── 会话 2：刷新 → 恢复 ───────────────────────────────────────────
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(2500);
+await page.getByText("开发诊断", { exact: true }).click();
 await page.screenshot({ path: `${dir}/p2-reloaded.png` });
 
 const taskText2 = await page.locator("body").innerText();

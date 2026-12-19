@@ -1,7 +1,11 @@
-import { contentOf, pendingCount, same } from "../session/model";
-import { mergeContent } from "./merge";
-import { GitHubError, type KnowledgeRemote, type RemoteReadOptions } from "./github";
-import type { KnowledgeStore } from "../session/store";
+import { contentOf, pendingCount, same } from "@bcr/knowledge-core/model";
+import { mergeContent } from "@bcr/knowledge-core/merge";
+import {
+  GitHubError,
+  type KnowledgeRemote,
+  type RemoteReadOptions,
+} from "@bcr/knowledge-core/github";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import type { SyncPhase } from "./syncFeedback";
 
 export interface SyncSummary {

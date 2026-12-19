@@ -22,7 +22,7 @@ import { workspaceServices } from "./workspace";
 
 let taskSeq = 0;
 
-/** 元数据库（§8）：SQLite WASM，字节落 OPFS；加载失败降级为纯内存。 */
+/** 元数据库（§8）：SQLite WASM，字节落 OPFS；加载失败停止写入。 */
 
 /** initSqlite 的官方类型未暴露 emscripten locateFile，这里按实际行为约束。 */
 type SqliteInit = (options?: {
@@ -42,7 +42,9 @@ export async function createRuntimeServices(): Promise<RuntimeSession> {
   const session = await createBrowserRuntime({
     namespace: "studio",
     openMetadata: openMetaDb,
-    onMetadataUnavailable: (error) => studio.log("warn", "metadata unavailable · " + String(error)),
+    onMetadataUnavailable: (error) => {
+      throw error;
+    },
     beforeDispose: async () => {
       try {
         await workspace?.close();
@@ -76,13 +78,17 @@ export async function createRuntimeServices(): Promise<RuntimeSession> {
   });
   const metadata = session.metadata;
   workspace = workspaceServices(session);
+  // The search projection is disposable. Keep large, frequent writes out of meta.db.
+  const indexPath = "workspace/search.v1.json";
+  const { binary } = session;
   search = createSearchIndex(
-    metadata === undefined
-      ? undefined
-      : {
-          load: () => metadata.get("workspace/search.v1"),
-          save: (value) => metadata.set("workspace/search.v1", value),
-        },
+    binary && {
+      load: async () => {
+        const bytes = await binary.get(indexPath);
+        return bytes && new TextDecoder().decode(bytes);
+      },
+      save: (value) => binary.put(indexPath, new TextEncoder().encode(value)),
+    },
   );
   try {
     await restoreFiles(metadata);
@@ -122,16 +128,9 @@ export async function createShellRuntime(): Promise<RuntimeSession> {
 /** 刷新恢复：文件列表从元数据库回放（artifact 数据本体一直在 OPFS）。 */
 async function restoreFiles(metadata: RuntimeMetadata | undefined): Promise<void> {
   if (metadata === undefined) return;
-  try {
-    const raw = await metadata.get("files");
-    if (raw === undefined) return;
-    for (const file of JSON.parse(raw) as FileRecord[]) {
-      studio.addFile(file);
-    }
-    studio.log("info", `restore · ${JSON.parse(raw).length} file(s) from metadata`);
-  } catch (error) {
-    studio.log("warn", `restore files failed · ${String(error)}`);
-  }
+  const files = await readCatalog(metadata);
+  studio.setFiles(files);
+  if (files.length) studio.log("info", `restore · ${files.length} file(s) from metadata`);
 }
 
 const isActive = (record: TaskRecord): boolean =>
@@ -240,7 +239,7 @@ async function restoreTasks(scheduler: Scheduler): Promise<void> {
 export async function runTask(
   services: RuntimeServices,
   input: ArtifactRef,
-  operation: "hash.blake3" | "audio.waveform",
+  operation: "hash.blake3",
   sizeBytes?: number,
 ): Promise<void> {
   taskSeq += 1;
@@ -281,24 +280,31 @@ export async function importFile(services: RuntimeServices, file: File): Promise
     hash,
   };
   await Effect.runPromise(services.artifacts.putStream(ref, file.stream()));
-  studio.addFile({
-    ref,
-    name: file.name,
-    size: file.size,
-    addedAt: Date.now(),
+  const metadata = services.metadata;
+  if (!metadata) throw new Error("工作区文件目录不可用");
+  const record = { ref, name: file.name, size: file.size, addedAt: Date.now() };
+  // Serialize only the catalog commits. After an uncertain write, the live DB
+  // may already contain that file even though it has not been shown in the UI.
+  const commit = catalogTail.then(async () => {
+    const current = await readCatalog(metadata);
+    const files = [...current.filter((item) => item.ref.id !== ref.id), record];
+    await metadata.set("files", JSON.stringify(files));
+    studio.setFiles(files);
   });
-  // Complete the durable catalog write before callers select the file or navigate away.
-  await persistFiles(services.metadata);
+  catalogTail = commit.catch(() => undefined);
+  await commit;
   studio.log("info", `import · ${file.name} · ${file.size} bytes → opfs`);
   return ref;
 }
 
-async function persistFiles(metadata: RuntimeMetadata | undefined): Promise<void> {
-  if (metadata === undefined) return;
-  const files = studio.getSnapshot().files;
-  await metadata.set("files", JSON.stringify(files)).catch((error) => {
-    studio.log("warn", `persist files failed · ${String(error)}`);
-  });
+let catalogTail = Promise.resolve();
+async function readCatalog(metadata: RuntimeMetadata): Promise<FileRecord[]> {
+  const raw = await metadata.get("files");
+  if (raw === undefined) return [];
+  const files = JSON.parse(raw);
+  if (!Array.isArray(files) || files.some((item) => typeof item?.ref?.id !== "string"))
+    throw new Error("工作区文件目录损坏，已停止写入");
+  return files;
 }
 
 export async function cancelTask(services: RuntimeServices, taskId: string): Promise<void> {

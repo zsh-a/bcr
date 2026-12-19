@@ -17,12 +17,14 @@ import {
   useRuntime,
   useRuntimeActivity,
   useNavigation,
+  useResearchCapture,
   useLocationSearch,
   useOpenAssistant,
   useUpdateParticipant,
 } from "@bcr/react";
 import {
   AlertCircle,
+  NotebookPen,
   Check,
   ChevronDown,
   CircleDot,
@@ -44,8 +46,8 @@ import {
 } from "lucide-react";
 import { workspaceServices } from "../workspace";
 import { themeStore } from "../theme/browser";
-import { nativeFile, type DiagramScene } from "./model";
-import type { DiagramDraft, DiagramStore } from "./store";
+import { describeScene, nativeFile, type DiagramScene } from "@bcr/diagram-core/model";
+import type { DiagramDraft, DiagramStore } from "@bcr/diagram-core/store";
 import { createGraph, importFile, importMermaid, layoutScene, renderPng, renderSvg } from "./scene";
 import { architectureTemplate, flowTemplate, mermaidExample } from "./templates";
 import "@excalidraw/excalidraw/index.css";
@@ -338,6 +340,7 @@ function DrawingEditor({
   onImport: () => void;
   onDeleted: () => void;
 }) {
+  const research = useResearchCapture();
   const state = useSyncExternalStore(draft.subscribe, draft.getSnapshot),
     theme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot);
   const initial = useRef(state.document.scene),
@@ -451,6 +454,22 @@ function DrawingEditor({
       `[${document.title.replace(/[[\]]/g, "")}](/diagram?diagram=${document.id})`,
     );
     setNotice("已复制笔记引用");
+  }
+  async function saveToKnowledge() {
+    if (!research) return;
+    await draft.flush();
+    const { id, title, revision, scene } = draft.getSnapshot().document;
+    const summary = `图表：${title}（记录时版本 ${revision}，打开来源可查看最新内容）`;
+    const labels = describeScene(scene)
+      .map((item) => item.label.trim())
+      .filter(Boolean);
+    await research.createNote({
+      title,
+      source: "绘图",
+      route: "/diagram?diagram=" + encodeURIComponent(id),
+      summary,
+      text: [summary, ...labels].join("\n"),
+    });
   }
   async function layout() {
     const document = draft.getSnapshot().document,
@@ -606,6 +625,17 @@ function DrawingEditor({
             <Link size={16} />
             复制笔记引用
           </button>
+          {research && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={processing}
+              onClick={() => void run(saveToKnowledge)}
+            >
+              <NotebookPen size={16} />
+              保存到知识库
+            </button>
+          )}
           <div className="ui-menu-separator" role="separator" />
           <button
             type="button"

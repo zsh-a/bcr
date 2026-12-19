@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { createKnowledgeGitHub } from "../../../scripts/fixtures/knowledge-github.mjs";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { newNote } from "../src/knowledge/session/model";
-import { GitHubKnowledge } from "../src/knowledge/sync/github";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { newNote } from "@bcr/knowledge-core/model";
+import { GitHubKnowledge } from "@bcr/knowledge-core/github";
 import { syncKnowledge, type SyncSummary } from "../src/knowledge/sync/sync";
 
 it("reports received changes even when another note requires conflict resolution", async () => {

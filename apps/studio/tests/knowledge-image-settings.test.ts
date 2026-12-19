@@ -5,7 +5,7 @@ import {
   attachmentReferences,
   attachmentUrl,
   rewriteAttachmentUrls,
-} from "../src/knowledge/attachments/attachmentModel";
+} from "@bcr/knowledge-core/attachmentModel";
 import { imageReferenceMarkdown } from "../src/knowledge/attachments/imageReference";
 
 describe("image presentation", () => {

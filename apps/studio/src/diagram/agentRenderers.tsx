@@ -1,7 +1,7 @@
 import type { AgentToolPart } from "@bcr/agent";
 import type { ResultRenderer } from "@bcr/agent-ui";
 import { useNavigation } from "@bcr/react";
-import { validId } from "./model";
+import { validId } from "@bcr/diagram-core/model";
 
 type Result = { id: string; title: string; status?: string; format?: string; content?: string };
 const accepts = (value: unknown): value is Result =>

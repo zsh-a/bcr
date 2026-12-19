@@ -17,7 +17,7 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { noteSearchHit } from "../search/retrieval";
+import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
 import {
   setFolderExpanded,
   setSidebar,

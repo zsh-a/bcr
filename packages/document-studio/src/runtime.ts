@@ -46,39 +46,13 @@ function taskConfig(job: DocumentJob): Record<string, unknown> {
 function inputForStage(job: DocumentJob, stageId: DocumentStageId): ArtifactRef | undefined {
   if (stageId === "extract") return job.sourceRef;
   if (stageId === "ocr") return job.format === "image" ? job.sourceRef : undefined;
-  if (stageId === "translate") {
-    return stageById(job.stages, "extract")?.artifact ?? stageById(job.stages, "ocr")?.artifact;
-  }
-  if (stageId === "typeset") return stageById(job.stages, "translate")?.artifact;
   return undefined;
 }
 
 function operationForStage(job: DocumentJob, stageId: DocumentStageId): string | undefined {
   if (stageId === "extract") return "document.extract";
   if (stageId === "ocr" && job.format === "image") return "document.ocr.onnx";
-  if (stageId === "translate") return "document.translate.fixture";
-  if (stageId === "typeset") return "document.typeset.preview";
   return undefined;
-}
-
-function outputForStage(stageId: DocumentStageId): ComputeTask["outputs"] {
-  if (stageId === "extract") {
-    return [{ name: "content", type: "document/content-package", storage: "opfs", format: "json" }];
-  }
-  if (stageId === "translate") {
-    return [
-      {
-        name: "translation",
-        type: "document/translation-package",
-        storage: "opfs",
-        format: "json",
-      },
-    ];
-  }
-  if (stageId === "ocr") {
-    return [{ name: "content", type: "document/content-package", storage: "opfs", format: "json" }];
-  }
-  return [{ name: "typeset", type: "document/typeset-preview", storage: "opfs", format: "json" }];
 }
 
 function taskFor(job: DocumentJob, stageId: DocumentStageId): ComputeTask | undefined {
@@ -96,7 +70,9 @@ function taskFor(job: DocumentJob, stageId: DocumentStageId): ComputeTask | unde
     runtime: stageId === "ocr" ? "wasm" : "js",
     operation,
     inputs: [{ ...input, port: "source" }],
-    outputs: outputForStage(stageId),
+    outputs: [
+      { name: "content", type: "document/content-package", storage: "opfs", format: "json" },
+    ],
     resources:
       stageId === "ocr"
         ? { memoryMB: 1536, threads: 1, ...(needsGpu ? { gpu: true } : {}) }

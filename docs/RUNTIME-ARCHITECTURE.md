@@ -27,6 +27,8 @@ Studio Shell
 
 Market、Quant、Media、Manga、DocGen、Diagram 的独立 PWA 使用轻量 Shell：不打开 Studio SQLite，也不申请 Studio 写锁；只为当前 App 注册插件，共享的交接文件通过 ArtifactStore 读取。Reader 保留专用启动入口。Workspace、Studio、Notes、Data、Documents 仍属于共同的 Studio 工作区，持有同一单写者租约；这是共享文件列表和血缘的明确边界。独立 PWA 导航到其他 App 时，Router 跳转到浏览器工作区入口，按对应入口启动所需服务。
 
+普通标签页优先启动完整工作区。只有申请 Studio 写锁返回 `ProjectInUseError` 时才改用轻量 Shell，允许启动独立应用和 Reader；各自的项目锁仍然生效。此时不提供共享资料写入和项目清理。数据库打开失败等其他错误直接显示，不用空状态替代数据。
+
 Reader 保留面向阅读首屏的延迟解析、索引和 SQLite 初始化流程，其专用解析／索引 Worker 尚不经过计算 Scheduler。它的独立阅读存储不属于上述 Host 的容量汇总；现在通过同一 `acquireProjectLease` 契约持有 `reader` 命名空间的独占写锁。第二个页面在恢复书库和发布可编辑界面之前失败，关闭原页面后可重试。卸载时串行完成保存队列、关闭元数据、阻止过期存储调用并排空已接受的操作，最后释放锁。浏览器缺少 Web Locks 时显示明确错误，不启用不安全的多页写入降级。
 
 阅读界面的分页、按需恢复和 PDF 资源生命周期见 [Reader 架构](./READER-ARCHITECTURE.md)。
@@ -62,6 +64,8 @@ Executor 的 completed 只代表计算产出。Scheduler 按顺序完成产物�
 ## 持久化
 
 计算会话通过 Web Locks 持有命名空间级单写者租约，第二个标签页打开同一计算项目会显示错误，关闭前一个会话后可重开。此策略不提供多标签页协同编辑。
+
+Studio 搜索投影保存在项目 OPFS 的 `workspace/search.v1.json`。文件导入时可并发写入内容，但文件目录按顺序提交；收到元数据保存回执后才更新列表和选中项。文档收件箱在目录读取完成后才接收交接，切换任务、查看阶段和关闭提示均不写库。
 
 SQLite 当前仍使用内存数据库与整库快照。并发 persist 在导出开始前合并；导出过程中发生的新写入安排下一次快照，避免遗漏。`PRAGMA user_version` 显式记录 schema 版本并拒绝未知版本。未来添加结构变更时需要显式迁移。
 
@@ -101,11 +105,11 @@ Studio 的 `workspace.ts` 按会话的 ArtifactStore 身份共享 KnowledgeStore
 
 知识库同步的唯一运行状态由 `KnowledgeStore.runSync` 维护，并通过独立快照订阅发布。同步开始前的编辑器保存也在同一个同步互斥区内。关闭时先停止接受新同步，允许已经开始的同步提交远端发布回执，然后关闭并排空本地写入队列。ResearchStore 同时排空资料写入队列和资料包记录队列。
 
-知识库按功能组织于 `knowledge/`：`workbench/` 分开组合入口、控制 Hook、工具栏、侧栏和工作台偏好；`editor/` 负责输入、预览、草稿和编辑会话；`notes/` 维护路径、引用及变更计划；`attachments/` 负责附件存储、预览和文本提取；`sync/` 负责 GitHub 同步与冲突界面；`session/` 持有状态与服务，`storage/` 负责持久化及备份；`agent/` 适配编辑目标与工具，`search/` 发布搜索投影。附件提取状态与菜单由独立 Hook 持有，编辑器经过统一保存屏障再导航。标题、选区变化更新目标摘要，但不重新注册工具实例；切换笔记仍创建新的草稿与目标身份。
+`@bcr/knowledge-core` 持有知识库状态、版本、回收站、路径与链接、附件、合并及分记录存储。Studio 的 `knowledge/` 组合工作台、编辑器、导入导出、同步界面、Agent 工具与搜索发布。附件提取状态与菜单由独立 Hook 持有，编辑器经过统一保存屏障再导航。标题、选区变化更新目标摘要，但不重新注册工具实例；切换笔记仍创建新的草稿与目标身份。
 
 Agent 的 `session.ts` 只编排单次任务和会话快照，`toolExecution.ts` 统一授权、审批、权限复核、执行及结果转换，`surfaceEdit.ts` 维护编辑建议与真实保存回执。模型配置由 AgentHost 的 `settings` 实例持有；默认无存储的 Host 仍相互隔离。Studio 注入独立的连接配置与凭据存储适配器：地址、模型自动保存，凭据默认内存，用户可选择标签页或设备记忆。凭据服务不使用会话或工作区数据库，不进入业务导出。浏览器共享存储的隔离边界是 origin，而不是 React Host。
 
-Research 实现统一位于 `apps/studio/src/research/`，其中 `model.ts` 是类型与规则、`store.ts` 是持久化、`components/` 是领域界面。`@bcr/react` 的入口只导出 API，Runtime、任务和产物 hooks 分别在 `runtime.ts`、`tasks.ts`、`artifacts.ts`；旧 `useServices` 别名已移除，调用方统一使用 `useRuntime`。
+`@bcr/research-core` 负责资料模型、引用核验、集合存储和备份。`apps/studio/src/research/` 编排跨应用导入、资料包和保存到知识库。`@bcr/diagram-core` 管理图表模型、图结构、草稿版本和 IndexedDB 存储，画布组件与渲染仍在 Studio。`@bcr/react` 的入口只导出 API，Runtime、任务和产物 hooks 分别在 `runtime.ts`、`tasks.ts`、`artifacts.ts`；旧 `useServices` 别名已移除，调用方统一使用 `useRuntime`。
 
 Studio 的路由组装只负责路由表；`workbench/useSelection.ts` 适配 URL 中的文件与任务选择，Dock 和工作台面板均依赖此 Hook，不反向引用路由组装。Shell 的公共组件与 Studio 工作台面板分别维护。
 

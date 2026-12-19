@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { undo, redo, undoDepth, redoDepth } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
-import { notePlainText } from "../notes/markdownAnalysis";
+import { notePlainText } from "@bcr/knowledge-core/markdownAnalysis";
 import type { TransactionSpec } from "@codemirror/state";
 import { ContextMenu, Toast, type ContextMenuAction } from "@bcr/react";
 import {

@@ -1,24 +1,13 @@
 import { Dialog, Kbd, useRuntime } from "@bcr/react";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  AudioWaveform,
-  Eraser,
-  FilePlus2,
-  Hash,
-  House,
-  LayoutGrid,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { Eraser, FilePlus2, House, LayoutGrid, Search, Trash2 } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LAUNCH_PAD_APPS, MANIFESTS, PANELS, launchShortcut } from "../shell/registry";
 import { resetLayout } from "../workbench/layout";
 import { StorageMaintenanceDialogs } from "../workbench/StorageMaintenanceDialogs";
 import { useStorageMaintenance } from "../workbench/useStorageMaintenance";
-import { importFile, runTask } from "../runtime";
-import { useSelection } from "../workbench/useSelection";
+import { useFileImport } from "../workbench/useFileImport";
 import { studio } from "../store";
-import { useStudio } from "../useStudio";
 
 interface Command {
   readonly id: string;
@@ -37,9 +26,8 @@ export function CommandPalette(props: {
   onOpenPanel: (id: string) => void;
 }) {
   const services = useRuntime();
-  const selection = useSelection();
+  const { pick } = useFileImport();
   const navigate = useNavigate();
-  const currentFile = useStudio((s) => s.files.find((f) => f.ref.id === selection.file));
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -75,82 +63,50 @@ export function CommandPalette(props: {
             app.kind === "panel" ? props.onOpenPanel(app.id) : void navigate({ to: app.path }),
         };
       }),
-      {
-        id: "import",
-        title: "导入文件…",
-        hint: "保存到本地工作台",
-        icon: <FilePlus2 className="size-3.5" />,
-        run: () => {
-          const input = document.createElement("input");
-          input.type = "file";
-          input.onchange = () => {
-            const file = input.files?.[0];
-            if (file !== undefined) {
-              void importFile(services, file).then((ref) => selection.select({ file: ref.id }));
-            }
-          };
-          input.click();
-        },
-      },
-      {
-        id: "blake3",
-        title: "计算文件校验值",
-        alias: "运行 hash.blake3",
-        hint: currentFile?.name ?? "请先在计算工作台选择文件",
-        disabled: currentFile === undefined,
-        icon: <Hash className="size-3.5" />,
-        run: () => {
-          if (currentFile !== undefined) {
-            void runTask(services, currentFile.ref, "hash.blake3", currentFile.size);
-          }
-        },
-      },
-      {
-        id: "waveform",
-        title: "生成音频波形",
-        alias: "运行 audio.waveform",
-        hint: currentFile?.name ?? "请先在计算工作台选择文件",
-        disabled: currentFile === undefined,
-        icon: <AudioWaveform className="size-3.5" />,
-        run: () => {
-          if (currentFile !== undefined) {
-            void runTask(services, currentFile.ref, "audio.waveform", currentFile.size);
-          }
-        },
-      },
-      {
-        id: "cleanup-artifacts",
-        title: "清理未使用的本地文件",
-        alias: "清理未追踪 Artifact",
-        hint: "预览后确认",
-        icon: <Trash2 className="size-3.5" />,
-        run: storageMaintenance.startCleanup,
-      },
-      {
-        id: "maintenance-retention",
-        title: "整理过期缓存与历史",
-        hint: "缓存保留 30 天 · 历史保留 90 天",
-        icon: <Eraser className="size-3.5" />,
-        run: storageMaintenance.startMaintenance,
-      },
-      {
-        id: "clear-console",
-        title: "清空控制台",
-        icon: <Eraser className="size-3.5" />,
-        run: () => studio.clearLogs(),
-      },
-      {
-        id: "reset-layout",
-        title: "重置工作台布局",
-        hint: "清除布局缓存并刷新",
-        icon: <LayoutGrid className="size-3.5" />,
-        run: resetLayout,
-      },
+      ...(services.metadata
+        ? [
+            {
+              id: "import",
+              title: "导入文件…",
+              hint: "保存到本地工作台",
+              icon: <FilePlus2 className="size-3.5" />,
+              run: pick,
+            },
+            {
+              id: "cleanup-artifacts",
+              title: "清理未使用的本地文件",
+              alias: "清理未追踪 Artifact",
+              hint: "预览后确认",
+              icon: <Trash2 className="size-3.5" />,
+              run: storageMaintenance.startCleanup,
+            },
+            {
+              id: "maintenance-retention",
+              title: "整理过期缓存与历史",
+              hint: "缓存保留 30 天 · 历史保留 90 天",
+              icon: <Eraser className="size-3.5" />,
+              run: storageMaintenance.startMaintenance,
+            },
+            {
+              id: "clear-console",
+              title: "清空控制台",
+              icon: <Eraser className="size-3.5" />,
+              run: () => studio.clearLogs(),
+            },
+            {
+              id: "reset-layout",
+              title: "重置工作台布局",
+              hint: "清除布局缓存并刷新",
+              icon: <LayoutGrid className="size-3.5" />,
+              run: resetLayout,
+            },
+          ]
+        : []),
     ],
     [
       services,
-      selection,
-      currentFile,
+      pick,
+
       navigate,
       props.onOpenPanel,
       storageMaintenance.startCleanup,

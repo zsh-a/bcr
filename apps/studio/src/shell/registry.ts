@@ -77,12 +77,9 @@ function section(id: WorkspaceSection["id"], title: string): WorkspaceSection {
 }
 
 /** Product navigation, expressed as tasks rather than runtime capabilities. */
-export const HOME_SECTIONS = [
-  section("research", "市场与策略"),
-  section("reading", "阅读与创作"),
-  section("tools", "数据与媒体"),
-];
+export const HOME_SECTIONS = [section("research", "市场与策略"), section("reading", "阅读与创作")];
 export const MORE_TOOL_SECTIONS = [
+  section("tools", "数据与媒体"),
   section("experimental", "实验工具"),
   section("developer", "开发工具"),
 ];

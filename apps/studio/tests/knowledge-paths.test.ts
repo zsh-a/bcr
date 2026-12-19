@@ -5,23 +5,23 @@ import {
   normalizeNotePath,
   notePath,
   relativeNotePath,
-} from "../src/knowledge/notes/paths";
+} from "@bcr/knowledge-core/paths";
 import {
   newNote,
   decodeContent,
   decodeState,
   emptyKnowledge,
   type KnowledgeNote,
-} from "../src/knowledge/session/model";
-import { folderMoves, planNoteMove } from "../src/knowledge/notes/changePlan";
-import { createNoteResolver, KnowledgeLinkIndex } from "../src/knowledge/notes/markdownAnalysis";
-import { contentFiles, filesContent, MANIFEST } from "../src/knowledge/storage/files";
+} from "@bcr/knowledge-core/model";
+import { folderMoves, planNoteMove } from "@bcr/knowledge-core/changePlan";
+import { createNoteResolver, KnowledgeLinkIndex } from "@bcr/knowledge-core/markdownAnalysis";
+import { contentFiles, filesContent, MANIFEST } from "@bcr/knowledge-core/files";
 import {
   KnowledgeStore,
   KNOWLEDGE_KEY,
   KNOWLEDGE_PATH_BACKUP_KEY,
-} from "../src/knowledge/session/store";
-import { mergeContent } from "../src/knowledge/sync/merge";
+} from "@bcr/knowledge-core/store";
+import { mergeContent } from "@bcr/knowledge-core/merge";
 import {
   planKnowledgeRestore,
   readKnowledgeBackup,

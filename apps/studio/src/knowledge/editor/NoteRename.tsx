@@ -9,8 +9,8 @@ import {
 } from "react";
 import { Button } from "@bcr/react";
 import type { NoteDraft, DraftSnapshot } from "./draft";
-import type { KnowledgeStore } from "../session/store";
-import type { NoteChangePlan } from "../notes/changePlan";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import type { NoteChangePlan } from "@bcr/knowledge-core/changePlan";
 import { KnowledgeDialog } from "../workbench/KnowledgeDialog";
 import { NoteChangeReview } from "./NoteChangeReview";
 import {

@@ -1,0 +1,45 @@
+{
+  "name": "@bcr/knowledge-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./attachmentModel": "./src/attachments/attachmentModel.ts",
+    "./attachmentPlainText": "./src/attachments/attachmentPlainText.ts",
+    "./attachments": "./src/attachments/attachments.ts",
+    "./changePlan": "./src/notes/changePlan.ts",
+    "./comparison": "./src/session/comparison.ts",
+    "./conflictMerge": "./src/sync/conflictMerge.ts",
+    "./contentChanges": "./src/session/contentChanges.ts",
+    "./files": "./src/storage/files.ts",
+    "./github": "./src/sync/github.ts",
+    "./markdownAnalysis": "./src/notes/markdownAnalysis.ts",
+    "./merge": "./src/sync/merge.ts",
+    "./model": "./src/session/model.ts",
+    "./moveSummary": "./src/notes/moveSummary.ts",
+    "./noteRevision": "./src/notes/noteRevision.ts",
+    "./paths": "./src/notes/paths.ts",
+    "./persistence": "./src/storage/persistence.ts",
+    "./previewWork": "./src/attachments/previewWork.ts",
+    "./renameLinks": "./src/notes/renameLinks.ts",
+    "./repository": "./src/sync/repository.ts",
+    "./retrieval": "./src/search/retrieval.ts",
+    "./search": "./src/search/search.ts",
+    "./stateTransitions": "./src/session/stateTransitions.ts",
+    "./store": "./src/session/store.ts"
+  },
+  "dependencies": {
+    "@bcr/core": "workspace:*",
+    "@bcr/research-core": "workspace:*",
+    "@bcr/storage-opfs": "workspace:*",
+    "diff": "^9.0.0",
+    "micromark-util-decode-string": "2.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4"
+  }
+}

@@ -104,11 +104,10 @@ export const OPERATIONS: ReadonlyArray<OperationDef> = [
         label: "识别引擎",
         kind: "select",
         options: [
-          { value: "auto", label: "自动回退" },
           { value: "whisper", label: "仅 Whisper" },
           { value: "demo", label: "演示" },
         ],
-        default: "auto",
+        default: "whisper",
       },
       ...withSkipCache([]),
     ],

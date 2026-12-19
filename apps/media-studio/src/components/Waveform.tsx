@@ -1,3 +1,4 @@
+import { useRuntimeActivity } from "@bcr/react";
 import { useEffect, useRef } from "react";
 import { useStudio } from "../useStudio";
 
@@ -6,11 +7,13 @@ export function Waveform(props: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   onSeek: (seconds: number) => void;
 }) {
+  const active = useRuntimeActivity();
   const peaks = useStudio((state) => state.peaks);
   const duration = useStudio((state) => state.mediaInfo?.durationS ?? 0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (!active) return;
     const canvas = canvasRef.current;
     if (canvas === null) return;
     const ctx = canvas.getContext("2d");
@@ -86,7 +89,7 @@ export function Waveform(props: {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [peaks, duration, props.videoRef]);
+  }, [active, peaks, duration, props.videoRef]);
 
   return (
     <canvas

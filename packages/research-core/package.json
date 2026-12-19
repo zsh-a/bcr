@@ -1,0 +1,16 @@
+{
+  "name": "@bcr/research-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./backup": "./src/backup.ts",
+    "./management": "./src/management.ts",
+    "./review": "./src/review.ts",
+    "./search": "./src/search.ts"
+  },
+  "dependencies": {
+    "@bcr/core": "workspace:*"
+  }
+}

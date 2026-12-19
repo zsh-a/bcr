@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@bcr/react";
 import { Download, FileText, ImageOff, LoaderCircle } from "lucide-react";
-import type { KnowledgeAttachments } from "./attachments";
-import { ATTACHMENT_FILE_LIMIT, isPreviewImage, type KnowledgeAttachment } from "./attachmentModel";
+import type { KnowledgeAttachments } from "@bcr/knowledge-core/attachments";
+import {
+  ATTACHMENT_FILE_LIMIT,
+  isPreviewImage,
+  type KnowledgeAttachment,
+} from "@bcr/knowledge-core/attachmentModel";
 import "./attachments.css";
 import { AttachmentPdfPreview } from "./AttachmentPdfPreview";
-import { isPlainTextAttachment } from "./attachmentPlainText";
+import { isPlainTextAttachment } from "@bcr/knowledge-core/attachmentPlainText";
 import { AttachmentTextPreview } from "./AttachmentTextPreview";
 import { observePreviewVisibility } from "./previewVisibility";
 

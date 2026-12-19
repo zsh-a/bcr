@@ -2,12 +2,12 @@ import { definition } from "./app-definition";
 import { FileStack } from "lucide-react";
 import type { AppManifest } from "@bcr/shell-contract";
 
-/** Document Studio — cross-workspace ingest/extract/translate pipeline. */
+/** Document Studio — cross-workspace ingest/extract/OCR pipeline. */
 /** Operations this app contributes to the host compute worker. */
 const DOCUMENT_COMPUTE = {
   backends: {
     wasm: ["document.ocr.onnx"],
-    js: ["document.extract", "document.translate.fixture", "document.typeset.preview"],
+    js: ["document.extract"],
   },
 } as const;
 

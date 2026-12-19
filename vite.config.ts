@@ -30,6 +30,21 @@ const boundaries: { dir: string; allow: string[]; message: string }[] = [
       "The external bridge transports shared capabilities; domain stores stay in the browser.",
   },
   {
+    dir: "packages/diagram-core",
+    allow: ["@bcr/core"],
+    message: "Diagram data and graph layout stay independent of the studio and React.",
+  },
+  {
+    dir: "packages/research-core",
+    allow: ["@bcr/core"],
+    message: "Evidence and collection persistence stay independent of the UI.",
+  },
+  {
+    dir: "packages/knowledge-core",
+    allow: ["@bcr/core", "@bcr/research-core", "@bcr/storage-opfs"],
+    message: "Knowledge depends on evidence and storage contracts, never host UI.",
+  },
+  {
     dir: "packages/market-data",
     allow: ["@bcr/core", "@bcr/storage-opfs"],
     message: "Market data owns datasets and sources, independently of strategies and UI.",

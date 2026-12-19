@@ -1,9 +1,16 @@
 import { textVersion } from "@bcr/core";
 import type { AgentTool } from "@bcr/agent";
-import { decodeNote, newNote, object, same, validId, type KnowledgeNote } from "../session/model";
-import { noteRevision } from "../notes/noteRevision";
-import { noteEvidence } from "../search/retrieval";
-import type { KnowledgeStore } from "../session/store";
+import {
+  decodeNote,
+  newNote,
+  object,
+  same,
+  validId,
+  type KnowledgeNote,
+} from "@bcr/knowledge-core/model";
+import { noteRevision } from "@bcr/knowledge-core/noteRevision";
+import { noteEvidence } from "@bcr/knowledge-core/retrieval";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 const fields = {
   title: { type: "string", minLength: 1, maxLength: 500 },

@@ -1,19 +1,10 @@
 import { artifactPath, contentHash, type ArtifactRef } from "@bcr/core";
-import {
-  createDocumentContentPackage,
-  createDocumentTranslationPackage,
-  decodeDocumentContentPackage,
-  decodeDocumentTranslationPackage,
-  type DocumentContentPackage,
-  type DocumentFormat,
-  type DocumentTranslationBlock,
-  type DocumentTranslationPackage,
-} from "@bcr/document-core";
+import { createDocumentContentPackage, type DocumentFormat } from "@bcr/document-core";
 import type { WorkerContext } from "@bcr/runtime-worker";
 import { configString, sizeOf, throwIfAborted, WINDOW, type ArtifactIO } from "@bcr/runtime-worker";
 
 export function createDocumentCompute(io: ArtifactIO) {
-  const { store: binary, readJsonArtifact, writeTypedJsonArtifact } = io;
+  const { store: binary } = io;
   interface ExtractedSection {
     readonly id: string;
     readonly order: number;
@@ -114,131 +105,5 @@ export function createDocumentCompute(io: ArtifactIO) {
     return [out];
   }
 
-  interface TypesetSection extends DocumentTranslationBlock {
-    readonly lineCount: number;
-    readonly overflow: boolean;
-  }
-
-  interface TypesetDocument {
-    readonly version: 1;
-    readonly adapter: "preview.typeset";
-    readonly sourceContentId: string;
-    readonly sourceName: string;
-    readonly targetLanguage: string;
-    readonly blocks: ReadonlyArray<TypesetSection>;
-    readonly overflowCount: number;
-  }
-
-  async function readDocumentContentArtifact(
-    ref: ArtifactRef,
-    ctx: WorkerContext,
-  ): Promise<DocumentContentPackage> {
-    const decoded = decodeDocumentContentPackage(await readJsonArtifact<unknown>(ref, ctx));
-    if (decoded === undefined) {
-      throw new Error("document.extract Artifact 不是有效的 Content Package");
-    }
-    return decoded;
-  }
-
-  async function readDocumentTranslationArtifact(
-    ref: ArtifactRef,
-    ctx: WorkerContext,
-  ): Promise<DocumentTranslationPackage> {
-    const decoded = decodeDocumentTranslationPackage(await readJsonArtifact<unknown>(ref, ctx));
-    if (decoded === undefined) {
-      throw new Error("document.translate Artifact 不是有效的 Translation Package");
-    }
-    return decoded;
-  }
-
-  const fixtureDictionary: Readonly<Record<string, string>> = {
-    "ここから、始めよう。": "就从这里开始吧。",
-    もうすぐ春だね: "春天快到了呢",
-    "見つけた！": "找到了！",
-    静かな午後: "安静的午后",
-    ページをめくる: "翻开下一页",
-    "また明日。": "明天见。",
-  };
-
-  function fixtureTranslate(text: string): string {
-    const normalized = text.replace(/\s+/gu, " ").trim();
-    return (
-      fixtureDictionary[normalized] ?? (normalized.length > 0 ? `待审校：${normalized}` : "待审校")
-    );
-  }
-
-  async function documentTranslateFixture(
-    task: { inputs: ReadonlyArray<ArtifactRef>; config?: Record<string, unknown> | undefined },
-    ctx: WorkerContext,
-  ): Promise<ReadonlyArray<ArtifactRef>> {
-    const input = task.inputs.find((ref) => ref.port === "source") ?? task.inputs[0];
-    if (input === undefined) throw new Error("document.translate requires a content package");
-    const extracted = await readDocumentContentArtifact(input, ctx);
-    ctx.progress(0.2);
-    const blocks: DocumentTranslationBlock[] = [];
-    for (const [index, section] of extracted.blocks.entries()) {
-      throwIfAborted(ctx);
-      blocks.push({
-        ...section,
-        translatedText: fixtureTranslate(section.text),
-        status: "needs-review",
-      });
-      ctx.progress(0.2 + ((index + 1) / Math.max(1, extracted.blocks.length)) * 0.7);
-    }
-    const sourceLanguage = configString(task, "sourceLanguage") || extracted.metadata.language;
-    const payload = createDocumentTranslationPackage({
-      id: `translation/${extracted.id}/zh-Hans`,
-      sourceContentId: extracted.id,
-      sourceName: extracted.sourceName,
-      format: extracted.format,
-      ...(sourceLanguage === undefined ? {} : { sourceLanguage }),
-      targetLanguage: configString(task, "targetLanguage") || "zh-Hans",
-      metadata: extracted.metadata,
-      sourceRef: input,
-      blocks,
-      adapter: "fixture.translate",
-    });
-    const out = await writeTypedJsonArtifact(
-      "document",
-      "translations",
-      "document/translation-package",
-      payload,
-    );
-    ctx.progress(1);
-    return [out];
-  }
-
-  async function documentTypesetPreview(
-    task: { inputs: ReadonlyArray<ArtifactRef> },
-    ctx: WorkerContext,
-  ): Promise<ReadonlyArray<ArtifactRef>> {
-    const input = task.inputs.find((ref) => ref.port === "source") ?? task.inputs[0];
-    if (input === undefined) throw new Error("document.typeset requires a translation package");
-    const translated = await readDocumentTranslationArtifact(input, ctx);
-    ctx.progress(0.2);
-    const blocks: TypesetSection[] = translated.blocks.map((section) => {
-      const lineCount = Math.max(1, Math.ceil(section.translatedText.length / 28));
-      return { ...section, lineCount, overflow: lineCount > 4 };
-    });
-    const overflowCount = blocks.filter((section) => section.overflow).length;
-    throwIfAborted(ctx);
-    const out = await writeTypedJsonArtifact(
-      "document",
-      "typeset-preview",
-      "document/typeset-preview",
-      {
-        version: 1,
-        adapter: "preview.typeset",
-        sourceContentId: translated.sourceContentId,
-        sourceName: translated.sourceName,
-        targetLanguage: translated.targetLanguage,
-        blocks,
-        overflowCount,
-      } satisfies TypesetDocument,
-    );
-    ctx.progress(1);
-    return [out];
-  }
-
-  return { documentExtract, documentTranslateFixture, documentTypesetPreview };
+  return { documentExtract };
 }

@@ -1,0 +1,17 @@
+{
+  "name": "@bcr/diagram-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browserStorage": "./src/browserStorage.ts",
+    "./graph": "./src/graph.ts",
+    "./model": "./src/model.ts",
+    "./store": "./src/store.ts"
+  },
+  "dependencies": {
+    "@bcr/core": "workspace:*",
+    "@excalidraw/excalidraw": "^0.18.1",
+    "elkjs": "^0.12.0"
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ResearchStore, type ResearchLibrary, type ResearchExcerpt } from "../src/research";
+import { ResearchStore, type ResearchLibrary, type ResearchExcerpt } from "@bcr/research-core";
 import {
   renameCollection,
   deleteCollection,
@@ -10,7 +10,7 @@ import {
   draftKey,
   draftFailed,
   pruneDrafts,
-} from "../src/research/management";
+} from "@bcr/research-core/management";
 const excerpt: ResearchExcerpt = {
   id: "entry",
   documentId: "reader:1",

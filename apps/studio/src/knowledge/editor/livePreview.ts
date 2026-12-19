@@ -14,9 +14,9 @@ import { analyzedDocument } from "./liveAnalysis";
 import { CodeToolsWidget } from "./CodeToolsWidget";
 import { EmptyTableCellWidget, TableToolsWidget } from "./TableToolsWidget";
 export { planLiveMarks, listDepth, type LiveMark } from "./livePreviewPlan";
-import { createNoteResolver } from "../notes/markdownAnalysis";
-import type { KnowledgeNote } from "../session/model";
-import { notePath } from "../notes/paths";
+import { createNoteResolver } from "@bcr/knowledge-core/markdownAnalysis";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { notePath } from "@bcr/knowledge-core/paths";
 
 /** 悬浮小层的两行内容：解析后的目标 + 原始目标（找不到时整体退化为原文）。 */
 export interface LinkTip {

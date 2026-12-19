@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@bcr/react";
-import type { NoteChangePlan } from "../notes/changePlan";
-import { notePath } from "../notes/paths";
+import type { NoteChangePlan } from "@bcr/knowledge-core/changePlan";
+import { notePath } from "@bcr/knowledge-core/paths";
 import { DiffView } from "./diffView";
 import "./diffView.css";
 

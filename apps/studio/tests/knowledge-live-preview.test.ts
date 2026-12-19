@@ -7,7 +7,7 @@ import {
   planLiveMarks,
   type LiveMark,
 } from "../src/knowledge/editor/livePreview";
-import { newNote } from "../src/knowledge/session/model";
+import { newNote } from "@bcr/knowledge-core/model";
 import { liveComposition } from "../src/knowledge/editor/liveSelection";
 
 function plan(text: string, focusAt?: { from: number; to?: number }) {

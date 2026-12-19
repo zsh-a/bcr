@@ -316,6 +316,11 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
               run: () => setPanel("history"),
             },
             {
+              label: "回收站",
+              icon: <Trash2 size={15} />,
+              run: () => setPanel("trash"),
+            },
+            {
               label: "同步设置",
               group: "应用设置",
               icon: <Settings2 size={15} />,

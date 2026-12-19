@@ -37,6 +37,7 @@ export interface LogEntry {
 }
 
 export interface StudioState {
+  readonly importError: string | null;
   readonly files: ReadonlyArray<FileRecord>;
   readonly tasks: ReadonlyArray<TaskRecord>;
   readonly logs: ReadonlyArray<LogEntry>;
@@ -48,6 +49,7 @@ const MAX_LOGS = 2000;
 class StudioStore {
   private state: StudioState = {
     files: [],
+    importError: null,
     tasks: [],
     logs: [],
     runningCount: 0,
@@ -66,8 +68,12 @@ class StudioStore {
     for (const listener of this.listeners) listener();
   }
 
-  addFile(file: FileRecord): void {
-    this.set({ files: [...this.state.files.filter((item) => item.ref.id !== file.ref.id), file] });
+  setFiles(files: readonly FileRecord[]): void {
+    this.set({ files });
+  }
+
+  setImportError(importError: string | null): void {
+    this.set({ importError });
   }
 
   upsertTask(record: TaskRecord): void {

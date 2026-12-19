@@ -9,6 +9,23 @@ export interface RecentWorkspace {
   readonly visitedAt: number;
 }
 
+const identityParams: Record<string, string> = {
+  reader: "book",
+  knowledge: "note",
+  diagram: "diagram",
+  studio: "file",
+  documents: "job",
+  media: "source",
+  quant: "run",
+  markets: "instrument",
+};
+
+function identity(appId: string, href: string) {
+  const key = identityParams[appId];
+  const value = key && new URL(href, "https://workspace.invalid").searchParams.get(key);
+  return value ? `${appId}:${value}` : appId;
+}
+
 /** Only canonical, registered local routes may be restored from browser storage. */
 export function readRecentWorkspaces(
   raw: string | null,
@@ -35,10 +52,10 @@ export function readRecentWorkspaces(
           !href.startsWith("/") ||
           url.origin !== "https://workspace.invalid" ||
           (url.pathname !== app.path && !url.pathname.startsWith(`${app.path}/`)) ||
-          seen.has(appId)
+          seen.has(identity(appId, href))
         )
           return false;
-        seen.add(appId);
+        seen.add(identity(appId, href));
         return true;
       })
       .sort((a, b) => b.visitedAt - a.visitedAt)
@@ -52,7 +69,15 @@ export function rememberWorkspace(
   previous: readonly RecentWorkspace[],
   entry: RecentWorkspace,
 ): readonly RecentWorkspace[] {
-  return [entry, ...previous.filter((item) => item.appId !== entry.appId)].slice(0, 5);
+  const id = identity(entry.appId, entry.href);
+  return [
+    entry,
+    ...previous.filter((item) => {
+      if (item.appId !== entry.appId) return true;
+      const previousId = identity(item.appId, item.href);
+      return previousId !== item.appId && previousId !== id;
+    }),
+  ].slice(0, 5);
 }
 
 export function recentWorkspaceDocument(
@@ -60,9 +85,17 @@ export function recentWorkspaceDocument(
   app: AppDefinition,
   documents: readonly SearchDocument[],
 ): SearchDocument {
-  const document = documents.find((item) => item.kind !== "app" && item.route === entry.href);
+  const id = identity(entry.appId, entry.href);
+  const document =
+    documents.find((item) => item.kind !== "app" && item.route === entry.href) ??
+    (id !== entry.appId
+      ? documents.find(
+          (item) =>
+            item.route?.startsWith(app.path + "?") && identity(entry.appId, item.route) === id,
+        )
+      : undefined);
   return {
-    id: `recent:${entry.appId}`,
+    id: `recent:${id}`,
     source: "workspace",
     kind: "app",
     title: document?.title ?? app.displayTitle ?? app.title,

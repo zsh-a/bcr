@@ -8,10 +8,10 @@ import {
   useCredential,
 } from "@bcr/react";
 import { knowledgeCredentialId } from "./credential";
-import { pendingCount, type KnowledgeState } from "../session/model";
-import type { KnowledgeStore } from "../session/store";
-import { GitHubKnowledge } from "./github";
-import { parseRepository } from "./repository";
+import { pendingCount, type KnowledgeState } from "@bcr/knowledge-core/model";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { GitHubKnowledge } from "@bcr/knowledge-core/github";
+import { parseRepository } from "@bcr/knowledge-core/repository";
 import { syncKnowledge, type SyncSummary } from "./sync";
 import { SyncConnectionSuccess } from "./SyncConnectionSuccess";
 import { syncPhaseText, type SyncPhase } from "./syncFeedback";

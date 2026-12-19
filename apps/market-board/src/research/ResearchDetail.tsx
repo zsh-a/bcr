@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { ArrowDownToLine, Box, Pin } from "lucide-react";
-import { Button, Drawer, Spinner } from "@bcr/react";
+import { Button, Drawer, Spinner, CaptureNoteButton } from "@bcr/react";
 import {
   economicCsv,
   formatEconomicValue,
@@ -15,6 +15,7 @@ import { ADJUSTMENT_NAMES, downloadResearchCsv, FREQUENCY_NAMES } from "./presen
 const ResearchSpace = lazy(() => import("./ResearchSpace"));
 export function ResearchDetail({
   metric,
+  route,
   repository,
   tracks,
   range,
@@ -36,6 +37,7 @@ export function ResearchDetail({
   onLock,
 }: {
   metric: EconomicMetric | null;
+  route: string;
   repository: EconomicRepository;
   tracks: EconomicTrack[];
   range: [string, string];
@@ -87,6 +89,10 @@ export function ResearchDetail({
                 <ArrowDownToLine size={13} />
                 导出指标 CSV
               </Button>
+              <CaptureNoteButton
+                disabled={!tracks.some((t) => t.reading)}
+                capture={() => metricCapture(metric, route, cutoff, tracks, repository)}
+              />
             </div>
           </div>
           <nav className="research-detail-tabs" aria-label="指标详情内容">
@@ -292,4 +298,37 @@ export function ResearchDetail({
       )}
     </Drawer>
   );
+}
+
+function metricCapture(
+  metric: EconomicMetric,
+  route: string,
+  cutoff: string,
+  tracks: EconomicTrack[],
+  repository: EconomicRepository,
+) {
+  const header = `观察截止 ${cutoff}（参考期，非发布日期）`;
+  const readings = tracks.map(({ series, reading }) => {
+    const country =
+      repository.countries.find((c) => c.id === series.country)?.name ?? series.country;
+    const value = formatEconomicValue(reading?.value ?? null, series.unit, series.currency);
+    const label = `${country} · ${reading?.period ?? "无有效期次"} · ${value}`;
+    const source = `${series.source.name} ${series.source.seriesCode}（抓取于 ${series.fetchedAt.slice(0, 10)}）`;
+    return {
+      label,
+      details: [
+        label,
+        FREQUENCY_NAMES[series.frequency],
+        ADJUSTMENT_NAMES[series.seasonalAdjustment],
+        source,
+      ].join(" · "),
+    };
+  });
+  return {
+    title: `${metric.name} · ${cutoff}`,
+    source: "市场研究",
+    route,
+    summary: [header, ...readings.map((item) => item.label)].join("\n\n"),
+    text: [header, ...readings.map((item) => item.details)].join("\n\n"),
+  };
 }

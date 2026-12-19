@@ -44,10 +44,6 @@ export function useDocumentIntegration(
   );
 
   useEffect(() => {
-    documents.connectMetadata(services.metadata);
-  }, [services.metadata]);
-
-  useEffect(() => {
     const search = hostServices?.search;
     if (search === undefined) return;
     let cancelled = false;

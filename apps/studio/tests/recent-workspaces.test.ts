@@ -38,6 +38,17 @@ describe("recent workspace navigation", () => {
     expect(readRecentWorkspaces(JSON.stringify(result), APP_DEFINITIONS)[0]).toEqual(latest);
   });
 
+  it("keeps separate books but updates the location of an existing book", () => {
+    const book = (href: string) => ({ appId: "reader", href, visitedAt: 10 });
+    const result = rememberWorkspace(
+      [book("/reader?book=A"), book("/reader?book=B")],
+      book("/reader?book=A&section=3"),
+    );
+    expect(result.map((item) => item.href)).toEqual(["/reader?book=A&section=3", "/reader?book=B"]);
+    expect(readRecentWorkspaces(JSON.stringify(result), APP_DEFINITIONS)).toEqual(result);
+    expect(rememberWorkspace(result, book("/reader")).slice(1)).toEqual(result);
+  });
+
   it("uses the indexed document title while preserving the exact visited route", () => {
     const app = APP_DEFINITIONS.find((item) => item.id === "reader")!;
     const entry = { appId: app.id, href: "/reader?book=one", visitedAt: 20 };

@@ -20,8 +20,8 @@ import {
   planResearchPackage,
   createResearchPackage,
 } from "../src/research/package";
-import { boundReaderExcerpt, decodeResearch, type ResearchLibrary } from "../src/research";
-import { createResearchBackup, planResearchImport } from "../src/research/backup";
+import { boundReaderExcerpt, decodeResearch, type ResearchLibrary } from "@bcr/research-core";
+import { createResearchBackup, planResearchImport } from "@bcr/research-core/backup";
 import { createReaderRuntime } from "@bcr/reader-studio/runtime";
 import { reader, getReaderState } from "@bcr/reader-studio/store";
 import { readerTransferState, restoreReaderTransfer } from "@bcr/reader-studio/research-transfer";

@@ -57,11 +57,12 @@ function partition(state: KnowledgeState, previous?: ReadonlyMap<string, RecordM
   }
   const manifest = JSON.stringify({
     format: FORMAT,
-    version: 4,
+    version: 5,
     commit: crypto.randomUUID(),
     state: {
       version: state.version,
       ...content(state, ""),
+      trash: state.trash.map((entry) => put("trash", entry.id, entry)),
       history: state.history.map((entry) => put("history", entry.id, entry)),
       conflicts: state.conflicts.map((entry, index) => put("conflicts", String(index), entry)),
       sync: {
@@ -92,7 +93,7 @@ export class KnowledgePersistence {
     const raw = await this.metadata.get(KNOWLEDGE_KEY);
     if (raw !== undefined && bytes(raw) > LIMIT) throw new Error("本地知识库超过 32 MiB 限制");
     const manifest = raw === undefined ? null : object(JSON.parse(raw));
-    if (manifest?.version !== 3 && manifest?.version !== 4) {
+    if (manifest?.version !== 3 && manifest?.version !== 4 && manifest?.version !== 5) {
       const state = decodeState(raw);
       this.root = raw;
       this.records = new Map();
@@ -160,12 +161,17 @@ export class KnowledgePersistence {
       }
       return result;
     };
-    const history = [];
-    for (const id of ids(shape.history, false)) {
-      const entry = await read("history", id);
-      if (entry.id !== id) throw new Error("知识库历史身份不一致");
-      history.push(entry);
+    async function revisions(section: string, keys: unknown) {
+      const entries = [];
+      for (const id of ids(keys, false)) {
+        const entry = await read(section, id);
+        if (entry.id !== id) throw new Error("知识库历史身份不一致");
+        entries.push(entry);
+      }
+      return entries;
     }
+    const history = await revisions("history", shape.history);
+    const trash = manifest.version === 5 ? await revisions("trash", shape.trash) : [];
     const conflicts = [];
     for (const id of ids(shape.conflicts, false)) {
       if (!/^\d+$/u.test(id)) throw new Error("知识库冲突记录无效");
@@ -177,6 +183,7 @@ export class KnowledgePersistence {
         version: shape.version,
         ...(await content(shape, "")),
         history,
+        trash,
         conflicts,
         sync: {
           ...sync,

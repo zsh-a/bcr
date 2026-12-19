@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@bcr/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { KnowledgeAttachment } from "./attachmentModel";
-import type { KnowledgeAttachments } from "./attachments";
+import type { KnowledgeAttachment } from "@bcr/knowledge-core/attachmentModel";
+import type { KnowledgeAttachments } from "@bcr/knowledge-core/attachments";
 import type { createReaderPdfPreview } from "@bcr/reader-studio/adapters";
 
 type PdfSession = Awaited<ReturnType<typeof createReaderPdfPreview>>;

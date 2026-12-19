@@ -1,4 +1,4 @@
-import type { KnowledgeNote } from "../session/model";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
 
 /** A single-click preview stays visible without changing the user's saved tabs. */
 export function visibleNoteTabs(

@@ -438,13 +438,13 @@ try {
   await a.page.getByRole("button", { name: "更多操作", exact: true }).click();
   await a.page.getByRole("menuitem", { name: "删除", exact: true }).click();
   await a.page.getByRole("button", { name: "确认删除笔记", exact: true }).click();
-  await openHistory(a.page);
-  await a.page.getByLabel("显示全部笔记与删除记录").check();
-  await historyEntry(a.page, "删除前版本")
-    .first()
+  await a.page.getByRole("button", { name: "更多操作", exact: true }).click();
+  await a.page.getByRole("menuitem", { name: "回收站", exact: true }).click();
+  await a.page
+    .getByRole("dialog", { name: "回收站" })
     .getByRole("button", { name: "恢复", exact: true })
+    .first()
     .click();
-  await a.page.getByRole("button", { name: "关闭版本历史", exact: true }).click();
   await matchesBody(a.page, "# 导入手写笔记\n\n开放格式保持可读。");
 
   await mkdir("scripts/shots", { recursive: true });

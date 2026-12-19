@@ -13,6 +13,7 @@ const png = Buffer.from(
 );
 
 try {
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.goto(`${origin}/knowledge`);
   await page.getByRole("button", { name: "新建笔记", exact: true }).click();
   const choose = page.waitForEvent("filechooser");
@@ -39,7 +40,14 @@ try {
   // Separate fixture setup from the save notification that publishes its body.
   await page.waitForTimeout(800);
   await page.evaluate(async () => {
-    const { KnowledgeAttachments } = await import("/src/knowledge/attachments/attachments.ts");
+    const { KnowledgeAttachments } = await import(
+      performance
+        .getEntriesByType("resource")
+        .map((r) => r.name)
+        .find((url) =>
+          new URL(url).pathname.endsWith("/packages/knowledge-core/src/attachments/attachments.ts"),
+        )
+    );
     const original = KnowledgeAttachments.prototype.preview;
     window.__previewReads = 0;
     KnowledgeAttachments.prototype.preview = function (...args) {

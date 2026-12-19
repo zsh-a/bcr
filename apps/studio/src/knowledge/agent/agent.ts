@@ -1,8 +1,8 @@
 import type { AgentCapability } from "@bcr/agent";
-import type { KnowledgeStore } from "../session/store";
-import { readNotePage, noteSearchHit, searchKnowledge } from "../search/retrieval";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { readNotePage, noteSearchHit, searchKnowledge } from "@bcr/knowledge-core/retrieval";
 import { knowledgeWriteTools } from "./agentWrites";
-import { attachmentReferences } from "../attachments/attachmentModel";
+import { attachmentReferences } from "@bcr/knowledge-core/attachmentModel";
 import { canReadAttachmentText, readAttachmentText } from "../attachments/attachmentText";
 
 /** Knowledge access is independent of the editor being mounted or visible. */

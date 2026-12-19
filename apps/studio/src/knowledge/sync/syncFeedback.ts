@@ -1,6 +1,6 @@
-import { GitHubError, GitHubNetworkError } from "./github";
-import type { KnowledgeState } from "../session/model";
-import { contentChanges } from "../session/contentChanges";
+import { GitHubError, GitHubNetworkError } from "@bcr/knowledge-core/github";
+import type { KnowledgeState } from "@bcr/knowledge-core/model";
+import { contentChanges } from "@bcr/knowledge-core/contentChanges";
 import type { SyncSummary } from "./sync";
 
 export type SyncPhase = "saving" | "reading" | "merging" | "uploading" | "confirming";

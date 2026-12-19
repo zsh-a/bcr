@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { analyzedDocument, liveFacts } from "../src/knowledge/editor/liveAnalysis";
-import { markdownFacts } from "../src/knowledge/notes/markdownAnalysis";
+import { markdownFacts } from "@bcr/knowledge-core/markdownAnalysis";
 import { knowledgeMarkdownLanguage } from "../src/knowledge/editor/markdownEditor";
 import { liveEditorFacts } from "../src/knowledge/editor/editorAnalysis";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { newNote } from "../src/knowledge/session/model";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { newNote } from "@bcr/knowledge-core/model";
 import { NoteDraft } from "../src/knowledge/editor/draft";
 import { revertChangePlan } from "../src/knowledge/editor/liveRename";
 

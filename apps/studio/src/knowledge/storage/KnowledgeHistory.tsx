@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@bcr/react";
-import type { KnowledgeState, KnowledgeNote } from "../session/model";
-import { GitHubKnowledge } from "../sync/github";
+import type { KnowledgeState, KnowledgeNote } from "@bcr/knowledge-core/model";
+import { GitHubKnowledge } from "@bcr/knowledge-core/github";
 import { DiffView } from "../editor/diffView";
 import { relativeTime } from "../editor/format";
 
@@ -79,12 +79,13 @@ export function KnowledgeHistory({
       {tab === "local" ? (
         <>
           <p className="knowledge-history-quiet">
-            本机保留最近 100 个修改前版本，包含删除记录。恢复会生成当前修改，下次同步时提交。
+            本机保留最近 100
+            个修改前版本，已删除的笔记可在回收站恢复。恢复会生成当前修改，下次同步时提交。
           </p>
           <div className="knowledge-panel-actions">
             <label className="knowledge-checkbox">
               <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
-              显示全部笔记与删除记录
+              显示全部笔记
             </label>
           </div>
           <ul className="knowledge-history-entries">
@@ -113,7 +114,7 @@ export function KnowledgeHistory({
               </li>
             ))}
           </ul>
-          {!revisions.length && <p>还没有历史版本。编辑或删除笔记后会出现在这里。</p>}
+          {!revisions.length && <p>还没有历史版本。编辑笔记后会出现在这里。</p>}
         </>
       ) : (
         <>

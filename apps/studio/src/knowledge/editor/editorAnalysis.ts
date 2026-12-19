@@ -1,5 +1,5 @@
 import type { EditorState, Text } from "@codemirror/state";
-import { markdownFacts, type MarkdownFacts } from "../notes/markdownAnalysis";
+import { markdownFacts, type MarkdownFacts } from "@bcr/knowledge-core/markdownAnalysis";
 import { liveFacts } from "./liveAnalysis";
 import { validateLiveFacts } from "./liveSyntaxFacts";
 

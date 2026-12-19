@@ -1,10 +1,10 @@
 import { useMemo, useRef } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { internalTarget, remarkKnowledgeLinks } from "../notes/markdownAnalysis";
-import { attachmentId, type AttachmentReference } from "../attachments/attachmentModel";
+import { internalTarget, remarkKnowledgeLinks } from "@bcr/knowledge-core/markdownAnalysis";
+import { attachmentId, type AttachmentReference } from "@bcr/knowledge-core/attachmentModel";
 import { AttachmentInline, RemoteImage } from "../attachments/AttachmentView";
-import type { KnowledgeStore } from "../session/store";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 const plugins = [remarkGfm, remarkKnowledgeLinks];
 const transformUrl = (url: string) => (attachmentId(url) ? url : defaultUrlTransform(url));

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { FileText } from "lucide-react";
-import type { KnowledgeNote } from "../session/model";
-import { noteSearchHit } from "../search/retrieval";
-import { notePath } from "../notes/paths";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { noteSearchHit } from "@bcr/knowledge-core/retrieval";
+import { notePath } from "@bcr/knowledge-core/paths";
 import { noteWhen } from "../editor/format";
 
 /** Search and recent views preserve their incoming order rather than re-sorting a folder tree. */

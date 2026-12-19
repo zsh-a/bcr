@@ -64,7 +64,7 @@ try {
         });
         if (researchCorpus) {
           const { researchDocuments } = await import(
-            `/@fs/${root}apps/studio/src/research/search.ts`
+            `/@fs/${root}packages/research-core/src/search.ts`
           );
           documents = researchDocuments({
             version: 1,

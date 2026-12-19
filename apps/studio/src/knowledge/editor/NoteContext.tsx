@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import { IconButton, ResourceViews } from "@bcr/react";
 import { X } from "lucide-react";
-import type { KnowledgeNote } from "../session/model";
-import { resolveNoteLink, type NoteAnalysis } from "../notes/markdownAnalysis";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { resolveNoteLink, type NoteAnalysis } from "@bcr/knowledge-core/markdownAnalysis";
 import { useOutlineFollow } from "./useOutlineFollow";
 
 /** One optional context panel with outline, links, and editable properties. */

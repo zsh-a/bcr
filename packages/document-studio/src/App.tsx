@@ -1,8 +1,8 @@
 import { ActionMenu, Drawer, Toast, AppToolbar, useMediaQuery } from "@bcr/react";
 import { ArrowUpRight, BookOpen, Download, Files, ImagePlus, Sparkles, Upload } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { StatusDot, useRuntime, useLocationSearch } from "@bcr/react";
+import { useUpdateParticipant, StatusDot, useRuntime, useLocationSearch } from "@bcr/react";
 import {
   createDocumentJob,
   documentOcrSettings,
@@ -72,9 +72,57 @@ function formatHandoffTime(timestamp: number): string {
 }
 
 export function App() {
+  const { metadata } = useRuntime();
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    void documents.connectMetadata(metadata).then(
+      () => {
+        if (active) setReady(true);
+      },
+      (reason: unknown) => {
+        if (active) setError(String(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [metadata]);
+  if (error) return <p role="alert">文档目录读取失败，已停止写入：{error}</p>;
+  if (!ready) return <p role="status">正在读取文档…</p>;
+  return <DocumentInbox />;
+}
+
+function DocumentInbox() {
+  useUpdateParticipant({ blocked: () => null, save: documents.flush });
+  useEffect(() => {
+    function protect(event: BeforeUnloadEvent) {
+      if (documents.hasUnsavedJobs()) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    }
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, []);
   const state = useDocumentStudio((snapshot) => snapshot);
   const active = activeDocument(state);
-  const selected = stageById(active.stages, state.selectedStageId) ?? active.stages[0];
+  const stages = active.stages.filter((stage) => {
+    switch (stage.id) {
+      case "translate":
+        return !!stage.artifact;
+      case "ocr":
+        return active.format === "image";
+      case "extract":
+        return stage.status !== "blocked";
+      case "export":
+        return !!stage.artifact;
+      default:
+        return stage.id === "ingest" || stage.id === "normalize";
+    }
+  });
+  const selected = stageById(stages, state.selectedStageId) ?? stages.at(-1);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const navigate = useNavigate();
@@ -561,7 +609,24 @@ export function App() {
             </div>
           </div>
 
-          <Toast notice={feedback} onDismiss={() => documents.setNotice(null)} />
+          {state.saveError ? (
+            <div role="alert" className="ui-toast" data-tone="error">
+              <span>文档目录未保存：{state.saveError}</span>
+              <button
+                type="button"
+                className="ui-btn"
+                onClick={() =>
+                  void documents.flush().catch(() => {
+                    /* saveError remains visible */
+                  })
+                }
+              >
+                重试
+              </button>
+            </div>
+          ) : (
+            <Toast notice={feedback} onDismiss={() => documents.setNotice(null)} />
+          )}
 
           <section className="document-handoff-strip">
             <div className="document-handoff-copy">
@@ -615,11 +680,11 @@ export function App() {
 
           <details className="document-process-disclosure" open={!compact}>
             <summary>
-              处理阶段 · {active.stages.filter((stage) => stage.status === "done").length} /{" "}
-              {active.stages.length} 已完成
+              处理阶段 · {stages.filter((stage) => stage.status === "done").length} /{" "}
+              {stages.length} 已完成
             </summary>
             <section className="document-pipeline" aria-label="处理阶段">
-              {active.stages.map((stage, index) => (
+              {stages.map((stage, index) => (
                 <StageCard
                   key={stage.id}
                   stage={stage}

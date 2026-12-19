@@ -1,15 +1,15 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { FilePlus2, File as FileIcon } from "lucide-react";
 import { useRef } from "react";
-import { importFile } from "../runtime";
+import { useFileImport } from "./useFileImport";
 import { useSelection } from "./useSelection";
 import { type FileRecord } from "../store";
 import { useStudio } from "../useStudio";
-import { formatBytes, PanelEmpty, useRuntime } from "@bcr/react";
+import { formatBytes, PanelEmpty } from "@bcr/react";
 
 /** 项目文件列表面板：大列表虚拟化（§12 TanStack Virtual）。 */
 export function ProjectPanel() {
-  const services = useRuntime();
+  const { pick } = useFileImport();
   const files = useStudio((s) => s.files);
   const selection = useSelection();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -27,17 +27,7 @@ export function ProjectPanel() {
         <span className="ui-section-label">{files.length} 个文件</span>
         <button
           type="button"
-          onClick={() => {
-            const input = document.createElement("input");
-            input.type = "file";
-            input.onchange = () => {
-              const file = input.files?.[0];
-              if (file !== undefined) {
-                void importFile(services, file).then((ref) => selection.select({ file: ref.id }));
-              }
-            };
-            input.click();
-          }}
+          onClick={pick}
           className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2.5 text-xs text-muted transition-colors hover:bg-raised hover:text-text"
         >
           <FilePlus2 className="size-3" />

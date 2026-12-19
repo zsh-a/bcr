@@ -1,5 +1,5 @@
-import { decodeNote, same, type KnowledgeNote } from "../session/model";
-import type { KnowledgeStore } from "../session/store";
+import { decodeNote, same, type KnowledgeNote } from "@bcr/knowledge-core/model";
+import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 /** 草稿存储键格式的唯一声明；插件的「有未处理草稿」守卫也用它。 */

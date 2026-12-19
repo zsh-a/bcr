@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NoteDraft, type DraftStorage } from "../src/knowledge/editor/draft";
-import { KnowledgeStore } from "../src/knowledge/session/store";
-import { newNote } from "../src/knowledge/session/model";
+import { KnowledgeStore } from "@bcr/knowledge-core/store";
+import { newNote } from "@bcr/knowledge-core/model";
 import { createNoteAgent } from "../src/knowledge/agent/editorAgent";
 
 async function setup() {

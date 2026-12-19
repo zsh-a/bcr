@@ -5,8 +5,8 @@ import { reader, getReaderState } from "@bcr/reader-studio/store";
 import { DEFAULT_READER_SETTINGS } from "@bcr/reader-studio/model";
 import { Effect } from "effect";
 import { decodeReaderBackup, readerTransferState } from "@bcr/reader-studio/research-transfer";
-import { ResearchStore } from "../src/research";
-import { createResearchBackup } from "../src/research/backup";
+import { ResearchStore } from "@bcr/research-core";
+import { createResearchBackup } from "@bcr/research-core/backup";
 import {
   decodeResearchRecovery,
   readResearchRecovery,

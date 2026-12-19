@@ -42,11 +42,7 @@ export async function verifyHomeInteractions(page) {
   );
   for (let index = 0; index < 17; index++) await page.keyboard.press("ArrowDown");
   await selectedIsVisible(palette.locator(".max-h-64"), '[data-command-index="17"]');
-  await page.keyboard.insertText("hash.blake3");
-  assert(await palette.locator('[data-command-id="blake3"]').isDisabled());
-  await page.keyboard.press("Enter");
-  assert(await palette.isVisible(), "unavailable commands do not silently close the palette");
-  await page.keyboard.press("Control+a");
+  assert.equal(await palette.locator('[data-command-id="blake3"]').count(), 0);
   await page.keyboard.insertText("no-such-command");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
@@ -108,7 +104,7 @@ export async function verifyHomeInteractions(page) {
   await recent.waitFor();
   await recent.click();
   await page.waitForURL((url) => url.pathname + url.search === deepLink);
-  await page.getByRole("button", { name: "计算校验值", exact: true }).waitFor();
+  await page.getByText("开发诊断", { exact: true }).waitFor();
   await page.keyboard.press("Alt+Digit0");
   await home.waitFor();
   assert.equal(await page.locator('[data-recent-app="studio"]').count(), 1);

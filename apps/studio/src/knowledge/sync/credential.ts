@@ -1,4 +1,4 @@
-import type { GitTarget } from "../session/model";
+import type { GitTarget } from "@bcr/knowledge-core/model";
 
 export const knowledgeCredentialId = (target: Pick<GitTarget, "owner" | "repo"> | null) =>
   target

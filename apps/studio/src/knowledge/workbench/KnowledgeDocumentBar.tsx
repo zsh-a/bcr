@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LocateFixed } from "lucide-react";
-import { notePath, parentPath } from "../notes/paths";
+import { notePath, parentPath } from "@bcr/knowledge-core/paths";
 import { revealFolder, setSidebar } from "./workbench";
 import type { KnowledgeWorkbench } from "./useKnowledgeWorkbench";
 

@@ -125,7 +125,7 @@ export function Home({ active, recent }: { active: boolean; recent: readonly Rec
             <div className="home-recent-grid">
               {recentItems.map(({ entry, app, document }, index) => (
                 <button
-                  key={entry.appId}
+                  key={entry.href}
                   type="button"
                   className="home-recent-link"
                   onClick={() => navigation.navigate(entry.href)}
@@ -160,7 +160,7 @@ export function Home({ active, recent }: { active: boolean; recent: readonly Rec
           <summary>
             <Shapes className="home-more-icon" aria-hidden="true" />
             <span className="home-more-label">更多工具</span>
-            <span className="home-more-description">实验与开发 · {moreTools.length}</span>
+            <span className="home-more-description">数据、媒体与开发 · {moreTools.length}</span>
             {moreRunning > 0 && (
               <span className="home-app-activity" role="status">
                 <StatusDot status="running" />

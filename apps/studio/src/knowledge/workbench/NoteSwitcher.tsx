@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { IconButton, SectionLabel } from "@bcr/react";
 import { Search, X } from "lucide-react";
-import type { KnowledgeNote } from "../session/model";
-import { searchKnowledge, noteSearchHit } from "../search/retrieval";
+import type { KnowledgeNote } from "@bcr/knowledge-core/model";
+import { searchKnowledge, noteSearchHit } from "@bcr/knowledge-core/retrieval";
 
 export interface PaletteAction {
   id: string;

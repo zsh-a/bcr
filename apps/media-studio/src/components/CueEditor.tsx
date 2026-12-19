@@ -1,3 +1,4 @@
+import { useRuntimeActivity } from "@bcr/react";
 import { useEffect, useRef, useState } from "react";
 import { studio } from "../store";
 import { useStudio } from "../useStudio";
@@ -57,8 +58,8 @@ export function CueEditor(props: {
   getTime: () => number;
   citation?: { index: number; quote: string; sequence: number } | undefined;
 }) {
-  const cues = useStudio((state) => state.cues);
-  const dirty = useStudio((state) => state.dirty);
+  const cues = useStudio((state) => state.preview ?? state.cues);
+  const visible = useRuntimeActivity();
   const [selected, setSelected] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -72,6 +73,7 @@ export function CueEditor(props: {
 
   // 跟随播放：rAF 读取播放头（低频 setState——仅 active 变化时触发渲染）
   useEffect(() => {
+    if (!visible) return;
     let raf = 0;
     const tick = () => {
       const index = activeCueIndex(cues, props.getTime());
@@ -80,7 +82,7 @@ export function CueEditor(props: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [cues, props.getTime]);
+  }, [visible, cues, props.getTime]);
 
   // 播放中的当前条目滚入视野
   useEffect(() => {
@@ -103,7 +105,7 @@ export function CueEditor(props: {
     <div className="flex min-h-0 flex-1 flex-col" data-testid="cue-editor">
       <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-faint)]">
         <span>{cues.length} 条</span>
-        {dirty && <span className="text-[var(--color-amber)]">正在保存编辑…</span>}
+
         <span className="ml-auto">CPS 上限 {CPS_LIMIT}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto" ref={listRef}>

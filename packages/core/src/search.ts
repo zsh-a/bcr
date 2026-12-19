@@ -350,7 +350,7 @@ class MemorySearchIndex implements SearchIndex {
     if (this.persistTimer !== undefined) clearTimeout(this.persistTimer);
     this.persistTimer = setTimeout(() => {
       this.persistTimer = undefined;
-      void this.flush();
+      void this.flush().catch((error: unknown) => console.warn("搜索索引暂未保存", error));
     }, 350);
   }
 

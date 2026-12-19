@@ -5,7 +5,7 @@ import {
   researchToKnowledge,
   importSharedNote,
 } from "../src/knowledge/notes/actions";
-import type { ResearchLibrary } from "../src/research/model";
+import type { ResearchLibrary } from "@bcr/research-core";
 
 describe("knowledge application operations", () => {
   it("waits for the draft barrier before creating and stops on save failure", async () => {

@@ -19,7 +19,7 @@
 
 显式目录登记在 `KnowledgeContent.folders`（库内相对目录路径，同一套段校验，不带 `.md` 后缀）；派生目录仍由笔记路径推导，两者并集构成目录树。空目录只存在于这份登记里；用户建的目录不会因笔记移走而消失，删除目录会移除整棵子树的目录名，其中笔记平铺到库根。
 
-GitHub 与 ZIP 把显式目录写入 `knowledge/folders.json`；带目录时文件清单版本升为 3，旧客户端会拒绝而不是丢弃目录。本地分记录清单升为版本 4，`folders` 内联在 state 与 base/pending 内容中；读取旧数据（缺 `folders`）按空列表处理，依旧不做批量迁移。三方合并中目录名按集合语义取并集，双方都删除才消失，不产生逐条冲突。
+GitHub 与 ZIP 把显式目录写入 `knowledge/folders.json`；带目录时文件清单版本升为 3，旧客户端会拒绝而不是丢弃目录。本地分记录清单自版本 4 起支持显式目录，`folders` 内联在 state 与 base/pending 内容中；读取旧数据（缺 `folders`）按空列表处理，依旧不做批量迁移。三方合并中目录名按集合语义取并集，双方都删除才消失，不产生逐条冲突。
 
 首次持久化含路径的数据时：
 
@@ -58,4 +58,4 @@ BASE_URL=http://127.0.0.1:5199 node scripts/verify-knowledge-paths.mjs
 BASE_URL=http://127.0.0.1:5199 node scripts/verify-knowledge-tree.mjs
 ```
 
-后续已完成[应用层分记录存储与全局搜索增量投影](./KNOWLEDGE-STORAGE.md)，本地物理清单升级为版本 3，领域状态仍保持版本 1/2。接下来实现独立回收站，[图片与附件支持](./KNOWLEDGE-ATTACHMENTS.md)也已实现，后续推进 Vault 交换、深度写作、图谱与扩展接口。
+本地清单与回收站见[分记录存储](./KNOWLEDGE-STORAGE.md)，附件路径见[图片与附件](./KNOWLEDGE-ATTACHMENTS.md)。
