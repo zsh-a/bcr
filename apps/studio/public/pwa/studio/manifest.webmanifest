@@ -7,7 +7,7 @@
   "scope": "/pwa/studio/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#151619",
+  "background_color": "#151716",
   "theme_color": "#147a73",
   "icons": [
     {

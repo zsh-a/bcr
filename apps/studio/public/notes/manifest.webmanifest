@@ -7,7 +7,7 @@
   "scope": "/notes/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#151619",
+  "background_color": "#151716",
   "theme_color": "#147a73",
   "description": "随时记录想法、收藏链接，离线编辑与同步笔记",
   "share_target": {

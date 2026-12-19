@@ -26,6 +26,7 @@ import type { KnowledgeStore } from "@bcr/knowledge-core/store";
 import { useNoteDraft } from "./useNoteDraft";
 import { useNoteAgent } from "../agent/useNoteAgent";
 import type { NoteSelection } from "../agent/editorAgent";
+import { useViewPosition } from "./useOutlineFollow";
 import { NoteRename } from "./NoteRename";
 import type { LiveRename } from "./liveRename";
 import {
@@ -54,6 +55,7 @@ import { useMarkdownFacts } from "./useMarkdownFacts";
 import { NoteReadingView } from "./NoteReadingView";
 
 export interface EditorHandle {
+  startWriting(title: string): void;
   flush(): Promise<void>;
 }
 
@@ -134,6 +136,7 @@ export function NoteEditor({
     }
   });
   function selectView(next: EditorView) {
+    if (view !== next) saveViewPosition();
     setView(next);
     if (mobile) {
       try {
@@ -159,6 +162,7 @@ export function NoteEditor({
   const body = useDeferredValue(draft.body);
   const { source: analyzedBody, facts } = useMarkdownFacts(body);
   const { analysis, attachments: refs, characters } = facts;
+  const saveViewPosition = useViewPosition(host, analysis.headings, analyzedBody, view);
   const attachments = useNoteAttachments(controller, store);
   const { attachmentStatus, setAttachmentStatus, openAttachment, menuAttachment } = attachments;
   async function flushForNavigation() {
@@ -170,7 +174,19 @@ export function NoteEditor({
     blocked: () => (attachmentStatus.busy ? "附件正在保存，请完成后再更新。" : null),
     save: flushForNavigation,
   });
-  useImperativeHandle(editorRef, () => ({ flush: flushForNavigation }), [controller]);
+  useImperativeHandle(
+    editorRef,
+    () => ({
+      flush: flushForNavigation,
+      startWriting(title) {
+        if (title) controller.changeTitle(title);
+        host.current
+          ?.querySelector<HTMLElement>(".knowledge-title")
+          ?.focus({ preventScroll: true });
+      },
+    }),
+    [controller],
+  );
 
   function reveal(offset: number) {
     if (view === "read")
@@ -338,20 +354,6 @@ export function NoteEditor({
               </button>
             </div>
             <div className="knowledge-tools">
-              {!mobile && (
-                <IconButton
-                  className="knowledge-editing-tool"
-                  label="插入附件"
-                  size="sm"
-                  disabled={locked || !!initialError}
-                  onClick={() => {
-                    setView("edit");
-                    source.current?.pickAttachment();
-                  }}
-                >
-                  <Paperclip size={16} />
-                </IconButton>
-              )}
               <button
                 ref={toolsTrigger}
                 type="button"
@@ -381,33 +383,31 @@ export function NoteEditor({
                 }}
               >
                 {mobile && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        toolsMenu.current?.hidePopover();
-                        if (view === "read") setContextView("outline");
-                        onContextOpenChange(true);
-                      }}
-                    >
-                      <Info size={16} />
-                      {view === "read" ? "阅读目录" : "大纲、链接与属性"}
-                    </button>
-                    {view !== "read" && (
-                      <button
-                        type="button"
-                        disabled={locked || !!initialError}
-                        onClick={() => {
-                          toolsMenu.current?.hidePopover();
-                          setView("edit");
-                          source.current?.pickAttachment();
-                        }}
-                      >
-                        <Paperclip size={16} />
-                        插入附件
-                      </button>
-                    )}
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toolsMenu.current?.hidePopover();
+                      if (view === "read") setContextView("outline");
+                      onContextOpenChange(true);
+                    }}
+                  >
+                    <Info size={16} />
+                    {view === "read" ? "阅读目录" : "大纲、链接与属性"}
+                  </button>
+                )}
+                {view !== "read" && (
+                  <button
+                    type="button"
+                    disabled={locked || !!initialError}
+                    onClick={() => {
+                      toolsMenu.current?.hidePopover();
+                      setView("edit");
+                      source.current?.pickAttachment();
+                    }}
+                  >
+                    <Paperclip size={16} />
+                    插入附件
+                  </button>
                 )}
                 <details className="knowledge-tools-section knowledge-editing-tool">
                   <summary>插入模板</summary>
@@ -557,6 +557,7 @@ export function NoteEditor({
             store={store}
             renameRef={rename}
             multiline={mobile}
+            onStartBody={() => source.current?.focus()}
             readOnly={mobile && view === "read"}
           />
         </div>

@@ -109,6 +109,7 @@ export function MarkdownEditor({
   selection.current = onSelectionChange;
   const latest = useRef({
     notes,
+    onAskAi,
     onOpenLink,
     slashContext,
     typewriter,
@@ -119,6 +120,7 @@ export function MarkdownEditor({
   });
   latest.current = {
     notes,
+    onAskAi,
     onOpenLink,
     slashContext,
     typewriter,
@@ -218,7 +220,7 @@ export function MarkdownEditor({
           (next) => change.current(next),
           (ranges) => selection.current?.(ranges),
         ),
-        selectionTools(setSelectionLink),
+        selectionTools(setSelectionLink, onAskAi ? () => latest.current.onAskAi?.() : undefined),
         editorContextMenu(setContextTarget, () => setContextTarget(null)),
         inlineLinkTools(
           () => latest.current.live,

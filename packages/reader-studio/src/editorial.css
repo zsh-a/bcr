@@ -1,24 +1,3 @@
-.reader-studio[data-read-theme="day"] {
-  --read-bg: #fff;
-  --read-surface: #fff;
-  --read-raised: #f8f9f9;
-  --read-border: #202e2c1f;
-  --read-border-strong: #202e2c50;
-  --read-text: #252827;
-  --read-muted: #53625f;
-  --read-faint: #616d6a;
-  --read-accent: #166d61;
-  --read-accent-soft: #dfefec;
-}
-.reader-studio[data-read-theme="paper"] {
-  --read-bg: #f7f3eb;
-  --read-raised: #fbf9f5;
-}
-.reader-studio[data-read-theme="night"] {
-  --read-bg: #1c1d1b;
-  --read-raised: #232522;
-  --read-surface: #20221f;
-}
 .reader-title-link,
 .reader-shelf-open,
 .reader-mark-filters,
@@ -42,7 +21,7 @@
 }
 .reader-title-link span {
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   border-left: 1px solid var(--color-border);
   padding-left: 12px;
 }
@@ -66,7 +45,7 @@
 }
 .reader-reading-column .reader-section-index {
   color: var(--read-faint);
-  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
 }
 .reader-studio .reader-prose blockquote {
   font-style: normal;
@@ -75,7 +54,7 @@
 }
 .reader-toolbar,
 .reader-mobile-nav {
-  transition: opacity 0.18s ease;
+  transition: opacity var(--duration-base) var(--ease-standard);
 }
 @media (min-width: 861px) {
   .reader-full-mobile {
@@ -157,6 +136,9 @@
   min-height: 40px;
 }
 .reader-quick-type select {
+  min-height: var(--h-hit-target);
+  max-width: 70%;
+  color: var(--read-text);
   border-radius: 8px;
   padding: 6px 12px;
   background: var(--read-raised);
@@ -164,7 +146,8 @@
 }
 .reader-quick-type input {
   flex: 1;
-  margin-inline-start: 20px;
+  min-width: 0;
+  margin-inline-start: var(--space-4);
   accent-color: var(--read-accent);
 }
 .reader-quick-type output {
@@ -179,30 +162,60 @@
 .reader-shelf-open:hover {
   background: var(--read-accent-soft);
 }
-.reader-library-manager .reader-library-full {
-  gap: 10px;
-  padding: clamp(14px, 2vw, 30px);
-  background: var(--read-raised);
-  color: var(--read-text);
-  min-width: 0;
+.reader-library-manager .reader-resume-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-block: var(--space-2);
 }
-.reader-library-full .reader-library-list {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  padding: 4px;
+.reader-resume-strip > button {
+  flex: 1 0 min(340px, 88%);
+  scroll-snap-align: start;
+  min-width: 0;
+  text-align: left;
+  border: 1px solid transparent;
+}
+.reader-resume-strip > button:only-child {
+  flex-basis: 100%;
+}
+.reader-resume-strip > button:is(:hover, :focus-visible) {
+  border-color: var(--read-accent);
+  outline-offset: -2px;
+}
+.reader-library-list .reader-shelf-import {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  color: var(--read-accent);
+  background: var(--read-accent-soft);
+  border-radius: var(--radius-md);
+}
+.reader-shelf-import span {
+  color: var(--read-muted);
+  font-size: var(--text-sm);
+}
+.reader-shelf-import:hover strong {
+  text-decoration: underline;
 }
 .reader-library-full[data-grid] .reader-library-list {
+  grid-auto-rows: max-content;
   grid-template-columns: repeat(auto-fill, minmax(147px, 1fr));
   gap: 18px 12px;
 }
-.reader-library-full .reader-library-list > h3,
-.reader-resume {
+.reader-library-full .reader-library-list > :is(h3, .reader-library-empty) {
   grid-column: 1/-1;
   text-align: left;
 }
 .reader-library-list > h3 {
-  font-size: 14px;
-  margin: 8px 0 0;
+  font-size: var(--text-lg);
+  margin: var(--space-2) 0 0;
   letter-spacing: 0.02em;
 }
 .reader-library-full .reader-library-list .reader-book-card {
@@ -262,7 +275,7 @@
   overflow: hidden;
   padding: 15% 12% 0;
   font:
-    600 14cqw/1.32 "Noto Serif SC",
+    600 13cqw/1.38 "Noto Serif SC",
     serif;
   overflow-wrap: anywhere;
 }
@@ -280,14 +293,15 @@
   letter-spacing: 0.1em;
 }
 .reader-resume {
-  gap: 24px;
-  padding: 20px 26px;
+  gap: var(--space-5);
+  padding: var(--space-5);
   background: color-mix(in srgb, var(--read-accent) 9%, var(--read-raised));
   border-radius: 14px;
   color: var(--read-accent);
 }
 .reader-resume .shelf-cover {
   width: 80px;
+  flex: none;
 }
 .reader-resume > span:nth-child(2) {
   flex: 1;

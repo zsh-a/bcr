@@ -114,6 +114,12 @@ export function useKnowledgeWorkbench() {
     search = useRef<HTMLInputElement>(null);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const sidebarElement = useRef<HTMLElement>(null);
+  // Focus a real input during storage and route changes, including the first IME composition.
+  const [creation, setCreation] = useState<{
+    title: string;
+    id?: string;
+    composing?: boolean;
+  } | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef(new Map<string, number>());
   const selectedId = useRouterState({
@@ -156,6 +162,13 @@ export function useKnowledgeWorkbench() {
       : selectedId || closedAll
         ? undefined
         : notes[0];
+  const creating = creation && (!creation.id || creation.composing || !note) ? creation : null;
+  useLayoutEffect(() => {
+    if (!creation?.id || creating) return;
+    if (note?.id === creation.id) editor.current?.startWriting(creation.title);
+    setCreation(null);
+  }, [creation, creating, note?.id]);
+
   const workbench = useWorkbench(ready ? note?.id : undefined);
   // 侧栏形态随 workbench 持久化，刷新后保持；rail/hidden 都是桌面收起态。
   const sidebar = workbench.state.sidebar;
@@ -473,13 +486,19 @@ export function useKnowledgeWorkbench() {
     [store, services.metadata, flushEditor],
   );
   const create = async (title = "", folder = "") => {
-    await select(await actions.create(collection || null, title, folder), true);
-    if (folder) workbench.setState((current) => revealFolder(current, folder));
-    setQuery("");
-    setView("all");
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLInputElement>(".knowledge-title")?.focus(),
-    );
+    setDrawer(false);
+    setCreation({ title });
+    try {
+      const id = await actions.create(collection || null, title, folder);
+      await select(id, true);
+      if (folder) workbench.setState((current) => revealFolder(current, folder));
+      setQuery("");
+      setView("all");
+      setCreation((current) => current && { ...current, id });
+    } catch (reason) {
+      setCreation(null);
+      throw reason;
+    }
   };
   const openResult = (id: string, open = false) =>
     go(async () => {
@@ -652,6 +671,9 @@ export function useKnowledgeWorkbench() {
     target,
     setTarget,
     editor,
+    creating,
+    updateCreation: (patch: { title?: string; composing?: boolean }) =>
+      setCreation((current) => current && { ...current, ...patch }),
     input,
     search,
     toolbarSlot,

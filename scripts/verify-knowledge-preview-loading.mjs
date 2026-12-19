@@ -18,6 +18,7 @@ try {
   await page.goto(`${origin}/knowledge`);
   await page.getByRole("button", { name: "新建笔记", exact: true }).click();
   const choose = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "更多写作工具", exact: true }).click();
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (await choose).setFiles({ name: "预览.png", mimeType: "image/png", buffer: png });
   await page.waitForFunction(() => !document.querySelector(".knowledge-attachment-status"));

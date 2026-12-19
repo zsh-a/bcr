@@ -1,6 +1,7 @@
 import { Ellipsis, FileText, Folder, FolderInput } from "lucide-react";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -212,6 +213,12 @@ export function NoteFileTree({
   };
   const drag = useRef<TreeDrag | null>(null);
   const [drop, setDrop] = useState<string | null>(null);
+  const expandDrop = useEffectEvent((path: string) => setExpanded(path, true));
+  useEffect(() => {
+    if (!drop || !collapsed.includes(pathKey(drop))) return;
+    const timer = window.setTimeout(() => expandDrop(drop), 600);
+    return () => clearTimeout(timer);
+  }, [drop, collapsed]);
   const droppable = (payload: TreeDrag, destination: string) =>
     payload.kind === "folder"
       ? pathKey(destination) !== pathKey(payload.path) &&
@@ -238,7 +245,14 @@ export function NoteFileTree({
             event.dataTransfer.dropEffect = "move";
             setDrop(key);
           },
-          onDragLeave: () => setDrop((value) => (value === key ? null : value)),
+          onDragLeave: (event: DragEvent) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            )
+              return;
+            setDrop((value) => (value === key ? null : value));
+          },
           onDrop: (event: DragEvent) => {
             event.preventDefault();
             event.stopPropagation();

@@ -63,6 +63,14 @@ try {
   await attachStore(page);
   await openShelf(page);
   const management = page.locator(".reader-library-full");
+  const resume = management.locator(".reader-resume-strip");
+  await page.setViewportSize({ width: 390, height: 740 });
+  await resume.waitFor();
+  assert(
+    await resume.evaluate((el) => el.clientHeight >= el.scrollHeight - 1),
+    "continue reading is clipped",
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await management.getByLabel("仅收藏", { exact: true }).check();
   await page.waitForFunction(
     () => document.querySelectorAll(".reader-library-full .reader-book-card").length === 1,

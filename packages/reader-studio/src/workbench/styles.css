@@ -1,5 +1,5 @@
 /*
- * 正文与底部导航使用阅读主题；顶部工具栏与书库使用工作区主题。
+ * 阅读器界面配色由 reading/theme.css 统一提供。
  * 文档原始纸色独立于阅读主题，PDF 页面颜色由阅读偏好控制。
  */
 .reader-studio {
@@ -279,12 +279,12 @@
 }
 
 .reader-toolbar {
-  background: var(--color-surface);
+  background: var(--read-bg);
   min-height: var(--h-toolbar);
   flex: 0 0 auto;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  padding: 0 var(--space-7);
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--read-border);
+  padding: 0 var(--space-5);
 }
 
 .reader-toolbar-title {
@@ -639,25 +639,17 @@
   border-bottom: 0;
 }
 
-.reader-mobile-setting-label,
-.reader-mobile-setting-value {
-  color: var(--color-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.reader-mobile-setting-label {
+  color: var(--read-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
-
-.reader-mobile-setting-label-row {
-  display: flex;
+.reader-settings-sheet .reader-mobile-setting-group[aria-labelledby="reader-font-label"] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-4);
 }
-
-.reader-mobile-setting-value {
-  color: var(--color-accent);
-}
-
 .reader-mobile-setting-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -725,7 +717,7 @@
 
 .reader-mobile-font-stepper {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  grid-template-columns: var(--h-hit-target) minmax(0, 1fr) var(--h-hit-target);
   align-items: center;
   min-height: 52px;
   border: 1px solid var(--color-border);
@@ -735,8 +727,8 @@
 
 .reader-mobile-font-stepper button {
   display: inline-grid;
-  width: 52px;
-  height: 52px;
+  width: var(--h-hit-target);
+  height: var(--h-hit-target);
   place-items: center;
   background: transparent;
   color: var(--color-muted);
@@ -754,8 +746,7 @@
 
 .reader-mobile-font-stepper > span {
   color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 

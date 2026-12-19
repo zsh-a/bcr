@@ -124,7 +124,7 @@ try {
   );
   assert(await page.getByRole("button", { name: "保存到知识库", exact: true }).isVisible());
   await page.getByLabel("摘录笔记", { exact: true }).fill("选中第二处，直接记录");
-  await page.getByRole("button", { name: "保存到知识库", exact: true }).click();
+  await page.getByLabel("摘录笔记", { exact: true }).press("Control+Enter");
   const receipt = page.locator(".reader-receipt");
   await receipt.waitFor();
   assert.equal(new URL(page.url()).pathname, "/reader");
@@ -132,6 +132,13 @@ try {
   const destination = page.getByLabel("摘录目标笔记");
   await page.waitForFunction(() => document.querySelector('[aria-label="摘录目标笔记"]')?.value);
   const target = await destination.inputValue();
+  await destination.selectOption("");
+  const newTitle = page.locator(".reader-capture-sheet").getByLabel("笔记标题");
+  await newTitle.fill("独立摘录草稿");
+  await destination.selectOption(target);
+  await destination.selectOption("");
+  assert.equal(await newTitle.inputValue(), "独立摘录草稿");
+  await destination.selectOption(target);
   await page.getByLabel("摘录笔记", { exact: true }).fill("撤销这一条");
   await page.getByRole("button", { name: "保存到知识库" }).click();
   await receipt.getByText("撤销").click();

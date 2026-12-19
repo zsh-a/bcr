@@ -129,7 +129,12 @@
 }
 
 .knowledge-file-note[aria-current="page"] {
-  background: var(--color-raised);
+  background: var(--color-accent-dim);
+  font-weight: 600;
+  box-shadow: inset 2px 0 var(--color-accent);
+}
+.knowledge-file-note[aria-current="page"],
+.knowledge-file-note[aria-current="page"] > svg {
   color: var(--color-accent);
 }
 

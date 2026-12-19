@@ -63,7 +63,7 @@
     min-height: 48px;
     align-items: center;
     gap: 4px;
-    padding: 0 8px;
+    padding: 0 4px;
     border: 0;
     background: transparent;
     color: var(--color-text);
@@ -83,8 +83,7 @@
     color: var(--color-muted);
   }
 
-  .knowledge-toolbar
-    > :is(.knowledge-context-action, .knowledge-ai-action, .knowledge-focus-action) {
+  .knowledge-toolbar > :is(.knowledge-context-action, .knowledge-focus-action) {
     display: none;
   }
 
@@ -126,11 +125,13 @@
     min-height: 48px;
     padding-inline: 8px;
     font-size: 13px;
+    color: var(--color-accent);
+    background: var(--color-accent-dim);
   }
 
+  /* Source mode can switch to either presentation. */
   .knowledge-document-toolbar .knowledge-segmented button[aria-pressed="true"] {
-    background: var(--color-accent-dim);
-    color: var(--color-accent);
+    display: none;
   }
 
   .knowledge-tools-menu .knowledge-chip-group button {
@@ -244,10 +245,6 @@
     min-height: 48px;
     flex-wrap: wrap;
     color: var(--color-muted);
-  }
-
-  .knowledge-metadata-summary > svg {
-    margin-left: auto;
   }
 
   .ui-dialog.knowledge-library-sheet,
@@ -375,5 +372,11 @@
   }
   .knowledge-toolbar .knowledge-segmented button {
     padding-inline: var(--space-1);
+  }
+  .knowledge-mobile-title {
+    padding: 0;
+  }
+  .knowledge-toolbar:has([data-view="source"]) .knowledge-mobile-title svg {
+    display: none;
   }
 }

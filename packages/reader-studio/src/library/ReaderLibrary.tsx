@@ -148,10 +148,24 @@ export function LibraryPanel(props: {
         (progressByBook[left.id]?.updatedAt ?? left.updatedAt)
       );
     });
-  const resume = library.find((book) => book.id === activeBookId && !book.tags.includes("DEMO"));
-  const current = resume && progressByBook[resume.id];
-  const section = resume?.sections.find((s) => s.id === current?.locator.sectionId)?.label;
-  const percent = Math.round((current?.percentage ?? 0) * 100);
+  // Cards above the collection are shortcuts, never a second selection model.
+  const browsing =
+    full &&
+    grid &&
+    !managing &&
+    !titleFilter.trim() &&
+    sortMode === "recent" &&
+    filter === "all" &&
+    !favoritesOnly;
+  const recent = browsing
+    ? sortedLibrary.filter(
+        (book) =>
+          !book.tags.includes("DEMO") &&
+          (book.id === activeBookId || (progressByBook[book.id]?.percentage ?? 0) > 0),
+      )
+    : [];
+  const current = recent.findIndex((book) => book.id === activeBookId);
+  if (current > 0) recent.unshift(...recent.splice(current, 1));
   const selectedBooks = library.filter((book) => selected.has(book.id));
   const toggleSelection = (id: string) =>
     setSelected((current) => {
@@ -442,26 +456,59 @@ export function LibraryPanel(props: {
         </section>
       </ReaderSheet>
       <div className="reader-library-list">
-        {full && !managing && !titleFilter && filter === "all" && !favoritesOnly && resume && (
-          <button className="reader-resume" type="button" onClick={() => openBook(resume.id)}>
-            <BookCover book={resume} />
-            <span>
-              <small>继续阅读 · {percent}%</small>
-              <strong>{resume.title}</strong>
-              <span>
-                {section && section !== resume.title
-                  ? section
-                  : resume.author || resume.source.format.toUpperCase()}
-              </span>
-              <progress max={100} value={percent} />
-            </span>
-            <BookOpen size={21} />
+        {recent.length > 0 && (
+          <section aria-label="继续阅读" className="reader-resume-strip">
+            {recent.slice(0, 5).map((book, index) => {
+              const progress = progressByBook[book.id];
+              const chapter = book.sections.find((s) => s.id === progress?.locator.sectionId);
+              const percent = Math.round((progress?.percentage ?? 0) * 100);
+              return (
+                <button
+                  key={book.id}
+                  className="reader-resume"
+                  type="button"
+                  onClick={() => openBook(book.id)}
+                  aria-label={`继续阅读 ${book.title} · ${percent}%`}
+                >
+                  <BookCover book={book} />
+                  <span>
+                    <small>
+                      {index === 0 ? "继续阅读" : "最近阅读"} · {percent}%
+                    </small>
+                    <strong>{book.title}</strong>
+                    <span>
+                      {chapter?.label && chapter.label !== book.title
+                        ? chapter.label
+                        : book.author || book.source.format.toUpperCase()}
+                    </span>
+                    <progress max={100} value={percent} />
+                  </span>
+                </button>
+              );
+            })}
+          </section>
+        )}
+        {browsing && !library.some((book) => !book.tags.includes("DEMO")) && (
+          <button
+            type="button"
+            className="reader-shelf-import"
+            onClick={() => fileInput.current?.click()}
+          >
+            <Plus size={22} />
+            <strong>导入第一本书</strong>
+            <span>选择文件，或拖到书架上</span>
           </button>
         )}
         {full && (
           <h3>
-            {titleFilter ? "搜索结果" : sortMode === "recent" ? "最近阅读" : "我的读物"} ·{" "}
-            {sortedLibrary.length}
+            {titleFilter.trim()
+              ? "搜索结果"
+              : favoritesOnly
+                ? "收藏"
+                : filter === "all"
+                  ? "全部读物"
+                  : "筛选结果"}{" "}
+            · {sortedLibrary.length}
           </h3>
         )}
         {sortedLibrary.map((book) => (

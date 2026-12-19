@@ -181,23 +181,38 @@ try {
   await books.getByRole("button", { name: "收起书库", exact: true }).click();
   for (const theme of ["light", "dark"]) {
     await workspaceTheme(theme);
-    const colors = await page.evaluate(() => {
-      const toolbar = getComputedStyle(document.querySelector(".reader-toolbar"));
-      const reading = getComputedStyle(document.querySelector(".reader-reading-scroll"));
-      const global = getComputedStyle(document.documentElement);
-      return {
-        toolbar: toolbar.getPropertyValue("--color-text").trim(),
-        global: global.getPropertyValue("--color-text").trim(),
-        reading: reading.getPropertyValue("--color-text").trim(),
-        paper: reading.getPropertyValue("--read-text").trim(),
-      };
-    });
-    assert.equal(colors.toolbar, colors.global, "Reader chrome follows workspace theme");
-    assert.equal(
-      colors.reading,
-      colors.paper,
-      "Reader content follows its independent paper theme",
-    );
+    for (const paper of ["夜间", "纸张"]) {
+      await page.getByRole("button", { name: "打开阅读设置" }).click();
+      await page
+        .getByRole("group", { name: "阅读主题" })
+        .getByRole("button", { name: paper, exact: true })
+        .click();
+      await page.getByRole("button", { name: "关闭阅读设置" }).click();
+      await page.getByRole("button", { name: "打开书库", exact: true }).click();
+      await books.waitFor();
+      const colors = await page.evaluate(() => {
+        const token = (selector, name) =>
+          getComputedStyle(document.querySelector(selector)).getPropertyValue(name).trim();
+        return {
+          workspace: document.documentElement.dataset.theme,
+          reader: document.querySelector(".reader-studio").dataset.readTheme,
+          chrome: [
+            ".reader-toolbar",
+            ".reader-reading-scroll",
+            ".reader-mobile-nav",
+            ".reader-sidebar",
+          ].map((selector) => token(selector, "--color-text")),
+          text: token(".reader-studio", "--read-text"),
+          accent: token(".reader-studio", "--read-accent"),
+          shelf: token(".reader-shelf-open", "--color-accent"),
+        };
+      });
+      assert.equal(colors.workspace, theme);
+      assert.equal(colors.reader, paper === "夜间" ? "night" : "paper");
+      assert(colors.chrome.every((color) => color && color === colors.text));
+      assert.equal(colors.shelf, colors.accent, "shelf text and surface share one palette");
+      await books.getByRole("button", { name: "收起书库", exact: true }).click();
+    }
   }
   await page.goto(`${origin}/diagram`);
   await page.getByRole("button", { name: "我的图表", exact: true }).click();

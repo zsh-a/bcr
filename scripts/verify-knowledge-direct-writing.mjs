@@ -94,6 +94,7 @@ try {
     }
   }
   await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await page.waitForFunction(() => window.__direct.view.scrollDOM.scrollTop > 1000);
   await page.getByRole("button", { name: "关闭笔记信息", exact: true }).click();
   const table = "前文。\n\n| 项目 | 内容 |\n| :--- | ---: |\n| A\\|B | 原文 |\n|  |  |\n\n后文。";
   await replace(table);
@@ -165,6 +166,7 @@ try {
     return canvas.toDataURL("image/png").split(",")[1];
   });
   const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "更多写作工具", exact: true }).click();
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (
     await chooser

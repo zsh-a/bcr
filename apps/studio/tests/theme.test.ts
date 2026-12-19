@@ -92,7 +92,7 @@ for (const [theme, block] of [
       "amber",
     ]) {
       it(`${foreground} is readable on every surface`, () => {
-        for (const background of ["bg", "surface", "raised", "overlay"]) {
+        for (const background of ["bg", "sidebar", "surface", "raised", "overlay"]) {
           const a = luminance(colors[foreground]!),
             b = luminance(colors[background]!);
           expect(

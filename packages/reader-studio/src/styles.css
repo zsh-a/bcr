@@ -3,6 +3,7 @@
 @import "@bcr/react/global.css";
 @import "@bcr/react/ui.css";
 
+@import "./reading/theme.css";
 @import "./workbench/styles.css";
 @import "./reading/styles.css";
 @import "./persistence/styles.css";

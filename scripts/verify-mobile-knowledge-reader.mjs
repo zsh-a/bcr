@@ -74,7 +74,25 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${origin}${server ? "/notes/knowledge/" : "/knowledge"}`);
   await button("写第一篇笔记").click();
-  await page.getByLabel("笔记标题", { exact: true }).fill("移动端阅读与写作体验");
+  const title = page.getByLabel("笔记标题", { exact: true });
+  await page.keyboard.type("first thought", { delay: 15 });
+  assert.equal(await title.inputValue(), "first thought");
+  await title.fill("移动端阅读与写作体验");
+  await title.press("Enter");
+  const body = page.getByLabel("笔记正文", { exact: true });
+  assert(await body.evaluate((el) => el.matches(":focus")));
+  await keyboardViewport(420);
+  const tools = page.getByRole("group", { name: "键盘写作工具" });
+  await tools.waitFor();
+  const bounds = await tools.boundingBox();
+  assert(bounds.y + bounds.height <= 421);
+  const bold = tools.getByRole("button", { name: "加粗" });
+  await touchTarget(bold);
+  await bold.tap();
+  await page.keyboard.insertText("想法");
+  assert.equal(await body.innerText(), "**想法**");
+  await keyboardViewport(page.viewportSize().height);
+  await tools.waitFor({ state: "hidden" });
   await page
     .getByLabel("笔记正文", { exact: true })
     .fill("# 灵感\n\n把阅读变成思考，再把思考留在笔记里。\n\n## 行动\n\n明天继续。");

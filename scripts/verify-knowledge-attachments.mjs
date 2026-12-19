@@ -60,6 +60,7 @@ async function action(page, name) {
 }
 async function attach(page, name, mimeType, buffer) {
   const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "更多写作工具", exact: true }).click();
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (await chooser).setFiles({ name, mimeType, buffer });
   await page.waitForFunction(

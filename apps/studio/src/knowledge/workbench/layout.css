@@ -264,7 +264,17 @@
 /* ---------- 主区与工具栏 ---------- */
 
 /* 元数据和属性控件跟随正文区宽度调整。 */
+.knowledge-new-note {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-tip);
+  background: var(--color-surface);
+}
+.knowledge-content[inert] {
+  opacity: 0;
+}
 .knowledge-main {
+  position: relative;
   container: kb-main / inline-size;
   flex: 1;
   min-width: 0;
@@ -273,7 +283,7 @@
   flex-direction: column;
 }
 
-/* 同步与保存状态的唯一插槽；Wave 2b 在此挂弹出层触发器。 */
+/* 保存与同步状态 */
 .knowledge-status {
   display: flex;
   align-items: center;

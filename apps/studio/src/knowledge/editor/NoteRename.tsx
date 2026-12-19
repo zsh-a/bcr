@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type Ref,
+  type KeyboardEvent,
 } from "react";
 import { Button } from "@bcr/react";
 import type { NoteDraft, DraftSnapshot } from "./draft";
@@ -32,6 +33,7 @@ export function NoteRename({
   snapshot,
   store,
   renameRef,
+  onStartBody,
   multiline = false,
   readOnly = false,
 }: {
@@ -40,6 +42,7 @@ export function NoteRename({
   store: KnowledgeStore;
   /** 暴露 settle/cancel 给编辑器保存屏障；可选，旧调用点不受影响。 */
   renameRef?: Ref<LiveRename>;
+  onStartBody: () => void;
   multiline?: boolean;
   readOnly?: boolean;
 }) {
@@ -163,6 +166,12 @@ export function NoteRename({
     }
   }
 
+  function startBody(event: KeyboardEvent) {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing || readOnly) return;
+    event.preventDefault();
+    onStartBody();
+  }
+
   return (
     <>
       {multiline ? (
@@ -179,12 +188,7 @@ export function NoteRename({
           disabled={!controller.editable}
           readOnly={readOnly}
           onChange={(event) => controller.changeTitle(event.target.value.replace(/[\r\n]+/gu, " "))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
+          onKeyDown={startBody}
         />
       ) : (
         <input
@@ -197,6 +201,7 @@ export function NoteRename({
           value={title}
           maxLength={500}
           disabled={!controller.editable}
+          onKeyDown={startBody}
           onChange={(event) => controller.changeTitle(event.target.value)}
         />
       )}

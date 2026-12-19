@@ -439,12 +439,22 @@
 }
 
 .reader-capture-sheet > button[type="submit"] {
+  position: sticky;
+  bottom: 0;
   width: 100%;
   white-space: nowrap;
 }
 
+.reader-capture-sheet > small {
+  color: var(--read-muted);
+  overflow-wrap: anywhere;
+}
 .reader-capture-sheet blockquote {
   margin: 0;
+  background: color-mix(in srgb, var(--read-accent) 6%, transparent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--text-lg);
+  line-height: 1.7;
   padding: var(--space-3) var(--space-4);
   border-left: 2px solid var(--color-accent);
   max-height: 180px;
@@ -473,7 +483,7 @@
 }
 
 .reader-capture-sheet textarea {
-  min-height: 90px;
+  min-height: 76px;
   resize: vertical;
 }
 

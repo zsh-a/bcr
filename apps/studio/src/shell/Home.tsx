@@ -6,7 +6,6 @@ import { useStudio } from "../useStudio";
 import { recentWorkspaceDocument, type RecentWorkspace } from "./recent-workspaces";
 import {
   HOME_SECTIONS,
-  LAUNCH_PAD_APPS,
   MORE_TOOL_SECTIONS,
   MANIFESTS,
   launchShortcut,
@@ -107,13 +106,40 @@ export function Home({ active, recent }: { active: boolean; recent: readonly Rec
         <header className="home-heading">
           <div>
             <h1 id="home-title">工作区</h1>
-            <p>
-              {recentItems.length > 0
-                ? "接着上次的进度，或开始新的研究与创作。"
-                : "从一个工作区开始，研究、阅读与创作。"}
-            </p>
+            <time>
+              {new Intl.DateTimeFormat("zh-CN", {
+                month: "long",
+                day: "numeric",
+                weekday: "long",
+              }).format(new Date())}
+            </time>
           </div>
-          <span className="home-workspace-count">{LAUNCH_PAD_APPS.length} 个工作区</span>
+          <svg
+            className="home-landscape"
+            aria-hidden="true"
+            viewBox="0 0 400 100"
+            fill="currentColor"
+          >
+            <circle cx="287" cy="33" r="18" fill="#d99c65" opacity=".85" />
+            <path
+              opacity=".14"
+              d="M0 92 Q35 91 78 69 T150 57 Q170 62 194 51 T243 44 L297 63 Q342 43 400 37 V100H0Z"
+            />
+            <path
+              opacity=".26"
+              d="M35 100 Q70 93 97 82 T166 72 Q200 70 222 59 Q237 52 255 60 T313 74 Q350 71 400 53V100Z"
+            />
+            <path opacity=".52" d="M148 100 Q203 82 236 83 T307 80 Q335 77 355 67 T400 65V100Z" />
+            <path opacity=".8" d="M246 100 Q286 94 316 91 T363 81 T400 78V100Z" />
+            <path d="M303 94l7-19-4 1 7-17 7 17-4-1 7 18zm26-3 5-14-3 1 6-15 5 15-3-1 6 12z" />
+            <path
+              d="M135 33q5-2 9 2 3-6 9-7m6-7q3-1 6 2 1-4 6-5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
         </header>
 
         {recentItems.length > 0 && (

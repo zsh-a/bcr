@@ -96,7 +96,9 @@ export function ReaderToolbar(props: {
               aria-label="我的书库"
             >
               <strong>{props.book.title}</strong>
-              {current?.label && current.label !== props.book.title && <span>{current.label}</span>}
+              {current?.label && !current.label.includes(props.book.title) && (
+                <span>{current.label}</span>
+              )}
             </button>
           </>
         )}

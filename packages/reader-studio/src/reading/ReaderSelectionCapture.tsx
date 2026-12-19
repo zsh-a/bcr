@@ -396,6 +396,18 @@ export function ReaderSelectionCapture(props: {
         {capture && service ? (
           <form
             className="reader-mobile-sheet reader-data-sheet reader-capture-sheet"
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                (event.metaKey || event.ctrlKey) &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                const submit =
+                  event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (submit && !submit.disabled) event.currentTarget.requestSubmit(submit);
+              }
+            }}
             onSubmit={(event) => {
               event.preventDefault();
               void save();
@@ -429,11 +441,7 @@ export function ReaderSelectionCapture(props: {
                     aria-label="摘录目标笔记"
                     value={target}
                     disabled={busy || !targets}
-                    onChange={(event) => {
-                      setTarget(event.target.value);
-                      if (!event.target.value)
-                        setTitle(props.book.title + " · " + selectedText(capture).slice(0, 18));
-                    }}
+                    onChange={(event) => setTarget(event.target.value)}
                   >
                     {targets?.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -490,11 +498,11 @@ export function ReaderSelectionCapture(props: {
               </>
             )}
             <label>
-              摘录笔记
+              添加想法
               <textarea
                 aria-label="摘录笔记"
                 maxLength={2000}
-                placeholder="写下你的想法（可选）"
+                placeholder="这段话让你想到了什么？（可选）"
                 value={note}
                 disabled={busy}
                 onChange={(event) => setNote(event.target.value)}
@@ -507,6 +515,8 @@ export function ReaderSelectionCapture(props: {
             )}
             <button
               type="submit"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              title="保存 · Ctrl/⌘ + Enter"
               className="ui-btn ui-btn-lg ui-btn-primary"
               disabled={
                 busy ||

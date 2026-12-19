@@ -211,15 +211,6 @@ export function KnowledgeToolbar({ controller }: { controller: KnowledgeWorkbenc
         >
           {focusMode ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
         </IconButton>
-        <IconButton
-          className="knowledge-ai-action"
-          label="AI 助手"
-          title="AI 助手 · Ctrl/⌘+J"
-          disabled={!openAssistant}
-          onClick={openAssistant}
-        >
-          <Sparkles size={17} />
-        </IconButton>
         <NoteActionsMenu
           grouped
           actions={[

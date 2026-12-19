@@ -92,51 +92,11 @@ export function ReaderSettingsSheet(props: {
               <>
                 <section
                   className="reader-mobile-setting-group"
-                  aria-labelledby="reader-layout-label"
-                >
-                  <span id="reader-layout-label" className="reader-mobile-setting-label">
-                    阅读方式
-                  </span>
-                  <div
-                    className="reader-mobile-setting-options reader-mobile-setting-options-two"
-                    role="group"
-                    aria-label="阅读方式"
-                  >
-                    {layouts.map((layout) => (
-                      <button
-                        type="button"
-                        key={layout}
-                        disabled={props.fixedLayout && layout === "paged"}
-                        title={
-                          props.fixedLayout && layout === "paged"
-                            ? "PDF 使用连续页面阅读"
-                            : undefined
-                        }
-                        className={`reader-mobile-setting-option ${props.settings.layout === layout ? "is-active" : ""}`}
-                        onClick={() => reader.setSettings({ layout })}
-                        aria-pressed={props.settings.layout === layout}
-                      >
-                        {layout === "scroll" ? (
-                          <List className="reader-icon" />
-                        ) : (
-                          <Columns2 className="reader-icon" />
-                        )}
-                        <span>{layout === "scroll" ? "连续滚动" : "分页阅读"}</span>
-                        {props.settings.layout === layout && <Check className="reader-icon" />}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-                <section
-                  className="reader-mobile-setting-group"
                   aria-labelledby="reader-font-label"
                 >
-                  <div className="reader-mobile-setting-label-row">
-                    <span id="reader-font-label" className="reader-mobile-setting-label">
-                      正文字号
-                    </span>
-                    <span className="reader-mobile-setting-value">{props.settings.fontSize}px</span>
-                  </div>
+                  <span id="reader-font-label" className="reader-mobile-setting-label">
+                    正文字号
+                  </span>
                   <div className="reader-mobile-font-stepper">
                     <button
                       type="button"
@@ -152,9 +112,12 @@ export function ReaderSettingsSheet(props: {
                     </button>
                     <span
                       aria-live="polite"
-                      style={{ fontFamily: readerFontStack(props.settings) }}
+                      style={{
+                        fontFamily: readerFontStack(props.settings),
+                        fontSize: props.settings.fontSize,
+                      }}
                     >
-                      Aa
+                      字 Aa · {props.settings.fontSize}px
                     </span>
                     <button
                       type="button"
@@ -191,6 +154,7 @@ export function ReaderSettingsSheet(props: {
                   <label>
                     行距
                     <input
+                      aria-label="行距"
                       type="range"
                       min={1.3}
                       max={2.4}
@@ -200,6 +164,43 @@ export function ReaderSettingsSheet(props: {
                     />
                     <output>{props.settings.lineHeight.toFixed(2)}</output>
                   </label>
+                </section>
+                <section
+                  className="reader-mobile-setting-group"
+                  aria-labelledby="reader-layout-label"
+                >
+                  <span id="reader-layout-label" className="reader-mobile-setting-label">
+                    阅读方式
+                  </span>
+                  <div
+                    className="reader-mobile-setting-options reader-mobile-setting-options-two"
+                    role="group"
+                    aria-label="阅读方式"
+                  >
+                    {layouts.map((layout) => (
+                      <button
+                        type="button"
+                        key={layout}
+                        disabled={props.fixedLayout && layout === "paged"}
+                        title={
+                          props.fixedLayout && layout === "paged"
+                            ? "PDF 使用连续页面阅读"
+                            : undefined
+                        }
+                        className={`reader-mobile-setting-option ${props.settings.layout === layout ? "is-active" : ""}`}
+                        onClick={() => reader.setSettings({ layout })}
+                        aria-pressed={props.settings.layout === layout}
+                      >
+                        {layout === "scroll" ? (
+                          <List className="reader-icon" />
+                        ) : (
+                          <Columns2 className="reader-icon" />
+                        )}
+                        <span>{layout === "scroll" ? "连续滚动" : "分页阅读"}</span>
+                        {props.settings.layout === layout && <Check className="reader-icon" />}
+                      </button>
+                    ))}
+                  </div>
                 </section>
                 <section
                   className="reader-mobile-setting-group"

@@ -203,6 +203,7 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "更多写作工具", exact: true }).click();
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (
     await chooser

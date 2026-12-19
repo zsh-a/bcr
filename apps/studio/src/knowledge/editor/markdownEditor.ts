@@ -96,7 +96,9 @@ export const knowledgeEditorTheme = EditorView.theme(
     /* / 插入面板：图标列 + 单行预览，行距走令牌。 */
     ".cm-tooltip-autocomplete": {
       padding: "var(--space-1)",
-      minWidth: "260px",
+      minWidth: "min(260px, calc(100vw - 24px))",
+      maxWidth: "min(440px, calc(100vw - 24px))",
+      boxShadow: "0 8px 28px color-mix(in srgb, var(--color-text) 12%, transparent)",
     },
     ".cm-tooltip-autocomplete > ul > li": {
       display: "flex",
@@ -119,6 +121,8 @@ export const knowledgeEditorTheme = EditorView.theme(
       fontFamily: "var(--font-sans)",
     },
     ".cm-completionDetail": {
+      overflow: "hidden",
+      textOverflow: "ellipsis",
       marginLeft: "auto",
       color: faint,
       fontStyle: "normal",

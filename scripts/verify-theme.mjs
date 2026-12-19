@@ -47,6 +47,10 @@ try {
   await other.evaluate(() => localStorage.setItem("bcr/theme", "dark"));
   await theme("dark");
   await other.close();
+  // On phones the sync status lives with the active note's metadata.
+  await closeTopBar(page);
+  await page.getByRole("button", { name: "写第一篇笔记", exact: true }).click();
+  await page.getByLabel("笔记标题", { exact: true }).fill("主题与同步");
   for (const mode of ["light", "dark"]) {
     await openWorkspaceOptions(page);
     await picker.selectOption(mode);

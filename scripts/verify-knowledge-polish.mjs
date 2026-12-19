@@ -44,6 +44,7 @@ async function imported(name, path, body = "用于验证标签和定位。") {
 }
 async function attach(name, mimeType, text) {
   const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "更多写作工具", exact: true }).click();
   await page.getByRole("button", { name: "插入附件", exact: true }).click();
   await (await chooser).setFiles({ name, mimeType, buffer: Buffer.from(text) });
   await page.waitForFunction(

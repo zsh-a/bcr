@@ -302,8 +302,24 @@ export function KnowledgeApp() {
               </IconButton>
             </div>
           )}
+          {controller.creating && (
+            <div className="knowledge-editor knowledge-new-note">
+              <input
+                className="knowledge-title"
+                value={controller.creating.title}
+                onChange={(event) => controller.updateCreation({ title: event.target.value })}
+                autoFocus
+                aria-label="新笔记标题"
+                maxLength={500}
+                placeholder="给这个想法一个名字"
+                onCompositionStart={() => controller.updateCreation({ composing: true })}
+                onCompositionEnd={() => controller.updateCreation({ composing: false })}
+              />
+            </div>
+          )}
           <div
             className="knowledge-content"
+            inert={!!controller.creating}
             ref={content}
             onScroll={(event) => {
               if (!active || !note) return;
